@@ -76,5 +76,6 @@ export async function connectionEnv() {
   const env = { ...process.env };
   for (const [key, name] of Object.entries(fields))
     if (!env[name] && saved[key]) env[name] = saved[key];
+  env.HORIZON_MSA_CLIENT_ID ??= (await readFile(new URL("./microsoft-client-id.txt", import.meta.url), "utf8")).trim();
   return env;
 }
