@@ -27,7 +27,7 @@ Horizon content mods, native code mods, shader packs, and resource packs use dif
 
 ## Build and run
 
-See the [desktop download and setup guide](horizon-main/helium/desktop/README.md). The active Rust game and launcher are in [horizon-main](horizon-main/). The [Helium guide](horizon-main/helium/README.md) covers preparation, gameplay, settings and replay export. The [native build script](horizon-main/helium/desktop/build-native) compiles the game, launcher and hosting tools on each supported operating system. Bring your own Minecraft Java Edition 26.3 resources. Fresh preparation requires Java 25. Microsoft sign-in uses the operator’s approved public application ID.
+See the [desktop download and setup guide](horizon-main/helium/desktop/README.md). The active Rust game and launcher are in [horizon-main](horizon-main/). The [Helium guide](horizon-main/helium/README.md) covers preparation, gameplay, settings and replay export. The [native build script](horizon-main/helium/desktop/build-native) compiles the game, launcher and hosting tools on each supported operating system. Bring your own Minecraft Java Edition 26.3 resources. Fresh preparation requires Java 25. Microsoft sign-in uses Helium’s bundled public application ID.
 
 ## License
 

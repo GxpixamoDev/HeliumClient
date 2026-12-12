@@ -18,7 +18,7 @@ With **Helium Companion** enabled under **Options → Mods**, choose **Connect g
 
 After connecting the game, each player can select **Nearby voice** in Party chat and turn their microphone back on. Audio is full volume within four blocks and fades out at 32 blocks. Both games must see the other Minecraft player in their current level and both party members must opt in. The game shares its profile ID and volume levels through the party connection. Coordinates stay on the client. Changing voice mode switches the microphone off. Other members using ordinary party voice can still talk across servers.
 
-**Skin library** imports 64×64 and legacy 64×32 PNGs. Choose Classic or Slim, save the skin, preview the front and back, and use **Wear on account** to upload it to the Minecraft account named on the page. New sign-ins require Helium’s own approved Microsoft public client ID in `HORIZON_MSA_CLIENT_ID`. No Microsoft token is sent to the browser.
+**Skin library** imports 64×64 and legacy 64×32 PNGs. Choose Classic or Slim, save the skin, preview the front and back, and use **Wear on account** to upload it to the Minecraft account named on the page. Microsoft sign-in uses Helium’s bundled public application ID by default. No Microsoft token is sent to the browser.
 
 The **Connections** tab saves your relay address, connection mode and public Microsoft application ID for future launches. Direct and automatic modes work without a configured relay when the host is reachable. Relay-only hosting requires a running relay. Restart the native launcher after changing settings used by the game. Go offline and online again to change friend directories.
 

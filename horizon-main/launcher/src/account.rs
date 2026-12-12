@@ -10,8 +10,8 @@
 //! Minecraft: Java Edition, as other launchers do, and the game plays as the selected account.
 //! The game binary itself, its harnesses and the servers don't go through the launcher's gate.
 //!
-//! The Azure app (client ID) is Horizon's own and is configuration: `HORIZON_MSA_CLIENT_ID` at
-//! build time, or at run time to override it. Without one, sign-in says it is not configured.
+//! Helium supplies a public Microsoft application ID. A build or run can override it with
+//! `HORIZON_MSA_CLIENT_ID`.
 pub mod session;
 pub mod helium_skin;
 
@@ -41,11 +41,13 @@ const RENEW_BEFORE: u64 = 3600;
 /// The configured Azure app, if any: the run-time variable wins over the build-time one, and an
 /// empty value means none.
 pub fn client_id() -> Option<String> {
-    std::env::var("HORIZON_MSA_CLIENT_ID")
-        .ok()
-        .or_else(|| option_env!("HORIZON_MSA_CLIENT_ID").map(str::to_owned))
-        .map(|id| id.trim().to_owned())
-        .filter(|id| !id.is_empty())
+    let configured = std::env::var("HORIZON_MSA_CLIENT_ID").ok();
+    let id = configured
+        .as_deref()
+        .or(option_env!("HORIZON_MSA_CLIENT_ID"))
+        .unwrap_or(include_str!("../../helium/party/microsoft-client-id.txt"))
+        .trim();
+    (!id.is_empty()).then(|| id.to_owned())
 }
 
 /// Where the requests go: the real services, or a mock in tests.

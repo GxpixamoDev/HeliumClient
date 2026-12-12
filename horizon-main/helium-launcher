@@ -43,6 +43,10 @@ HELIUM_SETTINGS
         echo "Could not read saved Helium connections. Open Connections to update them." >&2
     fi
 fi
+if [ -z "${HORIZON_MSA_CLIENT_ID+x}" ]; then
+    IFS= read -r HORIZON_MSA_CLIENT_ID < "$root/helium/party/microsoft-client-id.txt"
+    export HORIZON_MSA_CLIENT_ID
+fi
 if [ "${1:-}" = --share-server ]; then exec "$bin/helium-party-link" share-server; fi
 if [ "${1:-}" = --replays ]; then
     shift
