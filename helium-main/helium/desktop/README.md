@@ -12,7 +12,7 @@ Replay Studio needs FFmpeg and FFprobe on your PATH, with H.264 and AAC encoding
 
 ## Building
 
-From `horizon-main/`, run `bash helium/desktop/build-native` on the target OS with Rust 1.100.0. On Windows use a Visual Studio developer shell with Git Bash and set `RUSTFLAGS=-C target-feature=+crt-static`. On macOS use Xcode command line tools. On Ubuntu install the development packages for ALSA, libudev, Vulkan, fontconfig, Wayland, X11/XCB and xkbcommon-x11. Set `HORIZON_GAME_BUILD_ID` to the source revision when building from a source archive without Git metadata.
+From `helium-main/`, run `bash helium/desktop/build-native` on the target OS with Rust 1.100.0. On Windows use a Visual Studio developer shell with Git Bash and set `RUSTFLAGS=-C target-feature=+crt-static`. On macOS use Xcode command line tools. On Ubuntu install the development packages for ALSA, libudev, Vulkan, fontconfig, Wayland, X11/XCB and xkbcommon-x11. Set `HORIZON_GAME_BUILD_ID` to the source revision when building from a source archive without Git metadata.
 
 The script puts the native binaries in `native/`. On Linux run `bash helium/build-companion-linux` to build the portable Helium mod and its shared WebAssembly standard library. Copy `helium_companion.hmod` and `horizon-wasm-std.wasm` from `target/local-linux/` into each platform’s `native/` folder. All platforms must use artifacts from the same source revision.
 
