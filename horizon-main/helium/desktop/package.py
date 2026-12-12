@@ -1,6 +1,7 @@
 """Assemble the native desktop download on a runner of the matching OS."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import platform
@@ -87,10 +88,18 @@ def package(native, output):
                                "NSMicrophoneUsageDescription": "Helium uses the microphone for party voice when you enable it."}, out)
             subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
         with tempfile.TemporaryDirectory() as home:
-            env = dict(os.environ, HORIZON_LAUNCHER_HOME=home, HORIZON_HOME=home, XDG_DATA_HOME=home,
+            env = dict(os.environ, HORIZON_LAUNCHER_HOME=str(Path(home) / "launcher"), HORIZON_HOME=str(Path(home) / "game"), XDG_DATA_HOME=home,
                        XDG_CONFIG_HOME=home, HORIZON_LAUNCHER_NO_SELF_UPDATE="1", HORIZON_NO_AUDIO="1",
                        HORIZON_LAUNCHER_DESKTOP=home, HORIZON_LAUNCHER_TRASH=home, HORIZON_LAUNCHER_CLIPBOARD=home)
             subprocess.run([str(entry), "--version"], cwd=home, env=env, timeout=60, check=True)
+            registration = subprocess.check_output([str(entry), "--helium-feature-list"], cwd=home, env=env, timeout=60)
+            keys = {item["key"] for item in json.loads(registration)}
+            if not {"hudArmour", "systemRam", "compactHearts"}.issubset(keys):
+                raise RuntimeError("The packaged native launcher is missing Helium settings from this release")
+            for installed in [Path(home) / "launcher/versions/helium-local" / ("horizon-client" + ext),
+                              Path(home) / "game/horizon-mods/helium_companion.hmod"]:
+                if not installed.is_file():
+                    raise RuntimeError(f"First launch did not register {installed.name}")
             subprocess.run([str(bindir / ("horizon-official" + ext)), "--launch-api"], cwd=home, env=env, timeout=60, stdout=subprocess.DEVNULL, check=True)
         stem = "HeliumClient-" + label
         if windows:

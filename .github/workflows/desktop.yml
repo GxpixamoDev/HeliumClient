@@ -91,6 +91,7 @@ jobs:
           retention-days: 7
   package:
     needs: [build, companion]
+    if: ${{ !cancelled() && needs.companion.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
