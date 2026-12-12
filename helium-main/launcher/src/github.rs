@@ -171,7 +171,7 @@ fn github(url: &str, etag: Option<&str>) -> Answer {
     // CI runners share addresses and hit GitHub's anonymous rate limit; they pass their own token.
     if let Some(token) = std::env::var("HORIZON_GITHUB_TOKEN")
         .ok()
-        .filter(|t| !t.is_empty())
+        .filter(|t| !t.is_empty() && url.starts_with("https://api.github.com/"))
     {
         request = request.set("Authorization", &format!("Bearer {token}"));
     }

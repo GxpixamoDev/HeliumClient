@@ -35,7 +35,7 @@ impl Launcher {
                 .flex_col()
                 .gap(px(6.))
                 .child(tr(
-                    "While you play, the game tells Helium you're playing, so the launcher can show how many people play right now. It's anonymous, it's on now, and you can turn it off here or in Settings.",
+                    "The configured player counter receives an anonymous ping while you play.",
                 ))
                 .child(
                     div()
@@ -85,7 +85,7 @@ impl Launcher {
                     .child(tr("Make Helium yours")),
             )
             .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(tr(
-                "Pick a look to start with. The \"I'm playing\" ping is already on; you can turn it off below. You can change all of this later in Settings.",
+                "Choose a theme and accent. You can change them later in Settings.",
             )));
         let body = div()
             .id("welcome-body")
@@ -190,7 +190,7 @@ impl Launcher {
             .max_h(px(700.))
             .child(head)
             .child(body)
-            .child(ping)
+            .children(horizon_telemetry::endpoint().is_some().then_some(ping))
             .child(foot);
         div()
             .id("welcome")

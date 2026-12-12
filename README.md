@@ -44,6 +44,6 @@ Helium Client is maintained by GxpixamoDev. Horizon and its contributors provide
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
 
-## Virus Check
+## Verify a download
 
-For those who want to see if it is safe or not, you can check the **VirusTotal** verification: https://www.virustotal.com/gui/file/809070a9f3b2a8ff9af1b1befda7e35fd80606d196f45579282df6d53a0eaa61?nocache=1
+Each desktop release includes SHA256SUMS for the installers. The game catalog publishes a separate signed checksum list that the launcher verifies before installation. [Desktop downloads](https://github.com/GxpixamoDev/HeliumClient/releases)

@@ -674,22 +674,20 @@ pub fn compare_launcher_versions(a: &str, b: &str) -> std::cmp::Ordering {
     compare_versions(&tag(a), &tag(b))
 }
 
-/// Every published release of the repository, both kinds, as GitHub's JSON (kept on disk with its
-/// ETag, and read through Kira's mirror past GitHub's rate limit: [`crate::github`]).
-fn release_list() -> Result<serde_json::Value, String> {
-    Ok(crate::github::json_optional(&release_list_url())?.unwrap_or_else(|| serde_json::json!([])))
-}
-
+/// The repository publishes this index after verifying each signed release's game archives.
+/// raw.githubusercontent.com serves it independently of GitHub's anonymous API quota.
 fn release_list_url() -> String {
-    format!("https://api.github.com/repos/{REPO}/releases?per_page=100")
+    format!("https://raw.githubusercontent.com/{REPO}/main/versions.json")
 }
 
-/// The game's builds as GitHub (or its mirror) lists them now, never from a copy kept on disk.
+fn release_list() -> Result<serde_json::Value, String> {
+    crate::github::json(&release_list_url())
+}
+
 pub fn releases_from_network() -> Result<Vec<Release>, String> {
-    let list = crate::github::json_from_network(&release_list_url())?;
-    Ok(game_releases(
-        &list.unwrap_or_else(|| serde_json::json!([])),
-    ))
+    let list = crate::github::json_from_network(&release_list_url())?
+        .ok_or_else(|| "The Helium version catalog is unavailable.".to_owned())?;
+    Ok(game_releases(&list))
 }
 
 /// The releases in `list` whose tag passes `keep`, newest first, with the asset named `asset`.
@@ -843,7 +841,7 @@ pub fn latest(releases: &[Release]) -> Option<&Release> {
 /// The releases a launcher installs by itself: every one that is published as a release, so
 /// GitHub's latest when it comes out. The pre-releases of the old Alpha channel are left out.
 pub fn installable_updates(releases: &[Release]) -> Vec<Release> {
-    releases.iter().filter(|r| !r.prerelease).cloned().collect()
+    releases.iter().filter(|r| is_game_tag(&r.tag) || !r.prerelease).cloned().collect()
 }
 
 /// How often a launcher left open looks for new releases: they come out several times a day.
