@@ -361,47 +361,22 @@ mod tests {
     }
 
     #[test]
-    fn stable_is_a_build_a_week_until_real_releases_exist() {
-        // 2026-11-09 is a Monday, 2026-11-08 the Sunday before it.
-        let mut releases = vec![
+    fn stable_lists_the_native_helium_builds_for_this_platform() {
+        let mut preview = build("helium-26.4", false, true);
+        preview.prerelease = true;
+        let releases = [
             build("nightly-2026-11-13-aaaaaaa", true, true),
-            build("nightly-2026-11-12-bbbbbbb", true, true),
-            build("nightly-2026-11-10-ccccccc", true, true),
-            build("nightly-2026-11-08-ddddddd", true, true),
-            build("nightly-2026-11-03-eeeeeee", true, true),
-            // No build for this platform: not a candidate.
-            build("nightly-2026-11-14-fffffff", true, false),
-            // The releases from before the Nightlies are full releases, but not Stable.
             build("v0.2.97", false, true),
-            build("v0.2.97.1", false, true),
-            build("v0.2.96", false, true),
-            build("v2026.10.19.15", false, true),
+            build("helium-26.5", false, false),
+            preview,
         ];
-        let weekly = |tag: &str, week: &str| StableBuild {
-            tag: tag.into(),
-            week: Some(week.into()),
-        };
-        assert_eq!(
-            stable_builds(&releases),
-            [
-                weekly("nightly-2026-11-13-aaaaaaa", "2026-11-09"),
-                weekly("nightly-2026-11-08-ddddddd", "2026-11-02"),
-            ]
-        );
-        releases.insert(0, build("v0.3.0", false, true));
-        assert_eq!(
-            stable_builds(&releases),
-            [StableBuild {
-                tag: "v0.3.0".into(),
-                week: None
-            }]
-        );
+        assert_eq!(stable_builds(&releases), [StableBuild { tag: "helium-26.4".into(), week: None }]);
     }
 
     #[test]
     fn a_stable_install_that_fails_its_check_reads_the_list_again_and_retries_once() {
-        let old = build("nightly-2026-11-13-aaaaaaa", true, true);
-        let new = build("nightly-2026-11-13-bbbbbbb", true, true);
+        let old = build("helium-26.4", false, true);
+        let new = build("helium-26.4.1", false, true);
         let tries = std::cell::RefCell::new(Vec::new());
         let install = |fails: &'static [&'static str]| {
             let tries = &tries;
@@ -420,7 +395,7 @@ mod tests {
             || Ok(vec![new.clone()]),
             |_, next| read = next.map(|n| n.tag.clone()),
             |_| false,
-            install(&["nightly-2026-11-13-aaaaaaa"]),
+            install(&["helium-26.4"]),
         );
         assert_eq!((done.tag.as_str(), result), (new.tag.as_str(), Ok(())));
         assert_eq!(read.as_deref(), Some(new.tag.as_str()));
@@ -433,7 +408,7 @@ mod tests {
             || Ok(vec![new.clone()]),
             |_, next| read = next.map(|n| n.tag.clone()),
             |tag| tag == new.tag,
-            install(&["nightly-2026-11-13-aaaaaaa"]),
+            install(&["helium-26.4"]),
         );
         assert_eq!((done.tag.as_str(), result), (new.tag.as_str(), Ok(())));
         assert_eq!(read.as_deref(), Some(new.tag.as_str()));
@@ -445,7 +420,7 @@ mod tests {
             || Ok(vec![new.clone()]),
             |_, _| {},
             |_| false,
-            install(&["nightly-2026-11-13-aaaaaaa", "nightly-2026-11-13-bbbbbbb"]),
+            install(&["helium-26.4", "helium-26.4.1"]),
         );
         assert_eq!(done.tag, new.tag);
         assert!(result.is_err());
@@ -458,7 +433,7 @@ mod tests {
                 || fresh,
                 |_, _| {},
                 |_| false,
-                install(&["nightly-2026-11-13-aaaaaaa"]),
+                install(&["helium-26.4"]),
             );
             assert_eq!(done.tag, old.tag);
             assert!(result.is_err());
@@ -468,7 +443,7 @@ mod tests {
 
     #[test]
     fn a_failed_stable_download_is_not_offered_again() {
-        let target = build("nightly-2026-11-13-aaaaaaa", true, true);
+        let target = build("helium-26.4", false, true);
         let list = [target.clone(), build("v0.2.97", false, true)];
         let offer = |installed: &[String], failed: Option<&Release>| {
             stable_offer(&list, installed, failed).map(|r| r.tag)
@@ -502,7 +477,7 @@ mod tests {
             Some("nightly-2026-11-13-aaaaaaa")
         );
         // A release after them wins.
-        let with_release = [&["v0.3.0"], &nightlies[..]].concat();
+        let with_release = [&["helium-26.4"], &nightlies[..]].concat();
         assert_eq!(
             latest_for(
                 Channel::Stable,
@@ -510,7 +485,7 @@ mod tests {
                 Some("nightly-2026-11-13-aaaaaaa")
             )
             .as_deref(),
-            Some("v0.3.0")
+            Some("helium-26.4")
         );
         // A weekly install immediately advances Stable Latest, even with an older global pick.
         assert_eq!(

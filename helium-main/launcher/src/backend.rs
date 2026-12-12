@@ -5248,26 +5248,26 @@ pub fn {f}("
         assert_eq!(
             platform_assets("macos", "aarch64"),
             Some((
-                "horizon-macos-arm64.zip",
-                "horizon-launcher-macos-arm64.zip"
+                "helium-macos-arm64.zip",
+                "helium-launcher-macos-arm64.zip"
             ))
         );
         assert_eq!(
             platform_assets("macos", "x86_64"),
-            Some(("horizon-macos-x64.zip", "horizon-launcher-macos-x64.zip"))
+            Some(("helium-macos-x64.zip", "helium-launcher-macos-x64.zip"))
         );
         assert_eq!(
             platform_assets("windows", "x86_64"),
             Some((
                 "helium-windows-x64.zip",
-                "horizon-launcher-windows-x64.zip"
+                "helium-launcher-windows-x64.zip"
             ))
         );
         assert_eq!(
             platform_assets("windows", "aarch64"),
             Some((
                 "helium-windows-arm64.zip",
-                "horizon-launcher-windows-arm64.zip"
+                "helium-launcher-windows-arm64.zip"
             ))
         );
         assert_eq!(platform_assets("linux", "aarch64"), None);
@@ -5300,14 +5300,8 @@ pub fn {f}("
              "assets": asset("v0.2.81")},
         ]);
         let releases = game_releases_with(&list, Some(zip), None);
-        assert_eq!(
-            releases.iter().map(|r| r.tag.as_str()).collect::<Vec<_>>(),
-            ["nightly-2026-11-12-aaaaaaa", "v0.2.81"]
-        );
-        for installed in [vec![], vec![SNAPSHOT.to_owned()]] {
-            let update = horizon_update(&releases, &installed).unwrap();
-            assert_eq!(update.tag, "nightly-2026-11-12-aaaaaaa", "{installed:?}");
-        }
+        assert!(releases.is_empty());
+        assert!(horizon_update(&releases, &[]).is_none());
         // A snapshot the developer selected stays selected when that Nightly installs as an
         // update, whether it is the only version installed or beside a release.
         for installed in [
@@ -5329,12 +5323,12 @@ pub fn {f}("
         let (arm, x64) = ("helium-windows-arm64.zip", "helium-windows-x64.zip");
         let asset = |name: &str, url: &str| serde_json::json!({"name": name, "browser_download_url": url, "size": 1});
         let list = serde_json::json!([
-            {"tag_name": "v2026.11.05", "assets": [
-                asset(x64, "https://example.test/v2026.11.05/helium-windows-x64.zip"),
-                asset(arm, "https://example.test/v2026.11.05/helium-windows-arm64.zip")]},
-            {"tag_name": "v2026.11.04", "assets": [
-                asset(x64, "https://example.test/v2026.11.04/helium-windows-x64.zip")]},
-            {"tag_name": "v2026.11.03", "assets": []},
+            {"tag_name": "helium-26.5", "assets": [
+                asset(x64, "https://example.test/helium-26.5/helium-windows-x64.zip"),
+                asset(arm, "https://example.test/helium-26.5/helium-windows-arm64.zip")]},
+            {"tag_name": "helium-26.4", "assets": [
+                asset(x64, "https://example.test/helium-26.4/helium-windows-x64.zip")]},
+            {"tag_name": "helium-26.3", "assets": []},
         ]);
         let releases = game_releases_with(&list, Some(arm), Some(x64));
         let urls: Vec<_> = releases
@@ -5449,9 +5443,9 @@ pub fn {f}("
         let x64 = "helium-windows-x64.zip";
         let asset = |name: &str| serde_json::json!({"name": name, "browser_download_url": format!("https://example.test/{name}"), "size": 1});
         let list = serde_json::json!([
-            {"tag_name": "v2026.11.05", "assets": [asset(x64), asset(arm)]},
-            {"tag_name": "v2026.11.04", "assets": [asset(x64)]},
-            {"tag_name": "v2026.11.03", "assets": []}
+            {"tag_name": "helium-26.5", "assets": [asset(x64), asset(arm)]},
+            {"tag_name": "helium-26.4", "assets": [asset(x64)]},
+            {"tag_name": "helium-26.3", "assets": []}
         ]);
 
         let arm_choice = game_releases_with(&list, Some(arm), Some(x64));
@@ -5916,27 +5910,28 @@ pub fn {f}("
 
     #[test]
     fn tags_never_mix() {
-        assert!(is_game_tag("v2026.10.13"));
+        assert!(!is_game_tag("v2026.10.13"));
+        assert!(is_game_tag("helium-26.4"));
         assert!(!is_game_tag("launcher-v0.2.0"));
         assert!(!is_game_tag("vnext"));
         assert_eq!(launcher_version("launcher-v0.2.0"), Some("0.2.0"));
         assert_eq!(launcher_version("launcher@0.2.0"), Some("0.2.0"));
         assert!(!is_game_tag("launcher@0.2.0"));
-        assert!(is_game_tag("v0.2.0"));
+        assert!(!is_game_tag("v0.2.0"));
         assert!(is_launcher_tag("launcher@0.2.0"));
         assert_eq!(launcher_version("v2026.10.13"), None);
         assert_eq!(launcher_version("launcher-vx"), None);
         let list = serde_json::json!([
-            {"tag_name": "v2026.10.12", "assets": [{"name": "horizon-linux-x86_64.tar.gz", "browser_download_url": "u", "size": 1}]},
-            {"tag_name": "launcher-v9.0.0", "assets": [{"name": "horizon-launcher-linux-x86_64.tar.gz", "browser_download_url": "u", "size": 1}]},
-            {"tag_name": "v2026.10.13", "assets": []},
+            {"tag_name": "helium-26.3", "assets": [{"name": "helium-linux-x86_64.tar.gz", "browser_download_url": "u", "size": 1}]},
+            {"tag_name": "launcher-v9.0.0", "assets": [{"name": "helium-launcher-linux-x86_64.tar.gz", "browser_download_url": "u", "size": 1}]},
+            {"tag_name": "helium-26.4", "assets": []},
             {"tag_name": "launcher-v0.0.1", "draft": true, "assets": []},
         ]);
         let game: Vec<_> = parse_releases(&list, ASSET, is_game_tag)
             .into_iter()
             .map(|r| r.tag)
             .collect();
-        assert_eq!(game, ["v2026.10.13", "v2026.10.12"]);
+        assert_eq!(game, ["helium-26.4", "helium-26.3"]);
         let launcher: Vec<_> = parse_releases(&list, LAUNCHER_ASSET, is_launcher_tag)
             .into_iter()
             .map(|r| r.tag)
@@ -5948,26 +5943,26 @@ pub fn {f}("
     /// previous one the newest again: it is what `install latest` and the update check offer.
     #[test]
     fn withdrawn_release_is_never_offered() {
-        let asset = ASSET.unwrap_or("horizon-linux-x86_64.tar.gz");
+        let asset = ASSET.unwrap_or("helium-linux-x86_64.tar.gz");
         let list = serde_json::json!([
-            {"tag_name": "v2026.10.15.1", "draft": true, "assets": [{"name": asset, "browser_download_url": "bad", "size": 1}]},
-            {"tag_name": "v2026.10.15", "assets": [{"name": asset, "browser_download_url": "good", "size": 1}]},
-            {"tag_name": "v2026.10.14", "assets": [{"name": asset, "browser_download_url": "old", "size": 1}]},
+            {"tag_name": "helium-26.4.1", "draft": true, "assets": [{"name": asset, "browser_download_url": "bad", "size": 1}]},
+            {"tag_name": "helium-26.4", "assets": [{"name": asset, "browser_download_url": "good", "size": 1}]},
+            {"tag_name": "helium-26.3", "assets": [{"name": asset, "browser_download_url": "old", "size": 1}]},
         ]);
         let releases = parse_releases(&list, Some(asset), is_game_tag);
-        assert!(releases.iter().all(|r| r.tag != "v2026.10.15.1"));
+        assert!(releases.iter().all(|r| r.tag != "helium-26.4.1"));
         assert_eq!(
             latest(&releases).map(|r| r.tag.as_str()),
-            Some("v2026.10.15")
+            Some("helium-26.4")
         );
         let offered = |installed: &[&str]| {
             let installed: Vec<String> = installed.iter().map(|t| t.to_string()).collect();
             horizon_update(&releases, &installed).map(|r| r.tag)
         };
-        assert_eq!(offered(&["v2026.10.14"]), Some("v2026.10.15".into()));
-        assert_eq!(offered(&[]), Some("v2026.10.15".into()));
+        assert_eq!(offered(&["helium-26.3"]), Some("helium-26.4".into()));
+        assert_eq!(offered(&[]), Some("helium-26.4".into()));
         // Who installed the withdrawn one is not told to "update" to an older version.
-        assert_eq!(offered(&["v2026.10.15.1", "v2026.10.14"]), None);
+        assert_eq!(offered(&["helium-26.4.1", "helium-26.3"]), None);
     }
 
     /// Every release is published as the release, and launchers update to it. The pre-releases
@@ -7167,9 +7162,9 @@ pub fn {f}("
     #[test]
     fn links_fall_back_to_the_built_in_ones() {
         let defaults = Links::default();
-        assert_eq!(defaults.discord, "https://discord.gg/playhorizon");
-        assert_eq!(defaults.sponsor, "https://opencollective.com/horizonrust");
-        assert_eq!(defaults.website, "https://playhorizon.dev");
+        assert!(defaults.discord.is_empty());
+        assert!(defaults.sponsor.is_empty());
+        assert_eq!(defaults.website, "https://github.com/GxpixamoDev/HeliumClient");
         assert_eq!(
             Links::parse(r#"{"roadmap":"https://example.org/tasks","docs":" "}"#),
             Links {

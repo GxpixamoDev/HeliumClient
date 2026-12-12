@@ -8,7 +8,7 @@ fn fixture() -> String {
     let mut list: Vec<_> = (1..=99)
         .map(|i| {
             serde_json::json!({
-                "tag_name": format!("v2026.10.14.{i}"),
+                "tag_name": format!("helium-26.4.{i}"),
                 "name": format!("Build {i}"), "body": "Release notes\r\n".repeat(256),
                 "published_at": "2026-10-14T12:00:00Z", "draft": i == 99,
                 "assets": [{"name": ASSET.unwrap_or("unsupported"),
@@ -25,7 +25,7 @@ fn fixture() -> String {
 }
 
 fn installed_fixture() -> Vec<String> {
-    vec!["v2026.10.14.50".into()]
+    vec!["helium-26.4.50".into()]
 }
 
 // The former startup paths: each decodes its own response; the update path parses games again.
@@ -95,7 +95,7 @@ fn errors_reach_releases_and_updates_without_fallback() {
 fn publish_games_before_older_launcher_fallback() {
     let events = RefCell::new(Vec::new());
     let result = releases_and_updates_with(
-        || Ok(serde_json::json!([{"tag_name": "v2026.10.14", "assets": []}])),
+        || Ok(serde_json::json!([{"tag_name": "helium-26.4", "assets": []}])),
         Vec::new,
         |list| {
             launcher_releases_in_with(list, |url| {
@@ -116,7 +116,7 @@ fn publish_games_before_older_launcher_fallback() {
             })
         },
         |r| {
-            assert_eq!(r.unwrap()[0].tag, "v2026.10.14");
+            assert_eq!(r.unwrap()[0].tag, "helium-26.4");
             events.borrow_mut().push("releases");
         },
     )
@@ -186,20 +186,20 @@ fn each_platform_download_is_bound_to_the_fork_not_the_provider_url() {
         (
             "linux",
             "x86_64",
-            "horizon-linux-x86_64.tar.gz",
-            "horizon-launcher-linux-x86_64.tar.gz",
+            "helium-linux-x86_64.tar.gz",
+            "helium-launcher-linux-x86_64.tar.gz",
         ),
         (
             "windows",
             "x86_64",
-            "horizon-windows-x64.zip",
-            "horizon-launcher-windows-x64.zip",
+            "helium-windows-x64.zip",
+            "helium-launcher-windows-x64.zip",
         ),
         (
             "macos",
             "aarch64",
-            "horizon-macos-arm64.zip",
-            "horizon-launcher-macos-arm64.zip",
+            "helium-macos-arm64.zip",
+            "helium-launcher-macos-arm64.zip",
         ),
     ];
     let assets: Vec<_> = platforms.iter().flat_map(|(_, _, game, launcher)| [game, launcher])
@@ -207,13 +207,13 @@ fn each_platform_download_is_bound_to_the_fork_not_the_provider_url() {
             "browser_download_url": "https://github.com/horizon-rust/horizon/releases/download/wrong/file"}))
         .collect();
     let list = serde_json::json!([
-        {"tag_name": "v0.9.9", "assets": assets},
+        {"tag_name": "helium-26.9.9", "assets": assets},
         {"tag_name": "launcher@0.9.9", "assets": assets}
     ]);
     for (os, arch, game, launcher) in platforms {
         let (game_asset, launcher_asset) = platform_assets(os, arch).unwrap();
         for (asset, keep, expected, tag) in [
-            (game_asset, is_game_tag as fn(&str) -> bool, game, "v0.9.9"),
+            (game_asset, is_game_tag as fn(&str) -> bool, game, "helium-26.9.9"),
             (
                 launcher_asset,
                 is_launcher_tag as fn(&str) -> bool,
@@ -227,7 +227,7 @@ fn each_platform_download_is_bound_to_the_fork_not_the_provider_url() {
                 parsed[0].asset,
                 Some((
                     format!(
-                        "https://github.com/horizon-rust/horizon/releases/download/{tag}/{expected}"
+                        "https://github.com/GxpixamoDev/heliumversions/releases/download/{tag}/{expected}"
                     ),
                     9
                 ))
@@ -238,33 +238,21 @@ fn each_platform_download_is_bound_to_the_fork_not_the_provider_url() {
 
 #[test]
 fn decoy_asset_names_never_replace_the_exact_platform_asset() {
-    let asset = "horizon-linux-x86_64.tar.gz";
+    let asset = "helium-linux-x86_64.tar.gz";
     for decoy in [
         format!("../{asset}"),
         format!("prefix-{asset}"),
         format!("{asset}.bak"),
     ] {
-        for (tag, encoded) in [
-            ("v1/../../x", "v1%2F..%2F..%2Fx"),
-            ("v1%?# é", "v1%25%3F%23%20%C3%A9"),
-        ] {
-            let list = serde_json::json!([{ "tag_name": tag, "html_url": "https://evil.test", "assets": [
-                {"name": decoy, "size": 1, "browser_download_url": "https://evil.test/first"},
-                {"name": asset, "size": 2, "browser_download_url": "https://evil.test/second"}
-            ]}]);
-            let got = parse_releases(&list, Some(asset), is_game_tag);
-            assert_eq!(
-                got[0].asset,
-                Some((
-                    format!(
-                        "https://github.com/horizon-rust/horizon/releases/download/{encoded}/{asset}"
-                    ),
-                    2
-                ))
-            );
-        }
+        let tag = "helium-26.4";
+        let list = serde_json::json!([{ "tag_name": tag, "assets": [
+            {"name": decoy, "size": 1, "browser_download_url": "https://example.org/first"},
+            {"name": asset, "size": 2, "browser_download_url": "https://example.org/second"}
+        ]}]);
+        let got = parse_releases(&list, Some(asset), is_game_tag);
+        assert_eq!(got[0].asset, Some((crate::signed::asset_url(tag, asset), 2)));
     }
-    for tag in ["../x", "prebuilt-1"] {
+    for tag in ["../x", "prebuilt-1", "helium-26.4/other", "v1%?# é"] {
         let got = game_releases_with(
             &serde_json::json!([{"tag_name": tag, "prerelease": true, "assets": [{"name": asset, "size": 1}]}]),
             Some(asset),
@@ -273,14 +261,14 @@ fn decoy_asset_names_never_replace_the_exact_platform_asset() {
         assert!(got.is_empty());
     }
     let draft = parse_releases(
-        &serde_json::json!([{"tag_name": "v1", "draft": true, "assets": [{"name": asset, "size": 1}]}]),
+        &serde_json::json!([{"tag_name": "helium-26.4", "draft": true, "assets": [{"name": asset, "size": 1}]}]),
         Some(asset),
         is_game_tag,
     );
     assert!(draft.is_empty());
     assert_eq!(
         crate::signed::asset_url("../../x", "../evil.zip"),
-        "https://github.com/horizon-rust/horizon/releases/download/..%2F..%2Fx/..%2Fevil.zip"
+        "https://github.com/GxpixamoDev/heliumversions/releases/download/..%2F..%2Fx/..%2Fevil.zip"
     );
 }
 
