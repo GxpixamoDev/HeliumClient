@@ -4,7 +4,3 @@
 !party/
 !party/*.mjs
 !party/package*.json
-!party/cosmetics/
-!party/cosmetics/*.json
-!party/shop/
-!party/shop/*

@@ -54,7 +54,14 @@ def verify_bundle(app):
         env = dict(os.environ, HORIZON_LAUNCHER_HOME=str(Path(home) / "launcher"), HORIZON_HOME=str(Path(home) / "game"), XDG_DATA_HOME=home,
                    XDG_CONFIG_HOME=home, HORIZON_LAUNCHER_NO_SELF_UPDATE="1", HORIZON_NO_AUDIO="1",
                    HORIZON_LAUNCHER_DESKTOP=home, HORIZON_LAUNCHER_TRASH=home, HORIZON_LAUNCHER_CLIPBOARD=home)
-        subprocess.run([str(entry), "--version"], cwd=home, env=env, timeout=60, check=True)
+        version = subprocess.check_output([str(entry), "--version"], cwd=home, env=env, timeout=60, text=True)
+        if "helium" not in version.lower() or VERSION not in version:
+            raise RuntimeError(f"Unexpected launcher version: {version!r}")
+        for legacy in ("v0.2.97", "nightly-2026-11-10-abcdef0", "helium-local"):
+            marker = Path(home) / "launcher/versions" / legacy / ".installed"
+            marker.parent.mkdir(parents=True)
+            marker.touch()
+
         registration = subprocess.check_output([str(entry), "--helium-feature-list"], cwd=home, env=env, timeout=60)
         keys = {item["key"] for item in json.loads(registration)}
         if not {"hudArmour", "systemRam", "compactHearts"}.issubset(keys):
@@ -63,7 +70,13 @@ def verify_bundle(app):
                           Path(home) / "game/horizon-mods/helium_companion.hmod"]:
             if not installed.is_file():
                 raise RuntimeError(f"First launch did not register {installed.name}")
-        subprocess.run([str(bindir / ("horizon-official" + ext)), "--launch-api"], cwd=home, env=env, timeout=60, stdout=subprocess.DEVNULL, check=True)
+        listed = subprocess.check_output([str(entry), "--json", "versions", "--installed"], cwd=home, env=env, timeout=60)
+        versions = json.loads(listed)
+        if versions["installed"] != ["helium-" + VERSION] or versions["selected"] != "helium-" + VERSION:
+            raise RuntimeError(f"Unexpected installed catalog: {versions}")
+        api = json.loads(subprocess.check_output([str(bindir / ("horizon-official" + ext)), "--launch-api"], cwd=home, env=env, timeout=60))
+        if (api["client"], api["minecraft"], api["client_version"]) != ("Helium", "26.4", VERSION):
+            raise RuntimeError("The bundled game does not identify as the native Helium 26.4 release")
 
 def game_archive(root, temp, system, ext):
     # The launcher installs a single top-level folder next to each version's prepared resources.

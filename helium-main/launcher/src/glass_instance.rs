@@ -626,7 +626,7 @@ impl Launcher {
 pub(super) fn horizon_choices(releases: &[Release], installed: &[String]) -> Vec<String> {
     let published = releases
         .iter()
-        .filter(|r| r.nightly.is_some() && r.asset.is_some())
+        .filter(|r| backend::is_game_tag(&r.tag) && r.asset.is_some())
         .map(|r| &r.tag);
     let mut out: Vec<String> = Vec::new();
     for tag in published.chain(installed) {
@@ -758,6 +758,9 @@ impl Launcher {
     /// "Imported · 2026-10-30", a developer build's name, or the tag. Players who don't know what
     /// a nightly is see the day it came out, not the channel's jargon.
     pub(super) fn version_label(&self, tag: &str) -> String {
+        if backend::is_game_tag(tag) {
+            return self.version_name(tag);
+        }
         if let Some(developer) = horizon_launcher::developer_install::label(tag) {
             return developer;
         }
@@ -1039,59 +1042,12 @@ impl Launcher {
         let Some(d) = self.instances.dialog.as_ref() else {
             return div();
         };
-        let (channel, pin) = (d.channel, d.pin.clone());
+        let pin = d.pin.clone();
         let open = self.version_menu;
-        let stable = self.stable_builds();
-        let all = self.horizon_choices();
-        let nightly = |tag: &String| horizon_launcher::nightly::date_of(tag).is_some();
-        let builds: Vec<String> = match channel {
-            Channel::Stable => stable.iter().map(|b| b.tag.clone()).collect(),
-            Channel::Nightly => all.iter().filter(|t| nightly(t)).cloned().collect(),
-        };
-        // Developer and imported builds, and a kept one this channel doesn't list.
-        let mut others: Vec<String> = all
+        let (builds, others): (Vec<_>, Vec<_>) = self.horizon_choices()
             .into_iter()
-            .filter(|t| !nightly(t) && !builds.contains(t))
-            .collect();
-        if let Some(p) = pin
-            .as_ref()
-            .filter(|p| !builds.contains(p) && !others.contains(p))
-        {
-            others.push(p.clone());
-        }
-        let name = |tag: &str| match stable
-            .iter()
-            .find(|b| b.tag == tag && channel == Channel::Stable)
-            .and_then(|b| b.week.as_deref())
-        {
-            Some(week) => trf(
-                "Week of {date}",
-                &[("date", &glass_versions::published(week, ""))],
-            ),
-            None => self.version_label(tag),
-        };
-        let this = cx.entity().downgrade();
-        let segs = ui::segments(
-            "instance-channel",
-            &[(Channel::Stable, "Stable"), (Channel::Nightly, "Nightly")],
-            channel,
-            &t,
-            move |pick, _, cx| {
-                let _ = this.update(cx, |this, cx| {
-                    if let Some(d) = this.instances.dialog.as_mut().filter(|d| d.channel != pick) {
-                        // A kept build of the other channel would be odd: follow its latest.
-                        d.channel = pick;
-                        d.pin = None;
-                    }
-                    this.version_menu = false;
-                    cx.notify();
-                });
-            },
-        );
-        let note = ui::text(13., FontWeight::NORMAL, ink::QUIET).child(match channel {
-            Channel::Stable => tr("One build a week, fewer surprises"),
-            Channel::Nightly => tr("Every day's build: newest, may break"),
-        });
+            .partition(|tag| backend::is_game_tag(tag));
+        let name = |tag: &str| self.version_label(tag);
         let current = pin
             .as_deref()
             .map_or_else(|| tr("Latest").to_string(), name);
@@ -1139,7 +1095,7 @@ impl Launcher {
                     cx.notify();
                 }))
         };
-        let details = self.followed_version(channel).map_or_else(
+        let details = self.followed_version(Channel::Stable).map_or_else(
             || tr("No version installed").to_string(),
             |tag| {
                 trf(
@@ -1201,9 +1157,7 @@ impl Launcher {
             .flex()
             .flex_col()
             .gap(px(8.))
-            .child(div().flex().child(segs))
-            .child(note)
-            .child(div().mt(px(6.)).child(button))
+            .child(button)
             .children(open.then_some(list));
         section(tr("Version").into(), None, body)
     }

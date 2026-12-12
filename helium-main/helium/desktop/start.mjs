@@ -16,7 +16,7 @@ const config = env.XDG_CONFIG_HOME || (process.platform === "linux" ? join(homed
 env.HELIUM_BIN_DIR = join(root, "bin");
 env.HORIZON_LAUNCHER_HOME ||= join(data, "helium-launcher");
 env.HORIZON_LAUNCHER_LOCATION_FILE ||= join(config, "helium-launcher", "location.json");
-env.HORIZON_HOME ||= env.HELIUM_GAME_DIR || join(data, "horizon-rust/game");
+env.HORIZON_HOME ||= env.HELIUM_GAME_DIR || join(data, "helium/game");
 env.HELIUM_GAME_DIR = env.HORIZON_HOME;
 env.HORIZON_LAUNCHER_NO_SELF_UPDATE = "1";
 env.HELIUM_BUNDLED_CLIENT = "1";

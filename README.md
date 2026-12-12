@@ -4,6 +4,10 @@ Helium Client is a Minecraft client project built around **Helium Render Engine*
 
 Repository: [GxpixamoDev/HeliumClient](https://github.com/GxpixamoDev/HeliumClient)
 
+## Helium 26.4
+
+The native launcher downloads signed Helium game packages from [heliumversions](https://github.com/GxpixamoDev/heliumversions/releases). [Desktop previews](https://github.com/GxpixamoDev/HeliumClient/releases) include the launcher for Windows x64, Apple Silicon and Linux x86-64. The first preview targets Minecraft Java Edition 26.4 and protocol 778. It writes worlds in the 26.3 save format and refuses worlds already upgraded by vanilla 26.4. It uses a separate game folder by default.
+
 ## Development status
 
 This workspace contains an existing Rust client and launcher derived from Horizon. Helium is in development. Features inherited from Horizon, experimental Helium changes, and measured results must be distinguished before release. No universal FPS improvement or Java mod compatibility is promised.

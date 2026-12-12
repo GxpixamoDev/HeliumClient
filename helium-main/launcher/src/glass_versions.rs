@@ -135,7 +135,7 @@ impl Launcher {
         let page_title = ui::page_head(
             tr("Versions"),
             tr(
-                "Helium's Nightly builds, newest first. Your worlds live in the game \
+                "Helium releases, newest first. Your worlds live in the game \
                 folder, so removing a version never touches them.",
             ),
         )

@@ -29,7 +29,7 @@ export const game = resolve(
   process.env.HELIUM_GAME_DIR ||
     join(
       process.env.XDG_DATA_HOME || join(homedir(), ".local/share"),
-      "horizon-rust/game",
+      "helium/game",
     ),
 );
 export const resources = resolve(

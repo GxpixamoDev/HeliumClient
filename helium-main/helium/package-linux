@@ -11,7 +11,6 @@ cp -R helium/brand helium/shaders helium/launcher "$app/helium/"
 mkdir -p "$app/helium/party"
 cp helium/party/*.mjs helium/party/*.js helium/party/*.html helium/party/*.css helium/party/package*.json "$app/helium/party/"
 cp helium/party/microsoft-client-id.txt "$app/helium/party/"
-cp -R helium/party/cosmetics helium/party/shop "$app/helium/party/"
 (cd "$app/helium/party" && npm ci --omit=dev --ignore-scripts --no-fund --no-audit)
 cp helium/site/public/village.jpg "$app/helium/site/public/"
 cp helium-launcher LICENSE THIRD_PARTY_NOTICES.md research-lock.json "$app/"

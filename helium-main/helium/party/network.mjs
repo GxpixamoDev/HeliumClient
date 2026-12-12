@@ -12,6 +12,5 @@ function endpoint(value, webSocket) {
 export function network(saved = {}) {
   const origin = endpoint(process.env.HELIUM_NETWORK_ORIGIN || base, false);
   const directory = endpoint(process.env.HELIUM_DIRECTORY_URL || saved.directory || origin.replace(/^http/, "ws") + "/friends", true);
-  const cosmetics = endpoint(process.env.HORIZON_COSMETICS_API || origin, false);
-  return { directory, cosmetics };
+  return { directory };
 }

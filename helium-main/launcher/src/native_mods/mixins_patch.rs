@@ -51,7 +51,7 @@ pub(super) fn tool(rust: &Toolchain, progress: &impl Fn(Step)) -> Result<PathBuf
     let target = rust.host.target;
     let release = format!(
         "{}/{}",
-        horizon_addresses::MIXINS_TOOL_RELEASES,
+        horizon_addresses::SDK_RELEASES,
         mixins_tool::release_tag()
     );
     let get = |name: &str| {

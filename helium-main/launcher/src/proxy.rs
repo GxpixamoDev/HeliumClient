@@ -64,10 +64,7 @@ pub fn refuse(spec: &str) -> Option<String> {
     if horizon_port_pack::net::parse(spec).is_none()
         || horizon_port_pack::net::host_of(spec).is_none_or(str::is_empty)
     {
-        return Some(format!(
-            "{} isn't a proxy address. Write it as http://host:port or socks5://host:port.",
-            horizon_port_pack::net::redacted(spec)
-        ));
+        return Some("Enter a proxy address in the form http://host:port or socks5://host:port.".into());
     }
     None
 }
@@ -147,7 +144,7 @@ mod tests {
     #[test]
     fn a_refused_address_keeps_its_credentials_to_itself() {
         let why = refuse("socks3://user:secret@127.0.0.1:7891").unwrap();
-        assert!(why.starts_with("socks3://***@127.0.0.1:7891 "), "{why}");
+        assert!(!why.contains("secret"), "{why}");
         let why = refuse("http://user:secret@").unwrap();
         assert!(!why.contains("secret"), "{why}");
     }

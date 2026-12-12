@@ -1,10 +1,13 @@
 {
   "minecraft": {
     "version": "26.4",
-    "manifest_sha1": "f28593f100192e4ff35c66734d29aad86fc7afd8",
+    "manifest_sha1": "3a6156214e8e872d28b5b9e8a0ec6d668db7508c",
     "client_sha1": "4c2bf9e253762186ec9d85a4583ace96caa2a82e",
     "server_sha1": "61082a6d523bb729ae1e775a0c3c74bdee576c27",
-    "java_major": 25
+    "java_major": 25,
+    "accepted_manifest_sha1": [
+      "f28593f100192e4ff35c66734d29aad86fc7afd8"
+    ]
   },
   "vineflower": {
     "version": "1.12.0",

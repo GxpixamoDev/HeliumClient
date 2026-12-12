@@ -192,7 +192,7 @@ fn reply_value(horizon: &str) -> serde_json::Value {
     serde_json::json!({
         "launch_api": VERSION,
         "client": "Helium",
-        "client_version": horizon,
+        "client_version": horizon_core::release::VERSION,
         "horizon": horizon,
         "minecraft": horizon_core::VANILLA_VERSION,
         "options": options,

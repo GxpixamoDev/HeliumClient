@@ -522,12 +522,14 @@ pub(crate) fn get_unless_missing(url: &str) -> Result<Option<ureq::Response>, St
     }
 }
 
-/// A Horizon game tag: `v` then a digit (`v2026.10.13`). Launcher tags never match.
+/// Native Helium releases use the Minecraft version, for example `helium-26.4`.
 pub fn is_game_tag(tag: &str) -> bool {
     tag.strip_prefix("helium-").is_some_and(|version| {
-        let parts: Vec<_> = version.split('.').collect();
-        (2..=3).contains(&parts.len())
-            && parts.iter().all(|part| !part.is_empty() && part.len() <= 4 && part.bytes().all(|c| c.is_ascii_digit()))
+        let valid = |part: &str| {
+            (1..=4).contains(&part.len()) && part.bytes().all(|c| c.is_ascii_digit())
+        };
+        let parts = version.split('.');
+        (2..=3).contains(&parts.clone().count()) && parts.into_iter().all(valid)
     })
 }
 
@@ -935,8 +937,8 @@ fn min_launcher_in(value: Option<&serde_json::Value>) -> Option<String> {
 
 /// The links from main, or the built-in ones when offline.
 pub fn links() -> Links {
-    let url = format!("https://raw.githubusercontent.com/{REPO}/main/launcher/links.json");
-    get(&url)
+    let url = "https://raw.githubusercontent.com/GxpixamoDev/HeliumClient/helium-desktop/helium-main/launcher/links.json";
+    get(url)
         .ok()
         .and_then(|r| r.into_string().ok())
         .map_or_else(Links::default, |text| Links::parse(&text))
@@ -1137,7 +1139,11 @@ fn installed_checked_in(versions: &Path) -> Result<Vec<String>, String> {
             let Ok(tag) = entry.file_name().into_string() else {
                 continue;
             };
-            if !is_game_tag(&tag) && !(crate::native_mods::is_native(&tag) && crate::native_mods::about_in(&entry.path()).is_some_and(|build| is_game_tag(&build.base))) {
+            if !is_game_tag(&tag)
+                && !(crate::native_mods::is_native(&tag)
+                    && crate::native_mods::about_in(&entry.path())
+                        .is_some_and(|build| is_game_tag(&build.base)))
+            {
                 continue;
             }
             if entry.path().join(COMPLETE).try_exists().or_else(|e| {
@@ -2782,7 +2788,7 @@ pub fn game_home() -> PathBuf {
     }
     dirs::data_dir()
         .unwrap_or_else(std::env::temp_dir)
-        .join("horizon")
+        .join("helium")
 }
 
 /// Whether No AI is on: every AI feature hidden and off (`horizon_platform::no_ai`, kept in the

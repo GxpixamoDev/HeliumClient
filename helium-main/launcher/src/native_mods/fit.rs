@@ -140,6 +140,9 @@ pub fn item(id: &str) -> String {
         ItemKind::Type => "the type {name}",
         ItemKind::Variant => "the variant {name}",
         ItemKind::Field => "the field {name}",
+        ItemKind::GameFunction => "the game function {name}",
+        ItemKind::GameInternal => "the game internal {name}",
+        ItemKind::GameLoop => "the game loop {name}",
     };
     trf(en, &[("name", &name)])
 }

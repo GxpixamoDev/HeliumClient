@@ -176,13 +176,12 @@ fn saved_profile<'de, D: serde::Deserializer<'de>>(
     Ok(serde_json::from_value(serde_json::Value::deserialize(deserializer)?).ok())
 }
 
-/// Which builds an instance's "latest" follows. Missing in a saved instance: Nightly, so nobody
-/// is moved to an older build.
+/// Historical Nightly values are accepted when reading older instance metadata.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Channel {
-    Stable,
     #[default]
+    Stable,
     Nightly,
 }
 
@@ -203,10 +202,10 @@ pub struct Meta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
     /// The Horizon version this instance plays, kept when newer ones are installed. None follows
-    /// its channel's Latest.
+    /// the latest Helium release.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
-    /// The builds "latest" means for it; missing is [`Channel::Nightly`].
+    /// The builds "latest" means for it; missing is [`Channel::Stable`].
     #[serde(
         default,
         deserialize_with = "saved_channel",
@@ -404,7 +403,7 @@ impl Instance {
         }
     }
 
-    /// The installed version it plays: an explicit CLI request, its pin, or its channel's Latest.
+    /// The installed version it plays: an explicit CLI request, its pin, or the latest Helium release.
     pub fn resolve_version(&self, requested: Option<&str>) -> Result<String, String> {
         self.horizon()?;
         if let Some(tag) = requested {
@@ -566,7 +565,7 @@ fn instance_at(
         version: meta.version.filter(|tag| {
             backend::is_game_tag(tag) || (crate::native_mods::is_native(tag) && backend::is_game_tag(&backend::prepared_in(tag)))
         }),
-        channel: meta.channel.unwrap_or_default(),
+        channel: Channel::Stable,
         native_profile: meta
             .native_profile
             .unwrap_or(crate::native_mods::Profile::Optimized),

@@ -220,55 +220,12 @@ pub struct StableBuild {
 /// pointing at a game build for servers, but they are too old to be Stable.
 const LAST_BEFORE_NIGHTLIES: &str = "v0.2.97";
 
-/// The Stable channel's builds, newest first: the real (non-Nightly, non-pre-release) releases
-/// after [`LAST_BEFORE_NIGHTLIES`] when any exist; until then the newest Nightly of each Monday to
-/// Sunday week. `releases` is newest first, as GitHub lists them.
+/// The published Helium builds for this platform, including native previews.
 pub fn stable_builds(releases: &[Release]) -> Vec<StableBuild> {
-    let real: Vec<_> = releases
+    releases
         .iter()
-        .filter(|r| {
-            r.nightly.is_none()
-                && r.asset.is_some()
-                && !r.prerelease
-                && backend::launcher_version(&r.tag).is_none()
-                && backend::compare_versions(&r.tag, LAST_BEFORE_NIGHTLIES).is_gt()
-        })
-        .map(|r| StableBuild {
-            tag: r.tag.clone(),
-            week: None,
-        })
-        .collect();
-    if !real.is_empty() {
-        return real;
-    }
-    use chrono::Datelike;
-    // (monday, date, tag): the newest date of a week wins; the first listed on a tie.
-    let mut weeks: Vec<(String, String, String)> = Vec::new();
-    for r in releases
-        .iter()
-        .filter(|r| r.nightly.is_some() && r.asset.is_some())
-    {
-        let Some(date) = date_of(&r.tag) else {
-            continue;
-        };
-        let Ok(day) = chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d") else {
-            continue;
-        };
-        let monday =
-            (day - chrono::Duration::days(day.weekday().num_days_from_monday() as i64)).to_string();
-        match weeks.iter_mut().find(|w| w.0 == monday) {
-            Some(w) if w.1.as_str() < date => *w = (monday, date.into(), r.tag.clone()),
-            Some(_) => {}
-            None => weeks.push((monday, date.into(), r.tag.clone())),
-        }
-    }
-    weeks.sort_by(|a, b| b.0.cmp(&a.0));
-    weeks
-        .into_iter()
-        .map(|(monday, _, tag)| StableBuild {
-            tag,
-            week: Some(monday),
-        })
+        .filter(|release| backend::is_game_tag(&release.tag) && release.asset.is_some())
+        .map(|release| StableBuild { tag: release.tag.clone(), week: None })
         .collect()
 }
 

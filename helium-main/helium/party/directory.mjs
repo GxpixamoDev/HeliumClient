@@ -1,7 +1,7 @@
-// Shared Wardrobe API and friends WebSocket. TLS may terminate at a reverse proxy.
+// Friends service. TLS may terminate at a reverse proxy.
 import { createServer } from "node:http";
 import { isIP } from "node:net";
-import { openStore, joinedProfile } from "./store.mjs";
+import { joinedProfile } from "./profile.mjs";
 import { createHash, randomUUID, randomBytes } from "node:crypto";
 import {
   mkdirSync,
@@ -35,7 +35,6 @@ const sessions = new Map(),
 const limits = { accounts: 5000, friends: 100, requests: 32, blocked: 100 };
 const conversations = join(data,"conversations");
 mkdirSync(conversations,{recursive:true,mode:0o700});
-const handleStore = openStore(data);
 const quotas = new Map();
 function remote(req) {
   const peer = req.socket.remoteAddress;
@@ -51,9 +50,13 @@ const http = createServer({requestTimeout:15000,headersTimeout:10000}, (req,res)
     if (quotas.size>=8192 && !bucket) {res.writeHead(429);return res.end();}
     bucket={until:time+60000,count:0};quotas.set(address,bucket);
   }
-  const cost=["/v1/web/checkout","/shop/checkout"].includes(req.url)?12:1;
-  if((bucket.count+=cost)>600){res.writeHead(429,{"Retry-After":"60"});return res.end();}
-  void handleStore(req,res);
+  if(++bucket.count>600){res.writeHead(429,{"Retry-After":"60"});return res.end();}
+  if (req.method === "GET" && req.url === "/health") {
+    res.writeHead(200, {"Content-Type":"application/json", "Cache-Control":"no-store"});
+    return res.end(JSON.stringify({service:"helium-network", version:1}));
+  }
+  res.writeHead(404);
+  res.end();
 });
 const server = new WebSocketServer({
   server:http,
@@ -358,5 +361,5 @@ server.on("connection", (socket, req) => {
   });
 });
 http.listen(Number(process.env.HELIUM_DIRECTORY_PORT || 7010), process.env.HELIUM_DIRECTORY_HOST || "127.0.0.1", () => {
-  console.log("Helium friends and wardrobe listening on",http.address());
+  console.log("Helium friends listening on",http.address());
 });
