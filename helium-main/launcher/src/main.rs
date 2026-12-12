@@ -560,7 +560,7 @@ struct Launcher {
     play_pressed: Option<Instant>,
     /// The step the start in progress said last (`play_step`).
     play_step: play_step::PlayStep,
-    /// `horizon-launcher benchmark` started this window to measure it.
+    /// `helium-launcher benchmark` started this window to measure it.
     bench: Option<perf::Bench>,
     /// The Modpacks page: the imported packs (read when the page first opens), the one shown,
     /// the report's filter, and the pipeline step running now with its log.

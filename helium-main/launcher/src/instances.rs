@@ -412,7 +412,7 @@ impl Instance {
         let installed = backend::installed();
         if let Some(pinned) = self.missing_pin(&installed) {
             return Err(crate::i18n::trf(
-                "{instance} plays {version}, which is not installed: install it, or horizon-launcher instance version \"{instance}\" latest",
+                "{instance} plays {version}, which is not installed: install it, or helium-launcher instance version \"{instance}\" latest",
                 &[("instance", &self.name), ("version", pinned)],
             ));
         }
@@ -660,7 +660,7 @@ fn find_in(all: &[Instance], query: &str) -> Result<Instance, String> {
         .or_else(|| all.iter().find(|i| i.name.eq_ignore_ascii_case(q)))
         .or_else(|| all.iter().find(|i| bare(&i.id) == q))
         .cloned()
-        .ok_or_else(|| format!("No instance {q}: horizon-launcher instance list shows them"))
+        .ok_or_else(|| format!("No instance {q}: helium-launcher instance list shows them"))
 }
 
 /// Moves an instance's folder to the Trash (where the player can get it back, worlds and all)

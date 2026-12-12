@@ -1,4 +1,4 @@
-//! The launcher's settings (`settings.json`): what the Settings page and `horizon-launcher settings` change.
+//! The launcher's settings (`settings.json`): what the Settings page and `helium-launcher settings` change.
 use super::*;
 
 /// The launcher's appearance, as older launchers saved it: a theme is one look now, and a saved

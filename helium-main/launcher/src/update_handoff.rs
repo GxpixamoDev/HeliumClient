@@ -1,11 +1,11 @@
 //! The launcher's own update from its window (#9287). The window downloads and checks the new
 //! launcher in the background ([`backend::stage_update`]) and says "A new version is available".
 //! Update starts this launcher's file again as the installer and quits:
-//! `horizon-launcher apply-update <tag> <staged file> [--restart [-- <the window's arguments>]]`.
+//! `helium-launcher apply-update <tag> <staged file> [--restart [-- <the window's arguments>]]`.
 //! The installer waits until the window's process has exited (its stdin is a pipe only that
 //! process holds, which closes with it). If the launcher in place is already that version or newer
 //! it changes nothing. Otherwise it checks the signed SHA-256 again and puts the new launcher in
-//! place ([`backend::place_checked`], the same code `horizon-launcher update` uses), then starts
+//! place ([`backend::place_checked`], the same code `helium-launcher update` uses), then starts
 //! it. When that fails it starts the old one again, which says why ([`take_failure`]). A window
 //! closed with an update staged hands it over the same way without the restart ([`on_close`]), and
 //! says so while it waits, so the next start is the new launcher; a failure there is said at that
@@ -119,7 +119,7 @@ pub fn on_close() {
 
 /// Update was pressed: starts the installer for the staged update with a restart (true; the
 /// caller quits right after), or reports that none is staged (false: the file in place already is
-/// the new launcher, another window or `horizon-launcher update` put it there). `for_minimum`:
+/// the new launcher, another window or `helium-launcher update` put it there). `for_minimum`:
 /// the restart is the one for links.json's `min_launcher` ([`MIN_RESTARTED_ENV`]).
 pub fn start_now(for_minimum: bool) -> Result<bool, String> {
     let staged = PENDING.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -308,7 +308,7 @@ fn install_locked(
 }
 
 /// `installed` is the version of the launcher in place, which may have changed since this update
-/// was staged: `horizon-launcher update` or another window can have put this version there, or a
+/// was staged: `helium-launcher update` or another window can have put this version there, or a
 /// newer one this older stage must not replace. Only what a launcher downloaded and whose signed
 /// SHA-256 still holds goes in, never a file from elsewhere.
 fn install_over(
@@ -620,7 +620,7 @@ mod tests {
         let _ = fs::remove_dir_all(work);
     }
 
-    /// Closing a window after `horizon-launcher update`: no failure and no downgrade, even when
+    /// Closing a window after `helium-launcher update`: no failure and no downgrade, even when
     /// the stage is unusable by now. A launcher with no readable version gets the update.
     #[test]
     fn a_launcher_already_current_is_left_alone() {

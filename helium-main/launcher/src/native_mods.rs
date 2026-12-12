@@ -3209,7 +3209,7 @@ mod tests {
             };
             backend::install_as(&release, tag, &sha256, None, |_| {}).unwrap();
             server.join().unwrap();
-            // `horizon-launcher prepare` writes the resources from the player's own Minecraft.
+            // `helium-launcher prepare` writes the resources from the player's own Minecraft.
             let resources = backend::resources(tag);
             fs::create_dir_all(&resources).unwrap();
             fs::write(resources.join("horizon-resources.json"), b"{}").unwrap();
@@ -4783,7 +4783,7 @@ mod tests {
         let log = fs::read_to_string(log_path()).unwrap();
         assert!(log.contains("is not prepared yet"), "{log}");
         // The command line's log names the command that prepares it (#18659).
-        assert!(log.contains("`horizon-launcher prepare --version"), "{log}");
+        assert!(log.contains("`helium-launcher prepare --version"), "{log}");
         assert!(!log.contains("Build again"), "{log}");
         assert!(!log.contains("the last build's output"), "{log}");
         // A failure after compiler output keeps those diagnostics and the final reason.

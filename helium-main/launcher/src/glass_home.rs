@@ -1433,7 +1433,22 @@ enum PlayItem {
 
 /// The command that plays instance `id` without the window, as its desktop shortcut runs it.
 fn launch_command(id: &str) -> String {
-    format!("horizon-launcher play --instance {id}")
+    let exe = std::env::var_os("HELIUM_LAUNCHER_ENTRY")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(backend::update_target);
+    let exe = exe.to_string_lossy();
+    #[cfg(windows)]
+    {
+        format!(
+            "& '{}' play --instance '{}'",
+            exe.replace('\'', "''"),
+            id.replace('\'', "''")
+        )
+    }
+    #[cfg(not(windows))]
+    {
+        horizon_launcher::agents::shell_line(&exe, &["play".into(), "--instance".into(), id.into()])
+    }
 }
 
 fn play_busy_caption(label: &str, progress: Option<f32>) -> String {
