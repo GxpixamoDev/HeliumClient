@@ -1234,7 +1234,6 @@ impl Game<'_> {
                         .id("minecraft:dimension_type", &r.dimension.name)
                         .unwrap_or(0),
                     dimension: r.level.clone(),
-                    seed: r.hashed_seed,
                     game_type: self.mode_id(),
                     previous_game_type: None,
                     flat: false,
