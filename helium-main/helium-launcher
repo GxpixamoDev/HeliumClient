@@ -64,9 +64,26 @@ mkdir -p "$version/.local/horizon-client"
 link_bundle() {
     if [ -L "$2" ] || [ ! -e "$2" ]; then ln -sfnT "$1" "$2"; fi
 }
-link_bundle "$bin/horizon-official" "$version/horizon-client"
-if [ -x "$bin/horizon-server" ]; then link_bundle "$bin/horizon-server" "$version/horizon-server"; fi
-link_bundle "$bin/horizon-prepare" "$version/horizon-prepare"
+# Keep the executable in the registered version so its runtime lease opens the correct .installed.
+register_executable() (
+    source_file=$1
+    dest_file=$2
+    marker="$(dirname "$dest_file")/.$(basename "$dest_file").helium-sha256"
+    if [ -f "$dest_file" ] && [ ! -L "$dest_file" ]; then
+        [ "$source_file" -ef "$dest_file" ] && exit 0
+        [ -f "$marker" ] && [ "$(sha256sum "$dest_file" | cut -d' ' -f1)" = "$(cat "$marker")" ] || exit 0
+        cmp -s "$source_file" "$dest_file" && exit 0
+    fi
+    stage=$(mktemp -d "$version/.register.XXXXXXXX")
+    trap 'rm -rf -- "$stage"' EXIT
+    ln "$source_file" "$stage/file" 2>/dev/null || cp -p "$source_file" "$stage/file"
+    sha256sum "$stage/file" | cut -d' ' -f1 > "$stage/digest"
+    mv -fT "$stage/file" "$dest_file"
+    mv -fT "$stage/digest" "$marker"
+)
+register_executable "$bin/horizon-official" "$version/horizon-client"
+if [ -x "$bin/horizon-server" ]; then register_executable "$bin/horizon-server" "$version/horizon-server"; fi
+register_executable "$bin/horizon-prepare" "$version/horizon-prepare"
 if [ -f "$bin/horizon-wasm-std.wasm" ]; then link_bundle "$bin/horizon-wasm-std.wasm" "$version/horizon-wasm-std.wasm"; fi
 # Replace the shipped companion on upgrade, preserving a customized instance package.
 mod_dir="$HORIZON_HOME/horizon-mods"

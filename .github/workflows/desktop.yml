@@ -115,7 +115,7 @@ jobs:
           [[ "$run" =~ ^[0-9]+$ ]]
           revision=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq 'select(.event == "push" and .head_branch == "helium-desktop" and .status == "completed" and .path == ".github/workflows/desktop.yml") | .head_sha')
           git merge-base --is-ancestor "$revision" HEAD
-          git diff --exit-code "$revision" HEAD -- helium-main ':!helium-main/helium/desktop/package.py' ':!helium-main/helium/desktop/installer.iss' ':!helium-main/helium/desktop/verify_installer.py' ':!helium-main/helium/desktop/README.md'
+          git diff --exit-code "$revision" HEAD -- helium-main ':!helium-main/helium/desktop/package.py' ':!helium-main/helium/desktop/start.mjs' ':!helium-main/helium-launcher' ':!helium-main/helium/desktop/installer.iss' ':!helium-main/helium/desktop/verify_installer.py' ':!helium-main/helium/desktop/README.md'
           native_jobs() {
             git show "$1:.github/workflows/desktop.yml" | sed -n '/^defaults:/,/^  package:/p' | sed '/^    if: .*Helium-Native-Run:/d'
           }

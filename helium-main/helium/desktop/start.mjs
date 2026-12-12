@@ -43,16 +43,19 @@ async function digest(path) {
   for await (const chunk of createReadStream(path)) hash.update(chunk);
   return hash.digest("hex");
 }
-async function register(source, dest, directory = false) {
+async function register(source, dest, kind = "file") {
+  const directory = kind === "directory";
+  // The game opens the installation marker beside its real executable.
+  const realFile = !directory && (kind === "executable" || process.platform === "win32");
   const current = await info(dest);
-  if (current?.isSymbolicLink() && resolve(dirname(dest), await readlink(dest)) === resolve(source)) return;
+  if (!realFile && current?.isSymbolicLink() && resolve(dirname(dest), await readlink(dest)) === resolve(source)) return;
   // Keep local resources and any regular file the old Unix launcher did not manage.
-  if (current?.isDirectory() || (process.platform !== "win32" && current?.isFile())) return;
+  if (current?.isDirectory() || (!realFile && current?.isFile())) return;
   const marker = join(dirname(dest), "." + basename(dest) + ".helium-sha256");
   let fingerprint;
   const temp = dest + "." + randomUUID();
   try {
-    if (directory || process.platform !== "win32") {
+    if (!realFile) {
       await symlink(source, temp, directory ? "junction" : "file");
     } else {
       const from = await info(source, true);
@@ -122,19 +125,19 @@ if (["--network-server", "--friend-directory"].includes(args[0])) {
   await mkdir(dirname(resources), { recursive: true });
   for (const [source, target] of [["horizon-official", "horizon-client"], ["horizon-prepare", "horizon-prepare"], ["horizon-server", "horizon-server"]]) {
     await access(binaryPath(source), constants.X_OK);
-    await register(binaryPath(source), join(version, exe(target)));
+    await register(binaryPath(source), join(version, exe(target)), "executable");
   }
   if (process.platform === "win32") await register(join(env.HELIUM_BIN_DIR, "dxcompiler.dll"), join(version, "dxcompiler.dll"));
   await register(join(env.HELIUM_BIN_DIR, "horizon-wasm-std.wasm"), join(version, "horizon-wasm-std.wasm"));
   await register(join(root, "research-lock.json"), join(version, "research-lock.json"));
-  await register(join(root, "mods"), join(version, "mods"), true);
+  await register(join(root, "mods"), join(version, "mods"), "directory");
   if (env.HORIZON_RESOURCES && resolve(env.HORIZON_RESOURCES) !== resolve(resources)) {
     await access(join(env.HORIZON_RESOURCES, "horizon-resources.json"));
-    await register(resolve(env.HORIZON_RESOURCES), resources, true);
+    await register(resolve(env.HORIZON_RESOURCES), resources, "directory");
   }
   await installCompanion();
   await mkdir(join(game, "shaderpacks"), { recursive: true });
-  await register(join(root, "helium/shaders/Helium-Optics"), join(game, "shaderpacks/Helium-Optics"), true);
+  await register(join(root, "helium/shaders/Helium-Optics"), join(game, "shaderpacks/Helium-Optics"), "directory");
   if (!(await info(join(game, "options.txt"))) && !(await info(join(game, "horizon-graphics.txt")))) {
     const { applyProfile } = await import("../launcher/runtime.mjs");
     await applyProfile("performance", game);
