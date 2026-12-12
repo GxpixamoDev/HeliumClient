@@ -1,0 +1,122 @@
+"""Assemble the native desktop download on a runner of the matching OS."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import plistlib
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+NODE = "24.24.0"
+RUNTIMES = {
+    ("Linux", "x86_64"): ("linux-x64.tar.xz", "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"),
+    ("Windows", "amd64"): ("win-x64.zip", "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc"),
+    ("Darwin", "arm64"): ("darwin-arm64.tar.gz", "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"),
+}
+
+def copy(source, dest):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, dest)
+
+def node_runtime(temp, dest, suffix):
+    archive = temp / ("node-v" + NODE + "-" + suffix)
+    urllib.request.urlretrieve("https://nodejs.org/dist/v" + NODE + "/" + archive.name, archive)
+    expected = RUNTIMES[platform.system(), platform.machine().lower()][1]
+    with archive.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+            raise RuntimeError("Node.js download failed checksum verification")
+    windows = os.name == "nt"
+    prefix = archive.name.split(".zip")[0] if windows else archive.name.split(".tar.")[0]
+    binary = "node.exe" if windows else "bin/node"
+    with (zipfile.ZipFile(archive) if windows else tarfile.open(archive)) as bundle:
+        for entry, path in [(binary, dest / "bin" / Path(binary).name), ("LICENSE", dest / "licenses/Node-LICENSE")]:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            key = prefix + "/" + entry
+            with (bundle.open(key) if windows else bundle.extractfile(key)) as src, path.open("wb") as out:
+                shutil.copyfileobj(src, out)
+    (dest / "bin" / Path(binary).name).chmod(0o755)
+
+def package(native, output):
+    system = platform.system()
+    suffix, _ = RUNTIMES[system, platform.machine().lower()]
+    windows = system == "Windows"
+    mac = system == "Darwin"
+    ext = ".exe" if windows else ""
+    label = {"Darwin": "macos-arm64", "Windows": "windows-x64", "Linux": "linux-x64"}[system]
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output) as scratch:
+        temp = Path(scratch)
+        app = temp / ("Helium Client.app" if mac else "HeliumClient")
+        root = app / "Contents/Resources" if mac else app
+        bindir = root / "bin"
+        bindir.mkdir(parents=True)
+        for name in ["horizon-official", "horizon-prepare", "horizon-server", "horizon-relay", "helium-party-link", "helium-launcher-native"]:
+            dest = bindir / (name + ext)
+            copy(native / dest.name, dest)
+            dest.chmod(0o755)
+        for name in ["horizon-wasm-std.wasm", "helium_companion.hmod"]:
+            copy(native / name, bindir / name)
+        (bindir / "replay-terrain-v2").touch()
+        if windows:
+            subprocess.run([sys.executable, str(ROOT / "tools/ci/fetch_dxc.py"), str(bindir)], check=True)
+        node_runtime(temp, root, suffix)
+        for path in ["helium/brand", "helium/launcher", "helium/shaders", "helium/network", "helium/party", "LICENSES", "mods/horizon/src/test/java/dev/horizonlab/parity"]:
+            shutil.copytree(ROOT / path, root / path, ignore=shutil.ignore_patterns("node_modules"))
+        for path in ["helium/desktop/start.mjs", "helium/platform.mjs", "helium/site/public/village.jpg", "helium/LICENSE", "research-lock.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]:
+            copy(ROOT / path, root / path)
+        copy(ROOT / "helium/README.md", root / "README.md")
+        copy(ROOT / "helium/desktop/README.md", root / "START-HERE.md")
+        copy(ROOT / "helium/desktop/README.md", root / "helium/desktop/README.md")
+        npm = shutil.which("npm.cmd" if windows else "npm")
+        subprocess.run([npm, "ci", "--ignore-scripts", "--omit=dev", "--no-audit", "--no-fund"], cwd=root / "helium/party", check=True)
+        entry = (app / "Contents/MacOS" if mac else app) / ("HeliumClient" + ext)
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["rustc", "--edition=2024", "-C", "opt-level=s", str(ROOT / "helium/desktop/main.rs"), "-o", str(entry)], check=True)
+        if mac:
+            with (app / "Contents/Info.plist").open("wb") as out:
+                plistlib.dump({"CFBundleName": "Helium Client", "CFBundleDisplayName": "Helium Client",
+                               "CFBundleExecutable": "HeliumClient", "CFBundleIdentifier": "click.playhelium.client",
+                               "CFBundlePackageType": "APPL", "CFBundleVersion": "1", "CFBundleShortVersionString": "0.1.0",
+                               "NSMicrophoneUsageDescription": "Helium uses the microphone for party voice when you enable it."}, out)
+            subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
+        with tempfile.TemporaryDirectory() as home:
+            env = dict(os.environ, HORIZON_LAUNCHER_HOME=str(Path(home) / "launcher"), HORIZON_HOME=str(Path(home) / "game"), XDG_DATA_HOME=home,
+                       XDG_CONFIG_HOME=home, HORIZON_LAUNCHER_NO_SELF_UPDATE="1", HORIZON_NO_AUDIO="1",
+                       HORIZON_LAUNCHER_DESKTOP=home, HORIZON_LAUNCHER_TRASH=home, HORIZON_LAUNCHER_CLIPBOARD=home)
+            subprocess.run([str(entry), "--version"], cwd=home, env=env, timeout=60, check=True)
+            registration = subprocess.check_output([str(entry), "--helium-feature-list"], cwd=home, env=env, timeout=60)
+            keys = {item["key"] for item in json.loads(registration)}
+            if not {"hudArmour", "systemRam", "compactHearts"}.issubset(keys):
+                raise RuntimeError("The packaged native launcher is missing Helium settings from this release")
+            for installed in [Path(home) / "launcher/versions/helium-local" / ("horizon-client" + ext),
+                              Path(home) / "game/horizon-mods/helium_companion.hmod"]:
+                if not installed.is_file():
+                    raise RuntimeError(f"First launch did not register {installed.name}")
+            subprocess.run([str(bindir / ("horizon-official" + ext)), "--launch-api"], cwd=home, env=env, timeout=60, stdout=subprocess.DEVNULL, check=True)
+        stem = "HeliumClient-" + label
+        if windows:
+            dest = Path(shutil.make_archive(str(temp / stem), "zip", root_dir=temp, base_dir=app.name))
+        elif mac:
+            dest = temp / (stem + ".zip")
+            subprocess.run(["ditto", "-c", "-k", "--keepParent", "--norsrc", str(app), str(dest)], check=True)
+        else:
+            dest = temp / (stem + ".tar.gz")
+            with tarfile.open(dest, "w:gz", compresslevel=6) as tar:
+                tar.add(app, arcname=app.name)
+        dest.replace(output / dest.name)
+        print(output / dest.name)
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("native", type=Path, help="Matching game, launcher, helper and Companion build outputs")
+    parser.add_argument("output", type=Path, help="Directory for the finished archive")
+    args = parser.parse_args()
+    package(args.native.resolve(), args.output.resolve())
