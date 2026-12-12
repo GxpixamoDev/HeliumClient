@@ -13,9 +13,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const env = process.env;
 const data = env.XDG_DATA_HOME || (process.platform === "win32" ? env.LOCALAPPDATA :
   process.platform === "darwin" ? join(homedir(), "Library/Application Support") : join(homedir(), ".local/share"));
+const config = env.XDG_CONFIG_HOME || (process.platform === "linux" ? join(homedir(), ".config") : data);
 env.HELIUM_BIN_DIR = join(root, "bin");
 env.HORIZON_LAUNCHER_HOME ||= join(data, "helium-launcher");
-env.HORIZON_LAUNCHER_LOCATION_FILE ||= join(env.XDG_CONFIG_HOME || data, "helium-launcher", "location.json");
+env.HORIZON_LAUNCHER_LOCATION_FILE ||= join(config, "helium-launcher", "location.json");
 env.HORIZON_HOME ||= env.HELIUM_GAME_DIR || join(data, "horizon-rust/game");
 env.HELIUM_GAME_DIR = env.HORIZON_HOME;
 env.HORIZON_LAUNCHER_NO_SELF_UPDATE = "1";
