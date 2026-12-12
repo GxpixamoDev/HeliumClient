@@ -6,7 +6,7 @@ Repository: [GxpixamoDev/HeliumClient](https://github.com/GxpixamoDev/HeliumClie
 
 ## Helium 26.4
 
-The native launcher downloads signed Helium game packages from [heliumversions](https://github.com/GxpixamoDev/heliumversions/releases). [Desktop previews](https://github.com/GxpixamoDev/HeliumClient/releases) include the launcher for Windows x64, Apple Silicon and Linux x86-64. The first preview targets Minecraft Java Edition 26.4 and protocol 778. It writes worlds in the 26.3 save format and refuses worlds already upgraded by vanilla 26.4. It uses a separate game folder by default.
+The native launcher downloads signed Helium game packages from [heliumversions](https://github.com/GxpixamoDev/heliumversions/releases). [Desktop previews](https://github.com/GxpixamoDev/HeliumClient/releases) include the launcher for Windows x64, Apple Silicon and Linux x86-64. The first preview targets Minecraft Java Edition 26.4 and protocol 778. It reads and writes the 26.4 world format (data version 5136) and upgrades copies of older worlds opened in Helium. It uses a separate game folder by default.
 
 ## Development status
 

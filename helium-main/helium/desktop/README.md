@@ -10,7 +10,7 @@ Choose the Helium instance and press **Play**. Fresh resource preparation requir
 
 Replay Studio needs FFmpeg and FFprobe on your PATH, with H.264 and AAC encoding enabled. Node.js is included with the desktop download. On Linux, the game needs a supported graphics driver, ALSA and libudev. The launcher also uses the X11/XCB, xkbcommon-x11, Wayland, Vulkan and fontconfig runtime libraries.
 
-Helium 26.4 uses a new default game folder (`helium/game`). The native engine writes the 26.3 world save format and refuses worlds already saved in vanilla 26.4 format.
+Helium 26.4 uses a new default game folder (`helium/game`). The native engine reads and writes Minecraft 26.4 saves (data version 5136). To bring over a 26.3 world, copy it into the new game folder. Helium can then upgrade the copy.
 
 ## Building
 

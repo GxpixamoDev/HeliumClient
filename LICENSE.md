@@ -7,3 +7,5 @@ The Horizon game engine, native launcher and modifications to their existing cod
 Helium modified the Horizon game and native launcher between November and December 2026. The changes include the Helium instance, HUD settings, replay export and desktop integration. The Horizon source and build scripts used for this distribution are included in this repository.
 
 The native Minecraft 26.4 port incorporates engine work from [revision dbf001d](https://github.com/horizon-rust/horizon/pull/21842), including the contributions credited there.
+
+The native wire, biome, world-generation and save-format changes also incorporate the [26.4 save and network work at revision 594c465](https://github.com/horizon-rust/horizon/commit/594c46587d64110287b616df3d9064c5fc75b9dc), including the contributors credited in that history.

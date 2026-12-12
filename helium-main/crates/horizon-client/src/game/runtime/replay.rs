@@ -1237,7 +1237,6 @@ impl Game<'_> {
                     seed: r.hashed_seed,
                     game_type: self.mode_id(),
                     previous_game_type: None,
-                    debug: false,
                     flat: false,
                     last_death: None,
                     portal_cooldown: 0,

@@ -15,6 +15,7 @@ use horizon_client::{
     streaming::{ChunkGenerator, Proto, Streaming, WorkerContext},
     world::World,
 };
+use horizon_core::nbt::Tag;
 use horizon_world::{native_load_context::DataLoadOrigin, registry::BlockStateId};
 #[path = "../src/test_resources.rs"]
 mod test_resources;
@@ -31,6 +32,65 @@ fn resources() -> Option<std::path::PathBuf> {
         .join("../../.local/horizon-client")
         .join(horizon_core::VANILLA_VERSION);
     root.join("items.json").exists().then_some(root)
+}
+
+#[test]
+fn a_5023_world_is_upgraded_to_26_4() {
+    let dir = tempfile::tempdir().unwrap();
+    let level = Tag::compound([(
+        "Data",
+        Tag::compound([
+            ("DataVersion", Tag::Int(5023)),
+            ("Version", Tag::compound([("Id", Tag::Int(5023))])),
+        ]),
+    )]);
+    horizon_client::save::write_dat(&dir.path().join("level.dat"), level).unwrap();
+    assert!(horizon_client::save::needs_world_upgrade(dir.path()));
+    horizon_client::save::upgrade_older_world(dir.path()).unwrap();
+    let data_version =
+        horizon_client::save::read_dat(&dir.path().join("level.dat")).and_then(|root| {
+            match root.get("Data").and_then(|data| data.get("DataVersion")) {
+                Some(Tag::Int(version)) => Some(*version),
+                _ => None,
+            }
+        });
+    assert_eq!(data_version, Some(5136));
+    assert!(!horizon_client::save::needs_world_upgrade(dir.path()));
+}
+
+/// Exercise the production level and region readers on a save produced by Mojang's GameTest server.
+#[test]
+#[ignore = "requires a disposable world from vanilla Minecraft 26.4"]
+fn opens_a_vanilla_26_4_world() {
+    use horizon_client::save;
+    use horizon_core::nbt::Limits;
+    use horizon_world::region::RegionFile;
+
+    let path = std::path::PathBuf::from(std::env::var_os("HELIUM_VANILLA_WORLD").unwrap());
+    let level = save::Level::read(&path).expect("the native client should open vanilla level.dat");
+    assert!(!level.name.is_empty());
+    assert!(!save::needs_world_upgrade(&path));
+    let region_dir = save::dimension_dir(&path, "minecraft:overworld").join("region");
+    for entry in std::fs::read_dir(region_dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|ext| ext.to_str()) != Some("mca") {
+            continue;
+        }
+        let mut region = RegionFile::open(path).unwrap();
+        let positions: Vec<_> = region.chunks().map(|(pos, _)| pos).collect();
+        for pos in positions {
+            let root = region.read(pos).unwrap().unwrap().nbt(Limits::saved()).unwrap();
+            if root.tag.get("status") == Some(&Tag::String("minecraft:full".into())) {
+                assert_eq!(root.tag.get("DataVersion"), Some(&Tag::Int(5136)));
+                let Some(Tag::List(sections)) = root.tag.get("sections") else {
+                    panic!("missing vanilla chunk sections");
+                };
+                assert!(sections.iter().any(|section| section.get("biomes").is_some()));
+                return;
+            }
+        }
+    }
+    panic!("the vanilla test world must include a saved full chunk");
 }
 
 /// A proto chunk that records the decorations that wrote to it.

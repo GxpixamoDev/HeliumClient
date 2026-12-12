@@ -47,7 +47,7 @@ jobs:
 
           The Windows installer is unsigned. The Mac app has an ad hoc signature and the installer has no Apple notarization. Fresh game resource preparation requires Java 25 and Minecraft Java Edition 26.4 from your installation.
 
-          Helium 26.4 uses Minecraft 26.4 resources and protocol 778. This first native preview writes 26.3-format worlds. It uses a separate game folder and refuses saves already upgraded by vanilla 26.4.
+          Helium 26.4 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
 
           Game packages and their signed checksums are distributed through [heliumversions](https://github.com/GxpixamoDev/heliumversions).
 

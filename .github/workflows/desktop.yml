@@ -72,6 +72,17 @@ jobs:
           sudo apt-get install -y libudev-dev libasound2-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev libvulkan-dev
       - name: Compile and check native binaries
         run: bash helium/desktop/build-native "${{ matrix.part }}"
+      - name: Test the Minecraft protocol and vanilla world compatibility
+        if: runner.os == 'Linux' && matrix.part == 'game'
+        run: |
+          set -euo pipefail
+          cargo test --locked --profile fast -p horizon-protocol --lib
+          cargo test --locked --profile fast -p horizon-client-lib --test generation_saves a_5023_world_is_upgraded_to_26_4 -- --exact
+          tmp=$(mktemp -d "$RUNNER_TEMP/vanilla-26.4.XXXXXX")
+          server_hash=$(python3 -c 'import json; print(json.load(open("research-lock.json"))["minecraft"]["server_sha1"])')
+          curl --fail --location --retry 3 "https://piston-data.mojang.com/v1/objects/$server_hash/server.jar" -o "$tmp/server.jar"
+          (cd "$tmp" && echo "$server_hash  server.jar" | sha1sum -c - && "${JAVA_HOME_25_X64:?Java 25 required}/bin/java" -Xmx1G -XX:ActiveProcessorCount=2 -Djava.awt.headless=true -DbundlerMainClass=net.minecraft.gametest.Main -jar server.jar --universe "$tmp/universe" --tests minecraft:always_pass > game-test.log 2>&1) || { tail -50 "$tmp/game-test.log"; exit 1; }
+          HELIUM_VANILLA_WORLD="$tmp/universe/gametestworld" cargo test --locked --profile fast -p horizon-client-lib --test generation_saves opens_a_vanilla_26_4_world -- --ignored --exact
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${{ matrix.os }}-${{ matrix.part }}
