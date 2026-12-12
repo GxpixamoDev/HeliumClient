@@ -1,6 +1,10 @@
 # Helium Client for desktop
 
-Extract the complete download to a folder you can keep. Open `HeliumClient.exe` on Windows x64, `Helium Client.app` on Apple Silicon, or `./HeliumClient` on Linux x86-64. Keep the executable and its supporting files together. These builds use the platform’s native Rust game and launcher. The macOS build uses an ad hoc signature.
+On Windows x64, run `HeliumClient-windows-x64-setup.exe`. Setup installs Helium for your Windows account and adds a Start menu shortcut. You can uninstall it from Installed apps.
+
+On Apple Silicon, open `HeliumClient-macos-arm64.pkg` and follow Installer. Open **Helium Client** from Applications. The app uses an ad hoc signature. The installer has no Developer ID signature or Apple notarization.
+
+On Linux x86-64, extract the complete archive and run `./HeliumClient`. If you use a portable Windows or macOS ZIP, extract it completely before opening the executable or app.
 
 Choose the Helium instance and press **Play**. Fresh resource preparation requires Java 25 and Minecraft Java Edition 26.3 from your own installation. Existing prepared resources can be selected using `HORIZON_RESOURCES`. Microsoft sign-in uses Helium’s bundled public application ID. You can override it in **Connections** or through `HORIZON_MSA_CLIENT_ID`. Friends and Wardrobe use the server configured by the operator.
 
@@ -12,7 +16,7 @@ From `horizon-main/`, run `bash helium/desktop/build-native` on the target OS wi
 
 The script puts the native binaries in `native/`. On Linux run `bash helium/build-companion-linux` to build the portable Helium mod and its shared WebAssembly standard library. Copy `helium_companion.hmod` and `horizon-wasm-std.wasm` from `target/local-linux/` into each platform’s `native/` folder. All platforms must use artifacts from the same source revision.
 
-To assemble a download locally, use Python 3.11+, Rust, Node.js and npm. Run `python helium/desktop/package.py NATIVE_OUTPUTS DOWNLOAD_DIRECTORY` from the Horizon folder on the target operating system. The native output directory layout matches the build workflow’s artifacts. macOS packaging also uses Xcode command line tools.
+To assemble a download locally, use Python 3.11+, Rust, Node.js and npm. Run `python helium/desktop/package.py NATIVE_OUTPUTS DOWNLOAD_DIRECTORY` from the Horizon folder on the target operating system. The native output directory layout matches the build workflow’s artifacts. macOS packaging uses Xcode command line tools and `pkgbuild`. Windows packaging uses Inno Setup 7. Set `ISCC` to its `ISCC.exe` path or add it to PATH.
 
 ## Licenses
 

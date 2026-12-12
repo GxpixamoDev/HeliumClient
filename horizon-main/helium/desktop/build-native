@@ -22,11 +22,11 @@ case "${1:-all}" in
     "$out/horizon-official$ext" --launch-api | python3 -c 'import json,sys; assert json.load(sys.stdin)'
     ;;
   launcher)
-    flags=()
+    set -- --locked --release --manifest-path launcher/Cargo.toml --bin horizon-launcher
     if [[ "$(uname -s)" == Darwin ]] && ! xcrun metal --version >/dev/null 2>&1; then
-      flags+=(--features gpui_platform/runtime_shaders)
+      set -- "$@" --features gpui_platform/runtime_shaders
     fi
-    cargo build --locked --release --manifest-path launcher/Cargo.toml --bin horizon-launcher "${flags[@]}"
+    cargo build "$@"
     cp "${CARGO_TARGET_DIR:-launcher/target}/release/horizon-launcher$ext" "$out/helium-launcher-native$ext"
     "$out/helium-launcher-native$ext" --version
     ;;
