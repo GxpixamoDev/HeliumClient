@@ -60,29 +60,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y libudev-dev libasound2-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev libvulkan-dev
-      - name: Compile game and runtime helpers
-        if: matrix.part == 'game'
-        run: |
-          cargo build --locked --profile fast -p horizon-official -p horizon-prepare -p horizon-server -p horizon-relay -p horizon-friends --bins
-          mkdir -p native
-          ext=""
-          if [[ "$RUNNER_OS" == Windows ]]; then ext=".exe"; fi
-          for name in horizon-official horizon-prepare horizon-server horizon-relay helium-party-link; do
-            cp "target/fast/$name$ext" native/
-          done
-          "native/horizon-official$ext" --launch-api > "$RUNNER_TEMP/launch.json"
-          python -c "import json,sys; assert json.load(open(sys.argv[1]))" "$RUNNER_TEMP/launch.json"
-      - name: Compile the native launcher
-        if: matrix.part == 'launcher'
-        run: |
-          flags=()
-          if [[ "$RUNNER_OS" == macOS ]] && ! xcrun metal --version >/dev/null 2>&1; then flags+=(--features gpui_platform/runtime_shaders); fi
-          cargo build --locked --release --manifest-path launcher/Cargo.toml --bin horizon-launcher "${flags[@]}"
-          mkdir -p native
-          ext=""
-          if [[ "$RUNNER_OS" == Windows ]]; then ext=".exe"; fi
-          cp "launcher/target/release/horizon-launcher$ext" "native/helium-launcher-native$ext"
-          "native/helium-launcher-native$ext" --version
+      - name: Compile and check native binaries
+        run: bash helium/desktop/build-native "${{ matrix.part }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${{ matrix.os }}-${{ matrix.part }}
