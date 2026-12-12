@@ -1,13 +1,14 @@
 //! `LivingEntity.canFreeze` and the powder-snow test behind it.
 use super::{Mob, MobWorld};
 use horizon_core::geometry::Vec3;
+use horizon_core::jmath::Floor;
 
 pub(crate) fn in_powder_snow(m: &Mob, w: &MobWorld) -> bool {
     let b = m.bounds().deflate(Vec3::new(1e-5, 1e-5, 1e-5));
     let (min, max) = (b.min_position(), b.max_position());
-    for x in min.x.floor() as i32..=max.x.floor() as i32 {
-        for y in min.y.floor() as i32..=max.y.floor() as i32 {
-            for z in min.z.floor() as i32..=max.z.floor() as i32 {
+    for x in min.x.floor_i32()..=max.x.floor_i32() {
+        for y in min.y.floor_i32()..=max.y.floor_i32() {
+            for z in min.z.floor_i32()..=max.z.floor_i32() {
                 if &*w.facts.get(w.world.block(x, y, z)).name == "minecraft:powder_snow" {
                     return true;
                 }
@@ -17,15 +18,18 @@ pub(crate) fn in_powder_snow(m: &Mob, w: &MobWorld) -> bool {
     false
 }
 
-/// `LivingEntity.canFreeze`: not a `#freeze_immune_entity_types` mob and no
-/// worn piece in `#freeze_immune_wearables`.
+/// `LivingEntity.canFreeze`: not an `#immune_to_freezing` mob and no worn
+/// piece in `#freeze_immune_wearables`.
 pub fn can_freeze(m: &Mob, w: &MobWorld) -> bool {
     // Skeleton.canFreeze: a skeleton never freezes, so powder snow builds no
     // frozen ticks on it and deals it no freeze damage. Only `Skeleton`
-    // overrides it: the bogged, parched and wither skeleton extend
-    // `AbstractSkeleton` and freeze; the stray is immune through the
-    // `#freeze_immune_entity_types` tag below.
+    // overrides it: the bogged, parched, wither skeleton and stray extend
+    // `AbstractSkeleton` and are in `#immune_to_freezing` through `#undead`.
     if m.species() == super::Species::Skeleton {
+        return false;
+    }
+    // Entity.canFreeze: a burning entity never freezes.
+    if m.is_on_fire() {
         return false;
     }
     // SulfurCube.canFreeze: a cube carrying a block in its body does not freeze
@@ -34,15 +38,22 @@ pub fn can_freeze(m: &Mob, w: &MobWorld) -> bool {
         return false;
     }
     if w.data
-        .entity_has("minecraft:freeze_immune_entity_types", &m.kind.id)
+        .entity_has("minecraft:immune_to_freezing", &m.kind.id)
     {
         return false;
     }
+    !wears_freeze_immune(m, w)
+}
+
+/// `LivingEntity.isWearingFreezeImmuneWearables`: a worn piece in
+/// `#freeze_immune_wearables` (`EquipmentSlotGroup.ARMOR`, a wolf's body slot
+/// included).
+pub(crate) fn wears_freeze_immune(m: &Mob, w: &MobWorld) -> bool {
     let immune = w
         .items
         .and_then(|i| i.item_tags.get("minecraft:freeze_immune_wearables"));
     // A wolf's armor (its body slot) is `#freeze_immune_wearables`.
-    ![
+    [
         m.extra.body_id(),
         m.extra.head_id(),
         m.extra.slot_id(horizon_items::equipment::CHEST),

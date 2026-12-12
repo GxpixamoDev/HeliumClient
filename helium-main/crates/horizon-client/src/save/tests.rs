@@ -8,6 +8,23 @@ fn a_bare_file_name_syncs_the_working_directory() {
 }
 
 #[test]
+fn a_dat_file_past_the_cap_is_refused_unread() {
+    use super::*;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("level.dat");
+    std::fs::write(&path, [0u8; 9]).unwrap();
+    assert_eq!(super::read_dat_bytes(&path, 9).unwrap(), vec![0; 9]);
+    assert_eq!(
+        super::read_dat_bytes(&path, 8).unwrap_err(),
+        DatIssue::Unreadable("file too large".into())
+    );
+    assert_eq!(
+        super::read_dat_bytes(&dir.path().join("missing.dat"), 8).unwrap_err(),
+        DatIssue::Missing
+    );
+}
+
+#[test]
 fn transient_mod_tickets_hold_chunks_without_reopening_them_on_restart() {
     use super::*;
     let root = tempfile::tempdir().unwrap();
@@ -1053,7 +1070,7 @@ fn unopened_pending_containers_save_their_loot_table() {
     };
     chunk.block_entities[0].1.slots_mut().fill(None);
     chunk.saved = Some(Arc::new(ChunkExtras {
-        pending_loot: [((1, 64, 2), pending)].into(),
+        pending_loot: [((1, 64, 2), pending)].into_iter().collect(),
         ..ChunkExtras::default()
     }));
     let saved_chest = |chunk: &Chunk| -> Tag {
@@ -1142,6 +1159,14 @@ fn a_tall_level_saves_and_loads_its_whole_height() {
         panic!("no WORLD_SURFACE");
     };
     assert_eq!(surface[0] & 0xfff, 2065);
+    // 26.3's chunk shape under 26.3's DataVersion until 26.4's format is ported (#21350).
+    assert_eq!(number(saved.tag.get("DataVersion")), Some(5023));
+    assert!(saved.tag.get("Status").is_some() && saved.tag.get("status").is_none());
+    assert!(
+        sections
+            .iter()
+            .all(|s| s.get("biomes").is_some() && s.get("noise_biomes").is_none())
+    );
     let back = decode_with(
         &saved,
         assets.registry,
@@ -1901,17 +1926,44 @@ fn older_worlds_are_upgraded_on_opening() {
         super::write_dat(&dir.join("level.dat"), level(old)).unwrap();
         assert!(super::needs_world_upgrade(&dir));
         super::upgrade_older_world(&dir).unwrap();
-        assert_eq!(version(&dir), Some(i64::from(super::DATA_VERSION)));
+        assert_eq!(version(&dir), Some(i64::from(super::WORLD_DATA_VERSION)));
         assert!(!super::needs_world_upgrade(&dir));
     }
     // 1.21.1: upgraded to the current version.
     super::write_dat(&dir.join("level.dat"), level(3955)).unwrap();
     assert!(super::needs_world_upgrade(&dir));
     super::upgrade_older_world(&dir).unwrap();
-    assert_eq!(version(&dir), Some(i64::from(super::DATA_VERSION)));
+    assert_eq!(version(&dir), Some(i64::from(super::WORLD_DATA_VERSION)));
     assert!(!super::needs_world_upgrade(&dir));
     super::upgrade_older_world(&dir).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
+}
+/// Until 26.4's world format is ported (#21350), Horizon saves 26.3's DataVersion, opens 26.3
+/// worlds as they are and refuses a world vanilla 26.4 saved with a message instead of misreading it.
+#[test]
+fn worlds_stay_at_26_3s_data_version_and_26_4_worlds_are_refused() {
+    assert_eq!(super::WORLD_DATA_VERSION, 5023);
+    let dir = tempfile::tempdir().unwrap();
+    let mut level = super::Level::default();
+    level.write(dir.path()).unwrap();
+    let data = super::read_dat(&dir.path().join("level.dat")).unwrap();
+    let data = data.get("Data").unwrap();
+    assert_eq!(super::number(data.get("DataVersion")), Some(5023));
+    assert_eq!(
+        super::number(data.get("Version").and_then(|v| v.get("Id"))),
+        Some(5023)
+    );
+    assert!(!super::needs_world_upgrade(dir.path()));
+    super::upgrade_older_world(dir.path()).unwrap();
+    let level = |v: i32| Tag::compound([("Data", Tag::compound([("DataVersion", Tag::Int(v))]))]);
+    super::write_dat(&dir.path().join("level.dat"), level(5136)).unwrap();
+    let refused = super::upgrade_older_world(dir.path())
+        .unwrap_err()
+        .to_string();
+    assert!(refused.contains("26.4's world format"), "{refused}");
+    let after = super::read_dat(&dir.path().join("level.dat"))
+        .and_then(|r| super::number(r.get("Data")?.get("DataVersion")));
+    assert_eq!(after, Some(5136));
 }
 #[test]
 fn region_files_kept_open_stay_under_vanillas_cache_size() {
@@ -4035,7 +4087,7 @@ fn level_save_rule_files_round_trip_without_byte_changes() {
         if absent_mod {
             let mut data = super::read_saved_data(&dir, "game_rules").unwrap();
             super::put(&mut data, "absent:rule", super::Tag::Long(42));
-            super::write_saved_data(&dir, "game_rules", data).unwrap();
+            super::write_saved_data(&dir, "game_rules", data);
         }
         let mut before_level = super::read_dat(&dir.join("level.dat")).unwrap();
         let path = super::saved_data_path(&dir, "game_rules");
@@ -4129,8 +4181,7 @@ fn legacy_bare_saved_rules_load_under_canonical_keys() {
             ("keep_inventory", super::Tag::Byte(1)),
             ("random_tick_speed", super::Tag::Int(7)),
         ]),
-    )
-    .unwrap();
+    );
     let level = super::Level::read(&dir).unwrap();
     assert_eq!(level.game_rules.get("minecraft:keep_inventory"), Some(&1));
     assert_eq!(
@@ -4152,8 +4203,7 @@ fn level_save_preserves_absent_mod_rules() {
         &dir,
         "game_rules",
         super::Tag::compound([("absent:rule", super::Tag::Long(42))]),
-    )
-    .unwrap();
+    );
     level.game_rules.insert("minecraft:advance_time".into(), 0);
     level.write(&dir).unwrap();
     assert_eq!(
@@ -4279,7 +4329,7 @@ fn world_stem_compatibility_flags_unstable_and_customized_worlds() {
     let edit = |change: &dyn Fn(&mut Tag)| {
         let mut tag = settings.clone();
         change(&mut tag);
-        write_saved_data(&dir, "world_gen_settings", tag).unwrap();
+        write_saved_data(&dir, "world_gen_settings", tag);
     };
     fn dimension<'a>(tag: &'a mut Tag, key: &str) -> &'a mut Tag {
         tag.get_mut("dimensions").unwrap().get_mut(key).unwrap()
@@ -4528,7 +4578,7 @@ fn forced_chunks_survive_dimension_restarts_and_removals() {
             );
             tickets.push(other.clone());
         }
-        write_saved_data(&path, "chunk_tickets", data).unwrap();
+        write_saved_data(&path, "chunk_tickets", data);
         forced.remove(&(-1, -1));
         save.save_chunk_tickets(&forced, &[]).unwrap();
         drop(save);
@@ -4649,7 +4699,7 @@ fn older_records_of_a_current_world_upgrade_as_they_are_read() {
     let chunk = save.raw_chunk(0, 0).expect("the chunk reads");
     assert_eq!(
         number(chunk.tag.get("DataVersion")),
-        Some(i64::from(DATA_VERSION))
+        Some(i64::from(WORLD_DATA_VERSION))
     );
     let Some(Tag::List(sections)) = chunk.tag.get("sections") else {
         panic!("no sections: {:?}", chunk.tag);
@@ -4739,7 +4789,7 @@ fn old_chunks_are_found_in_the_saved_records_and_old_poi_upgrade() {
     let current = Record::Tag(Arc::new(NamedTag {
         name: "".into(),
         tag: Tag::compound([
-            ("DataVersion", Tag::Int(DATA_VERSION)),
+            ("DataVersion", Tag::Int(WORLD_DATA_VERSION)),
             ("xPos", Tag::Int(1)),
             ("zPos", Tag::Int(0)),
             ("yPos", Tag::Int(0)),
@@ -4777,7 +4827,7 @@ fn old_chunks_are_found_in_the_saved_records_and_old_poi_upgrade() {
     assert!(poi.tag.get("Sections").and_then(|s| s.get("0")).is_some());
     assert_eq!(
         number(poi.tag.get("DataVersion")),
-        Some(i64::from(DATA_VERSION))
+        Some(i64::from(WORLD_DATA_VERSION))
     );
     let _ = std::fs::remove_dir_all(&world);
 }
@@ -4969,14 +5019,14 @@ fn far_terrain_reads_and_keeps_bobby_chunks() {
     let region = bobby.join("r.-1.0.mca");
     let mut file = RegionFile::open_writable(&region, true).unwrap();
     let record = ChunkRecord::from_nbt(
-        &chunk(DATA_VERSION),
+        &chunk(WORLD_DATA_VERSION),
         Compression::Zlib,
         0,
         Limits::default(),
     );
     file.write(ChunkPos::new(-2, 5), &record.unwrap()).unwrap();
     let record = ChunkRecord::from_nbt(
-        &chunk(DATA_VERSION - 1),
+        &chunk(WORLD_DATA_VERSION - 1),
         Compression::Zlib,
         0,
         Limits::default(),

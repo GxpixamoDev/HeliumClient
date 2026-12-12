@@ -20,7 +20,7 @@ impl Launcher {
         match backend::switch_after_start_crash(&run_home, &game_home, api, build) {
             Ok(switched) => switched.then_some((crashed.label(), label)),
             Err(e) => {
-                eprintln!("Horizon launcher: could not switch to {label}: {e}");
+                eprintln!("Helium launcher: could not switch to {label}: {e}");
                 None
             }
         }
@@ -547,7 +547,7 @@ impl Launcher {
             return false;
         }
         self.settings_save_error.get_or_insert_with(|| {
-            tr("Retry saving the instance settings before playing Horizon.").into()
+            tr("Retry saving the instance settings before playing Helium.").into()
         });
         true
     }

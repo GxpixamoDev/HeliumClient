@@ -30,7 +30,7 @@ pub(super) fn fixture() -> (BlockRegistry, Biomes) {
     .unwrap();
     fs::remove_dir_all(&root).unwrap();
     let registry = BlockRegistry::from_nbt(&Tag::compound([
-        ("DataVersion", Tag::Int(DATA_VERSION)),
+        ("DataVersion", Tag::Int(horizon_world::DATA_VERSION)),
         (
             "states",
             Tag::List(vec![
@@ -83,7 +83,8 @@ fn reload_loot_case(
                 seed: Some(Tag::Long(seed)),
             },
         )]
-        .into(),
+        .into_iter()
+        .collect(),
         ..Default::default()
     };
     // Exactly the production transition used when the player opens the chest.
@@ -170,7 +171,7 @@ fn unopened_loot_tags_round_trip_exactly() {
             .block_entities
             .push((pos, crate::containers::BlockEntity::Chest(vec![None; 27])));
         chunk.saved = Some(Arc::new(ChunkExtras {
-            pending_loot: [(pos, pending)].into(),
+            pending_loot: [(pos, pending)].into_iter().collect(),
             ..Default::default()
         }));
         for _ in 0..2 {

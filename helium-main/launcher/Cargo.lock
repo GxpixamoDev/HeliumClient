@@ -1469,6 +1469,7 @@ dependencies = [
  "rand_core 0.6.4",
  "rustc_version",
  "subtle",
+ "zeroize",
 ]
 
 [[package]]
@@ -3003,6 +3004,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "horizon-antidupe"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "horizon-core",
+ "log",
+ "serde",
+ "sha2",
+ "toml 1.1.8+spec-1.1.0",
+]
+
+[[package]]
 name = "horizon-assets"
 version = "0.1.0"
 dependencies = [
@@ -3021,16 +3034,6 @@ dependencies = [
  "horizon-system",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "horizon-chat-filter"
-version = "0.1.0"
-dependencies = [
- "horizon-server-files",
- "serde",
- "serde_json",
- "toml 1.1.8+spec-1.1.0",
 ]
 
 [[package]]
@@ -3053,6 +3056,7 @@ dependencies = [
  "png 0.18.1",
  "serde",
  "serde_json",
+ "sha1",
  "ureq",
 ]
 
@@ -3351,8 +3355,11 @@ name = "horizon-protocol"
 version = "0.1.0"
 dependencies = [
  "aes",
+ "curve25519-dalek",
  "flate2",
  "getrandom 0.3.4",
+ "hkdf",
+ "hmac",
  "horizon-core",
  "horizon-mod-runtime",
  "horizon-world",
@@ -3371,7 +3378,10 @@ name = "horizon-release-sign"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "libc",
  "ring",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3387,6 +3397,7 @@ dependencies = [
  "log",
  "serde",
  "ureq",
+ "url",
  "windows-sys 0.61.2",
 ]
 
@@ -3396,7 +3407,7 @@ version = "0.1.0"
 dependencies = [
  "dunce",
  "horizon-anticheat",
- "horizon-chat-filter",
+ "horizon-antidupe",
  "horizon-core",
  "horizon-platform",
  "horizon-server-files",
@@ -3424,6 +3435,9 @@ dependencies = [
 [[package]]
 name = "horizon-system"
 version = "0.1.0"
+dependencies = [
+ "horizon-threads",
+]
 
 [[package]]
 name = "horizon-telemetry"
@@ -3467,6 +3481,7 @@ dependencies = [
  "flate2",
  "horizon-assets",
  "horizon-core",
+ "horizon-mod-api-macros",
  "horizon-threads",
  "indexmap",
  "libm",

@@ -796,7 +796,7 @@ fn ask_github(repo: &str, revision: &str) -> Result<String, String> {
 }
 
 /// How [`build`] starts its error when mods pin another Horizon revision.
-pub const MISMATCH: &str = "Made for other Horizon versions: ";
+pub const MISMATCH: &str = "Made for other Helium versions: ";
 
 /// Each pinned mod whose Horizon revision isn't `revision`, as `id → pin`, and the build's.
 fn mismatch(mods: &[Bundle], revision: &str) -> Option<String> {
@@ -861,13 +861,13 @@ fn checked_about(version: &str) -> Result<Option<About>, String> {
         return Ok(None);
     }
     about_in(&backend::version_dir(version)).map(Some).ok_or_else(|| trf(
-        "Native build {version} has a missing or invalid native-mods.json record. Rebuild it from an installed Horizon version.",
+        "Native build {version} has a missing or invalid native-mods.json record. Rebuild it from an installed Helium version.",
         &[("version", version)],
     ))
 }
 
 /// The build record (`native-mods.json`) in version folder `dir`, if it parses.
-fn about_in(dir: &Path) -> Option<About> {
+pub(crate) fn about_in(dir: &Path) -> Option<About> {
     let json: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(dir.join("native-mods.json")).ok()?).ok()?;
     let field = |name: &str| json[name].as_str().map(str::to_owned);
@@ -1177,7 +1177,7 @@ impl Step {
             ),
             Self::Tool => tr("Building horizon-mixins (once)").into(),
             Self::Source(revision) => trf(
-                "Downloading Horizon's source at {revision}",
+                "Downloading Helium's source at {revision}",
                 &[("revision", &revision[..7])],
             ),
             Self::Mixins => tr("Applying the mixins").into(),
@@ -5562,10 +5562,10 @@ mod tests {
 
     #[test]
     fn tool_errors_read_in_one_line() {
-        let err = "{\n  \"code\": \"E_REVISION\",\n  \"message\": \"requires exact Horizon revision a\",\n  \"file\": \"m.toml\"\n}";
+        let err = "{\n  \"code\": \"E_REVISION\",\n  \"message\": \"requires exact Helium revision a\",\n  \"file\": \"m.toml\"\n}";
         assert_eq!(
             diagnostic(err).as_deref(),
-            Some("E_REVISION: requires exact Horizon revision a (m.toml)")
+            Some("E_REVISION: requires exact Helium revision a (m.toml)")
         );
     }
 

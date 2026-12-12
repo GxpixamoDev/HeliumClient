@@ -367,7 +367,7 @@ fn tell_the_game(uuid: &str, saved: &Saved) {
     let home = backend::game_home();
     // Whether it owns a cosmetic: the game shows others' to an owner who chose nothing.
     if let Err(e) = prefs::set_owned(&home, uuid, !me.owned.is_empty()) {
-        eprintln!("Horizon: the cosmetics ownership is not saved: {e}");
+        eprintln!("Helium: the cosmetics ownership is not saved: {e}");
     }
     if saved
         .pending
@@ -377,7 +377,7 @@ fn tell_the_game(uuid: &str, saved: &Saved) {
         return;
     }
     if let Err(e) = prefs::set_confirmed(&home, uuid, me.visible) {
-        eprintln!("Horizon: the cosmetics confirmation is not saved: {e}");
+        eprintln!("Helium: the cosmetics confirmation is not saved: {e}");
     }
     let wish = Prefs::load(&home);
     if wish.mine != me.visible {
@@ -386,7 +386,7 @@ fn tell_the_game(uuid: &str, saved: &Saved) {
             ..wish
         };
         if let Err(e) = switches.save(&home) {
-            eprintln!("Horizon: the cosmetics switches are not saved: {e}");
+            eprintln!("Helium: the cosmetics switches are not saved: {e}");
         }
     }
 }
@@ -450,7 +450,7 @@ impl Launcher {
             };
             trip.result = refresh(&service, &account, &mut trip);
             if let Err(e) = trip.saved.save(&dir(), &account.uuid) {
-                eprintln!("Horizon: the outfit is not saved: {e}");
+                eprintln!("Helium: the outfit is not saved: {e}");
             }
             // The account's own skin may have reached the profile heads' cache meanwhile (its
             // first download runs at start, beside this).
@@ -603,12 +603,12 @@ impl Launcher {
                 ..Prefs::load(&home)
             };
             if let Err(e) = switches.save(&home) {
-                eprintln!("Horizon: the cosmetics switches are not saved: {e}");
+                eprintln!("Helium: the cosmetics switches are not saved: {e}");
             }
         }
         w.saved.change(change);
         if let Err(e) = w.saved.save(&dir(), &w.uuid) {
-            eprintln!("Horizon: the outfit is not saved: {e}");
+            eprintln!("Helium: the outfit is not saved: {e}");
         }
         self.restyle = true;
         let Some(w) = self.wardrobe.as_mut() else {
@@ -630,7 +630,7 @@ impl Launcher {
         let task = cx.background_executor().spawn(async move {
             let result = Service::live().sync(&session, &mut saved);
             if let Err(e) = saved.save(&dir(), &uuid) {
-                eprintln!("Horizon: the outfit is not saved: {e}");
+                eprintln!("Helium: the outfit is not saved: {e}");
             }
             Trip {
                 saved,
@@ -671,7 +671,7 @@ impl Launcher {
                 }
             }
             if let Err(e) = saved.save(&dir(), &uuid) {
-                eprintln!("Horizon: the outfit is not saved: {e}");
+                eprintln!("Helium: the outfit is not saved: {e}");
             }
             let said = match &result {
                 Ok(()) if std::env::var_os("HELIUM_BUNDLED_CLIENT").is_some() => "The Helium starter set is yours.".to_owned(),
@@ -936,7 +936,7 @@ impl Launcher {
             .is_some_and(|me| me.owned.is_empty());
         let header = page_header(
             "Wardrobe",
-            "What you wear in every Horizon world and server. Changes reach other players the next \
+            "What you wear in every Helium world and server. Changes reach other players the next \
              time they see you.",
             &t,
         );
@@ -1518,7 +1518,7 @@ impl Launcher {
             let home = home.clone();
             move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
                 if let Err(e) = prefs.save(&home) {
-                    eprintln!("Horizon: the cosmetics switches are not saved: {e}");
+                    eprintln!("Helium: the cosmetics switches are not saved: {e}");
                 }
                 cx.refresh_windows();
             }
@@ -1546,7 +1546,7 @@ impl Launcher {
                     "wardrobe-others",
                     hidden,
                     "Hide other players' cosmetics",
-                    "Others look like plain players to you. Also in the game's Horizon settings.",
+                    "Others look like plain players to you. Also in the game's Helium settings.",
                 )
                 .on_click(save(Prefs {
                     others: Some(if hidden {
@@ -1562,7 +1562,7 @@ impl Launcher {
                     "wardrobe-hide-fx",
                     prefs.hide_fx,
                     "Hide other players' trails and auras",
-                    "Off by default. Also in the game's Horizon settings.",
+                    "Off by default. Also in the game's Helium settings.",
                 )
                 .on_click(save(Prefs {
                     hide_fx: !prefs.hide_fx,

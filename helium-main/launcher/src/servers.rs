@@ -350,7 +350,7 @@ impl RuntimeLinks {
         let mut links = Self::default();
         let refused = |link: &Path| {
             format!(
-                "{} is a link Horizon did not make; remove it, or set the servers up again, before moving data",
+                "{} is a link Helium did not make; remove it, or set the servers up again, before moving data",
                 link.display()
             )
         };
@@ -532,12 +532,12 @@ pub fn game_files_ready() -> bool {
 pub fn can_host(tag: &str) -> Result<(), String> {
     if !backend::version_dir(tag).join(PROGRAM).is_file() {
         return Err(format!(
-            "Horizon {tag} has no server program. Install a newer version on the Versions page."
+            "Helium {tag} has no server program. Install a newer version on the Versions page."
         ));
     }
     if !backend::check_prepared(tag) {
         return Err(format!(
-            "Horizon {tag} isn't prepared yet: press Prepare on the Play page (it uses your own Minecraft {})",
+            "Helium {tag} isn't prepared yet: press Prepare on the Play page (it uses your own Minecraft {})",
             backend::game_version(tag)
         ));
     }
@@ -1083,9 +1083,9 @@ pub fn create(spec: &NewServer, tag: Option<&str>, log: &dyn Fn(String)) -> Resu
     }
     if program().is_none() || !game_files_ready() {
         let tag = tag.ok_or_else(|| {
-            Problem::plain("Install a Horizon version first (Versions page), then prepare it.")
+            Problem::plain("Install a Helium version first (Versions page), then prepare it.")
         })?;
-        log(format!("Setting up the server programs from Horizon {tag}"));
+        log(format!("Setting up the server programs from Helium {tag}"));
         set_up(tag).map_err(|e| {
             if e.contains("prepared") {
                 Problem {

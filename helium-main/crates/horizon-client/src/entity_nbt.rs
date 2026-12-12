@@ -451,7 +451,7 @@ fn warden_anger_from_nbt(tag: &Tag) -> Vec<([i32; 4], i32)> {
 }
 /// `ResolvableProfile.CODEC`: the name, id and properties of a profile, then the
 /// skin's texture ids and model (`PlayerSkin.Patch`: "texture", "cape", "elytra", "model").
-fn profile_nbt(p: &horizon_protocol::entity_data::Profile) -> Tag {
+pub fn profile_nbt(p: &horizon_protocol::entity_data::Profile) -> Tag {
     let mut entries: Vec<(&'static str, Tag)> = Vec::new();
     if let Some(name) = &p.name {
         entries.push(("name", string(name)));
@@ -500,7 +500,7 @@ fn profile_nbt(p: &horizon_protocol::entity_data::Profile) -> Tag {
 }
 /// `ResolvableProfile.CODEC` read back: the compound `profile_nbt` writes, or a
 /// bare player name (`Codec.withAlternative(FULL_CODEC, PLAYER_NAME, ...)`).
-fn profile_from_nbt(tag: &Tag) -> Option<horizon_protocol::entity_data::Profile> {
+pub(crate) fn profile_from_nbt(tag: &Tag) -> Option<horizon_protocol::entity_data::Profile> {
     if let Tag::String(name) = tag {
         return Some(horizon_protocol::entity_data::Profile {
             name: Some(name.to_string_lossy()),
@@ -572,6 +572,25 @@ fn profile_from_nbt(tag: &Tag) -> Option<horizon_protocol::entity_data::Profile>
 fn conversion_time(m: &Mob) -> i32 {
     if m.extra.counter2 > 0 {
         m.extra.counter2 - 1
+    } else {
+        -1
+    }
+}
+/// The freezing tracker's conversion time, same shape as [`conversion_time`].
+/// `ConversionTracker.addAdditionalSaveData`: the affliction time only while
+/// afflicted (`isInPowderSnow`, which a mob loaded and not yet ticked is not),
+/// else -1. Freeze-immune wear already holds the live counter at -1.
+fn freezing_time(m: &Mob) -> i32 {
+    if m.in_powder_snow {
+        m.extra.frostbite_time
+    } else {
+        -1
+    }
+}
+
+fn freezing_conversion_time(m: &Mob) -> i32 {
+    if m.extra.frostbite_conversion > 0 {
+        m.extra.frostbite_conversion - 1
     } else {
         -1
     }
@@ -1418,6 +1437,18 @@ pub fn mob_to_nbt(
             for (key, value) in [
                 ("DrownedConversionTime", conversion_time(m)),
                 ("InWaterTime", m.extra.counter),
+                ("FrostbiteConversionTime", freezing_conversion_time(m)),
+                ("FreezingTime", freezing_time(m)),
+            ] {
+                map.insert(key.into(), Tag::Int(value));
+            }
+        }
+        // Frostbite.convertsInWater is true (to a zombie), but it does not
+        // convert when freezing, so only its water tracker is saved.
+        "minecraft:frostbite" => {
+            for (key, value) in [
+                ("DrownedConversionTime", conversion_time(m)),
+                ("InWaterTime", m.extra.counter),
             ] {
                 map.insert(key.into(), Tag::Int(value));
             }
@@ -1436,8 +1467,18 @@ pub fn mob_to_nbt(
             for (key, value) in [
                 ("DrownedConversionTime", Tag::Int(-1)),
                 ("InWaterTime", Tag::Int(-1)),
+                (
+                    "FrostbiteConversionTime",
+                    Tag::Int(freezing_conversion_time(m)),
+                ),
+                ("FreezingTime", Tag::Int(freezing_time(m))),
             ] {
-                map.entry(key.into()).or_insert(value);
+                // The water fields stay as loaded; the freezing tracker is live.
+                if key.starts_with("Fr") {
+                    map.insert(key.into(), value);
+                } else {
+                    map.entry(key.into()).or_insert(value);
+                }
             }
         }
         // Sheep.addAdditionalSaveData: its wool as it is now.
@@ -1492,6 +1533,7 @@ pub fn mob_to_nbt(
         id,
         "minecraft:zombie"
             | "minecraft:husk"
+            | "minecraft:frostbite"
             | "minecraft:drowned"
             | "minecraft:zombie_villager"
             | "minecraft:zombified_piglin"
@@ -2619,9 +2661,9 @@ fn mob_from_nbt_at(
     // affliction time (0 when absent) and starts a conversion from a saved time
     // other than -1, -1 stopping one (`setConverting(false)`).
     let tracker = match m.species() {
-        crate::mobs::Species::Zombie | crate::mobs::Species::Husk => {
-            Some(("InWaterTime", "DrownedConversionTime"))
-        }
+        crate::mobs::Species::Zombie
+        | crate::mobs::Species::Husk
+        | crate::mobs::Species::Frostbite => Some(("InWaterTime", "DrownedConversionTime")),
         crate::mobs::Species::Skeleton => Some(("FreezingTime", "StrayConversionTime")),
         _ => None,
     };
@@ -2631,6 +2673,16 @@ fn mob_from_nbt_at(
         // Any other time starts a conversion (`startConversion`), a negative
         // one spent on the next tick.
         m.extra.counter2 = if time == -1 { 0 } else { time.max(0) + 1 };
+    }
+    // The same tracker's freezing side for the zombies that convert in powder
+    // snow (not the Frostbite, which has convertsWhenFreezing false).
+    if matches!(
+        m.species(),
+        crate::mobs::Species::Zombie | crate::mobs::Species::Husk | crate::mobs::Species::Drowned
+    ) {
+        m.extra.frostbite_time = number(tag.get("FreezingTime")).unwrap_or(0) as i32;
+        let time = number(tag.get("FrostbiteConversionTime")).unwrap_or(-1) as i32;
+        m.extra.frostbite_conversion = if time == -1 { 0 } else { time.max(0) + 1 };
     }
     // SpellcasterIllager.readAdditionalSaveData: this is the same timer used
     // by casting goals and the existing customServerAiStep countdown.
@@ -2855,6 +2907,7 @@ pub fn item_entity_from_nbt(tag: &Tag, id: u32, bob_offset: f32) -> Option<ItemE
         attachment_lifetime: Default::default(),
         rotation: rotation(tag),
         join: Default::default(),
+        section_order: 0,
         no_gravity: flag(tag, "NoGravity"),
         health: i32::from(short("Health", 5)),
         fire_ticks: i32::from(short("Fire", 0)),
@@ -3214,8 +3267,9 @@ fn put_projectile(tag: &mut Tag, p: &Projectile, owner: Option<[i32; 4]>) {
 
 /// The thrown item projectiles Horizon saves: each entity type's id is also
 /// the item it saves when none was loaded (`getDefaultItem`).
-const THROWABLE_ITEMS: [&str; 6] = [
+const THROWABLE_ITEMS: [&str; 7] = [
     "minecraft:snowball",
+    "minecraft:ice_ball",
     "minecraft:egg",
     "minecraft:ender_pearl",
     "minecraft:splash_potion",
@@ -3241,6 +3295,7 @@ pub fn throwable_kind(id: &str) -> Option<ProjectileKind> {
     }
     match id {
         "minecraft:snowball" => Some(ProjectileKind::Snowball),
+        "minecraft:ice_ball" => Some(ProjectileKind::IceBall),
         "minecraft:egg" => Some(ProjectileKind::Egg),
         "minecraft:ender_pearl" => Some(ProjectileKind::EnderPearl),
         // The entity type is the id; the `Item` read later may be another potion.
@@ -3266,6 +3321,7 @@ pub fn saved_with_chunk(p: &Projectile) -> bool {
         | ProjectileKind::BreezeWindCharge
         | ProjectileKind::WitherSkull { .. }
         | ProjectileKind::Snowball
+        | ProjectileKind::IceBall
         | ProjectileKind::Egg
         | ProjectileKind::EnderPearl
         | ProjectileKind::Potion(..)
@@ -4655,6 +4711,20 @@ pub fn apply_item_components(m: &mut Mob, stack: &crate::items::ItemStack) {
     {
         m.extra.color = i as u8;
     }
+    // Villager and ZombieVillager.applyImplicitComponent(VILLAGER_VARIANT):
+    // the egg's type replaces the one `finalizeSpawn` took from the biome,
+    // and `setVillagerDataFinalized(true)`.
+    if matches!(
+        species,
+        crate::mobs::Species::Villager | crate::mobs::Species::ZombieVillager
+    ) && let Some(name) = text(components.other("minecraft:villager/variant"))
+        && let Some(t) = crate::mobs::render::VILLAGER_TYPES
+            .iter()
+            .position(|v| *v == name.trim_start_matches("minecraft:"))
+    {
+        m.extra.variant = t as u8;
+        crate::mobs::villager::ext_mut(m).data_finalized = true;
+    }
 }
 
 #[cfg(test)]
@@ -4832,7 +4902,7 @@ mod sulfur_bucket_content_tests {
         let mut cube = mob(Species::SulfurCube, "minecraft:sulfur_cube");
         cube.extra.set_body(Some("minecraft:oak_planks".into()));
         let mut bucket = crate::items::ItemStack::new("minecraft:sulfur_cube_bucket", 1);
-        bucket.extra = Some(Box::new(bucket_components(&cube)));
+        bucket.extra = Some(std::sync::Arc::new(bucket_components(&cube)));
         let bucket = item_from_nbt(&item_to_nbt(&bucket)).unwrap();
 
         let mut released = mob(Species::SulfurCube, "minecraft:sulfur_cube");

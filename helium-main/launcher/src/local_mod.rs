@@ -12,7 +12,7 @@ pub fn install(home: &Path, source: &Path) -> Result<String, String> {
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("hmod"))
     {
-        return Err("Choose a Horizon .hmod package.".into());
+        return Err("Choose a Helium .hmod package.".into());
     }
     let file = fs::File::open(source).map_err(|e| e.to_string())?;
     let meta = file.metadata().map_err(|e| e.to_string())?;

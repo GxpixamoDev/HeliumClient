@@ -110,7 +110,7 @@ fn each_system_gets_its_plan() {
     assert_eq!(
         plan(
             &both,
-            os(&[r"C:\Horizon\horizon-client.exe", "--world", "My World"]),
+            os(&[r"C:\Helium\horizon-client.exe", "--world", "My World"]),
             true,
             &Found::default()
         ),
@@ -120,7 +120,7 @@ fn each_system_gets_its_plan() {
                 "nice",
                 "-n",
                 "5",
-                r"C:\Horizon\horizon-client.exe",
+                r"C:\Helium\horizon-client.exe",
                 "--world",
                 "My World"
             ])
@@ -139,7 +139,7 @@ fn windows_game_words_never_reach_cmd() {
     };
     for special in ["&", "|", "^", "%", "\"", "<", ">", "(", ")", "!"] {
         let game = os(&[
-            &format!(r"C:\Horizon {special} Co\horizon-client.exe"),
+            &format!(r"C:\Helium {special} Co\horizon-client.exe"),
             "--world",
             &format!("a{special}b"),
             "--server",

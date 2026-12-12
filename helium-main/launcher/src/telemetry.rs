@@ -20,14 +20,14 @@ pub const SWITCHES: [(Kind, &str, &str, &str); 4] = [
     (
         Kind::Perf,
         "Performance statistics",
-        "How smoothly Horizon runs on your computer, so slowdowns can be found and fixed.",
+        "How smoothly Helium runs on your computer, so slowdowns can be found and fixed.",
         "After each session: frame-time percentiles and a 14-bucket histogram, tick times, peak memory and startup times, with your machine (OS, CPU and its cores and clocks, memory size, GPU, its memory and driver, drive type, screen size and refresh rate, laptop or desktop, on battery or not) and the settings that change performance.",
     ),
     (
         Kind::Crash,
         "Crash reports",
         "A short report when the game crashes, so the crash can be fixed.",
-        "When the game crashes: the error, where in Horizon's code it happened, your graphics adapter and settings. No log, no world or server, no user name in paths.",
+        "When the game crashes: the error, where in Helium's code it happened, your graphics adapter and settings. No log, no world or server, no user name in paths.",
     ),
     (
         Kind::Bug,
@@ -52,8 +52,8 @@ pub const NEVER: &str = "Never sent: your account name or UUID, world names, ser
 /// first-run welcome and question, in Settings, and once on the Play page to players who
 /// answered before it existed.
 pub const PING_NAME: &str = "\"I'm playing\" ping";
-pub const PING_SUMMARY: &str = "Tells Horizon, anonymously, that you're playing, so the launcher can show how many people play right now.";
-pub const PING: &str = "While you play, the game sends an anonymous \"I'm playing\" ping once a minute, so the launcher can show how many people play Horizon right now. It holds: a random number made when the game starts and forgotten when it closes, the Horizon version, your OS (Linux, macOS or Windows), and whether you have a world open to LAN or friends. It doesn't hold: your account, your install ID, world or server names, or anything you do in the game, and the server doesn't keep your IP address. It is on unless you turn it off.";
+pub const PING_SUMMARY: &str = "Tells Helium, anonymously, that you're playing, so the launcher can show how many people play right now.";
+pub const PING: &str = "While you play, the game sends an anonymous \"I'm playing\" ping once a minute, so the launcher can show how many people play Helium right now. It holds: a random number made when the game starts and forgotten when it closes, the Helium version, your OS (Linux, macOS or Windows), and whether you have a world open to LAN or friends. It doesn't hold: your account, your install ID, world or server names, or anything you do in the game, and the server doesn't keep your IP address. It is on unless you turn it off.";
 
 /// The game sends the [`PING`] unless the player turned it off (`Settings::ping_off`).
 pub fn ping_only_if_allowed(cmd: &mut std::process::Command, allowed: bool) {
@@ -553,10 +553,10 @@ mod tests {
     fn a_report_log_keeps_the_lines_but_not_the_server_names() {
         let log = "[10:00:00] [Server Connector #1/INFO]: Connecting to my-private-smp.example.com, 25565\n\
             [10:00:01] [Render thread/INFO]: Joining my-private-smp.example.com:25565 as a 1.20.4 server\n\
-            [10:00:02] [Render thread/INFO]: Horizon: could not join server: Unknown host my-private-smp.example.com: failed to lookup\n\
-            [10:00:03] [Render thread/INFO]: Horizon: reconnecting to my-private-smp.example.com in 5 s\n\
+            [10:00:02] [Render thread/INFO]: Helium: could not join server: Unknown host my-private-smp.example.com: failed to lookup\n\
+            [10:00:03] [Render thread/INFO]: Helium: reconnecting to my-private-smp.example.com in 5 s\n\
             [10:00:04] [Render thread/INFO]: [CHAT] <Ana> my-private-smp.example.com\n\
-            [10:00:05] [Render thread/INFO]: Horizon: disconnected: Invalid server address: my-private-smp.example.com:99999\n\
+            [10:00:05] [Render thread/INFO]: Helium: disconnected: Invalid server address: my-private-smp.example.com:99999\n\
             [10:00:06] [Render thread/INFO]: Reloading resource packs\n";
         let kept = report_log(log, &Scrubber::bare());
         assert!(!kept.contains("example.com"), "{kept}");

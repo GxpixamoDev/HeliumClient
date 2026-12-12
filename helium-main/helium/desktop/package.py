@@ -15,7 +15,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "0.1.0"
+VERSION = "26.4"
 NODE = "24.24.0"
 RUNTIMES = {
     ("Linux", "x86_64"): ("linux-x64.tar.xz", "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"),
@@ -59,11 +59,31 @@ def verify_bundle(app):
         keys = {item["key"] for item in json.loads(registration)}
         if not {"hudArmour", "systemRam", "compactHearts"}.issubset(keys):
             raise RuntimeError("The packaged native launcher is missing Helium settings from this release")
-        for installed in [Path(home) / "launcher/versions/helium-local" / ("horizon-client" + ext),
+        for installed in [Path(home) / "launcher/versions/helium-26.4" / ("horizon-client" + ext),
                           Path(home) / "game/horizon-mods/helium_companion.hmod"]:
             if not installed.is_file():
                 raise RuntimeError(f"First launch did not register {installed.name}")
         subprocess.run([str(bindir / ("horizon-official" + ext)), "--launch-api"], cwd=home, env=env, timeout=60, stdout=subprocess.DEVNULL, check=True)
+
+def game_archive(root, temp, system, ext):
+    # The launcher installs a single top-level folder next to each version's prepared resources.
+    game = temp / "Helium-26.4"
+    game.mkdir()
+    for source, target in [("horizon-official", "horizon-client"), ("horizon-prepare", "horizon-prepare"),
+                           ("horizon-server", "horizon-server")]:
+        copy(root / "bin" / (source + ext), game / (target + ext))
+    for name in ["horizon-wasm-std.wasm", "helium_companion.hmod"]:
+        copy(root / "bin" / name, game / name)
+    for path in ("research-lock.json", "LICENSE", "THIRD_PARTY_NOTICES.md", "helium/LICENSE"):
+        copy(root / path, game / path)
+    for path in ("mods", "LICENSES"):
+        shutil.copytree(root / path, game / path)
+    if system == "Windows":
+        for path in [root / "bin/dxcompiler.dll", *(root / "bin").glob("DXC-*.txt")]:
+            copy(path, game / path.name)
+    label = {"Linux": "linux-x86_64", "Darwin": "macos-arm64", "Windows": "windows-x64"}[system]
+    kind = "gztar" if system == "Linux" else "zip"
+    return Path(shutil.make_archive(str(temp / ("helium-" + label)), kind, root_dir=temp, base_dir=game.name))
 
 def windows_installer(app, temp):
     compiler = os.environ.get("ISCC") or shutil.which("ISCC.exe")
@@ -143,7 +163,7 @@ def package(native, output):
             dest = temp / (stem + ".tar.gz")
             with tarfile.open(dest, "w:gz", compresslevel=6) as tar:
                 tar.add(app, arcname=app.name)
-        artifacts = [dest]
+        artifacts = [dest, game_archive(root, temp, system, ext)]
         if windows:
             artifacts.append(windows_installer(app, temp))
         if mac:

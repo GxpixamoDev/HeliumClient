@@ -83,7 +83,7 @@ impl SourceId {
         match self {
             SourceId::Modrinth => "Modrinth",
             SourceId::CurseForge => "CurseForge",
-            SourceId::Horizon => "Horizon",
+            SourceId::Horizon => "Helium",
         }
     }
 
@@ -306,7 +306,7 @@ pub trait Source: Send + Sync {
 pub const CURSEFORGE_SOON: &str = "CurseForge support is coming soon.";
 /// What another source answers for shader packs: Horizon's own are on its registry only.
 pub const SHADERS_ON_HORIZON: &str =
-    "Horizon's shader packs are on Horizon's registry: pick Horizon.";
+    "Helium's shader packs are on the mod registry: pick Helium.";
 const SHADER_LOADERS: [&str; 2] = ["iris", "optifine"];
 
 /// The sources this launcher uses: Modrinth and Horizon's registry. CurseForge support is coming
@@ -328,7 +328,7 @@ pub fn support(kind: Kind, game_versions: &[String], loaders: &[String]) -> Supp
         return match newest_release(game_versions)
             .filter(|_| !game_versions.iter().any(|v| v == GAME))
         {
-            Some(other) => Support::No(format!("Made for Horizon on {other}.")),
+            Some(other) => Support::No(format!("Made for Helium on {other}.")),
             None => Support::Works,
         };
     }
@@ -347,7 +347,7 @@ pub fn support(kind: Kind, game_versions: &[String], loaders: &[String]) -> Supp
                 });
             }
             if loaders.iter().any(|l| matches!(l.as_str(), "modded" | "core-shaders")) {
-                warnings.push(tr("Core shaders or modded features in this pack may not work in Horizon.").into());
+                warnings.push(tr("Core shaders or modded features in this pack may not work in Helium.").into());
             }
             if warnings.is_empty() {
                 Support::Works
@@ -356,10 +356,10 @@ pub fn support(kind: Kind, game_versions: &[String], loaders: &[String]) -> Supp
             }
         }
         Kind::Modpack => {
-            Support::Partial("Horizon runs the mods it can port, from your own downloads.".into())
+            Support::Partial("Helium runs the mods it can port, from your own downloads.".into())
         }
         Kind::Shader => Support::Partial(
-            crate::i18n::tr("Horizon's shader loader can open Iris and OptiFine packs. Some effects may differ.").into(),
+            crate::i18n::tr("Helium's shader loader can open Iris and OptiFine packs. Some effects may differ.").into(),
         ),
         Kind::DataPack => {
             let made_for = match newest_release(game_versions) {
@@ -375,7 +375,7 @@ pub fn support(kind: Kind, game_versions: &[String], loaders: &[String]) -> Supp
             } else if !game_versions.iter().any(|v| portable_version(v)) {
                 let newest = newest_release(game_versions).unwrap_or("an unknown version");
                 Support::No(format!(
-                    "Made for {newest}: Horizon ports mods made for 1.21 and later."
+                    "Made for {newest}: Helium ports mods made for 1.21 and later."
                 ))
             } else {
                 Support::Partial(
@@ -390,7 +390,7 @@ pub fn support(kind: Kind, game_versions: &[String], loaders: &[String]) -> Supp
 /// pack's own files (`crate::datapacks::coverage`).
 pub fn datapack_support() -> &'static str {
     crate::i18n::tr(
-        "Horizon runs a data pack's functions, function tags, predicates, item modifiers, recipes, loot tables, advancements, villager trades, damage types, most tags and most worldgen (biomes, features, structures, dimensions). Other files, such as world presets, are not read yet.",
+        "Helium runs a data pack's functions, function tags, predicates, item modifiers, recipes, loot tables, advancements, villager trades, damage types, most tags and most worldgen (biomes, features, structures, dimensions). Other files, such as world presets, are not read yet.",
     )
 }
 

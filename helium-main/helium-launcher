@@ -15,15 +15,12 @@ export HELIUM_BUNDLED_CLIENT=1
 if "$bin/media-tools/ffmpeg" -version >/dev/null 2>&1 && "$bin/media-tools/ffprobe" -version >/dev/null 2>&1; then
     export PATH="$bin/media-tools:$PATH"
 fi
-version="$HORIZON_LAUNCHER_HOME/versions/helium-local"
-resources="$version/.local/horizon-client/26.3"
+version="$HORIZON_LAUNCHER_HOME/versions/helium-26.4"
+resources="$version/.local/horizon-client/26.4"
 case "${1:-}" in
     --friend-directory|--network-server) exec node "$root/helium/party/directory.mjs" ;;
 esac
-export HORIZON_COSMETICS_API=$(node "$root/helium/party/network-values.mjs")
 [ -n "$HORIZON_COSMETICS_API" ] || exit 1
-export HELIUM_STORE_URL="$HORIZON_COSMETICS_API/shop"
-export HORIZON_COSMETICS=1
 case "${1:-}" in
     --party|--friends|--skins|--client-mods|--connections) exec node "$root/helium/party/start.mjs" "$@" ;;
 esac
@@ -103,7 +100,7 @@ if [ -d "$root/helium/shaders/Helium-Optics" ]; then
 fi
 link_bundle "$root/research-lock.json" "$version/research-lock.json"
 link_bundle "$root/mods" "$version/mods"
-prepared=${HORIZON_RESOURCES:-"$root/.local/horizon-client/26.3"}
+prepared=${HORIZON_RESOURCES:-"$root/.local/horizon-client/26.4"}
 if [ -f "$prepared/horizon-resources.json" ] && [ "$(realpath "$prepared")" != "$(realpath -m "$resources")" ]; then
     link_bundle "$(realpath "$prepared")" "$resources"
 elif [ -L "$resources" ] && [ ! -e "$resources" ]; then

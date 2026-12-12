@@ -37,6 +37,31 @@ pub fn after_hurt(m: &mut Mob, source: &Damage) {
     }
 }
 
+/// A zombie conversion's level event (`ConversionTracker`, `Zombie.freezingTracker`): 1040,
+/// 1041 and 1058 draw the pitch `(a - b) * 0.2 + 1`, 1056 and 1057 `a * 0.1 + 0.9`, all at
+/// volume 2. The client draws it from its own random (`LevelEventHandler.levelEvent`), so
+/// nothing comes from the mob's.
+fn conversion_sound(m: &Mob, sound: &'static str, one_draw: bool) -> MobEvent {
+    let p = m.position;
+    let at = [p.x.floor() + 0.5, p.y.floor() + 0.5, p.z.floor() + 0.5];
+    if one_draw {
+        MobEvent::LevelEventSoundUniform {
+            sound,
+            at,
+            volume: 2.0,
+            scale: 0.1,
+            base: 0.9,
+        }
+    } else {
+        MobEvent::LevelEventSound {
+            sound,
+            at,
+            volume: 2.0,
+            spread: 0.2,
+        }
+    }
+}
+
 pub fn register(m: &mut Mob) {
     use Species as S;
     match m.species() {
@@ -66,8 +91,9 @@ pub fn register(m: &mut Mob) {
             t.add(3, NearestTarget::species(&[S::IronGolem], true));
             t.add(
                 5,
+                // `Turtle.BABY_ON_LAND_SELECTOR`: a swimming hatchling is safe.
                 NearestTarget::new(
-                    super::goals::Prey::Filter(|s| s.species == Species::Turtle && s.baby),
+                    super::goals::Prey::Filter(super::tame::baby_turtle_on_land),
                     true,
                 )
                 .interval(10),
@@ -131,8 +157,9 @@ pub fn register(m: &mut Mob) {
             t.add(3, NearestTarget::species(&[S::Axolotl], true));
             t.add(
                 5,
+                // `Turtle.BABY_ON_LAND_SELECTOR`: a swimming hatchling is safe.
                 NearestTarget::new(
-                    super::goals::Prey::Filter(|s| s.species == Species::Turtle && s.baby),
+                    super::goals::Prey::Filter(super::tame::baby_turtle_on_land),
                     true,
                 )
                 .interval(10),
@@ -144,6 +171,47 @@ pub fn register(m: &mut Mob) {
             };
             m.ai.nav.can_float = false;
             m.set_malus(super::path::PathType::Water, 0.0);
+        }
+        S::Frostbite => {
+            // Frostbite.addBehaviourGoals: a ranged ice ball first, a slow
+            // melee second, no spear, no door breaking, no MoveThroughVillage.
+            let g = &mut m.ai.goals;
+            g.add(4, AttackTurtleEgg::default());
+            g.add(8, LookAtPlayer::new(8.0));
+            g.add(8, RandomLookAround::default());
+            g.add(
+                1,
+                FrostbiteRangedAttack {
+                    // `RangedZombieRangedAttackGoal(..., false, false)`: it keeps
+                    // walking in while it throws.
+                    base: super::witch::RangedAttack::new(1.0, 20, 40, 16.0, frostbite_throw)
+                        .stop_when_in_range(false),
+                    ranged: false,
+                },
+            );
+            g.add(2, MeleeAttack::new(1.0, false).zombie().interval(30));
+            g.add(3, Stroll::new(1.0));
+            let t = &mut m.ai.targets;
+            let mut hurt = HurtByTarget::new().alert();
+            hurt.alert_except = vec![S::ZombifiedPiglin];
+            t.add(1, hurt);
+            t.add(2, NearestTarget::player(true));
+            t.add(
+                3,
+                NearestTarget::species(&[S::Villager, S::WanderingTrader], false),
+            );
+            t.add(3, NearestTarget::species(&[S::IronGolem], true));
+            t.add(
+                5,
+                NearestTarget::new(
+                    super::goals::Prey::Filter(super::tame::baby_turtle_on_land),
+                    true,
+                )
+                .interval(10),
+            );
+            // Frostbite sets the powder-snow malus to zero in its constructor.
+            m.set_malus(super::path::PathType::PowderSnow, 0.0);
+            m.set_malus(super::path::PathType::OnTopOfPowderSnow, 0.0);
         }
         S::Skeleton | S::Stray | S::Bogged | S::Parched | S::WitherSkeleton => {
             let species = m.species();
@@ -171,8 +239,9 @@ pub fn register(m: &mut Mob) {
             t.add(3, NearestTarget::species(&[S::IronGolem], true));
             t.add(
                 3,
+                // `Turtle.BABY_ON_LAND_SELECTOR`: a swimming hatchling is safe.
                 NearestTarget::new(
-                    super::goals::Prey::Filter(|s| s.species == Species::Turtle && s.baby),
+                    super::goals::Prey::Filter(super::tame::baby_turtle_on_land),
                     true,
                 )
                 .interval(10),
@@ -290,7 +359,7 @@ fn drowned_throw(m: &mut Mob, who: Who, _power: f32, cx: &mut Cx) {
     let Some(t) = cx.w.target_info(who) else {
         return;
     };
-    let start = Vec3::new(m.position.x, m.eye_y() - 0.1, m.position.z);
+    let start = Vec3::new(m.position.x, m.eye_y() - f64::from(0.1_f32), m.position.z);
     let xd = t.position.x - m.position.x;
     let yd = t.position.y + (t.bounds.max_position().y - t.bounds.min_position().y) / 3.0 - start.y;
     let zd = t.position.z - m.position.z;
@@ -314,12 +383,145 @@ fn drowned_throw(m: &mut Mob, who: Who, _power: f32, cx: &mut Cx) {
     );
     cx.events.push(MobEvent::Projectile(p));
     let pitch = 1.0 / (m.random.next_float() * 0.4 + 0.8);
-    cx.events.push(MobEvent::Sound(
-        "entity.drowned.shoot",
-        m.center(),
-        1.0,
-        pitch,
-    ));
+    cx.events
+        .extend(m.play_sound("entity.drowned.shoot", 1.0, pitch));
+}
+/// `Frostbite.getRangedAttackIntervalMin` / `Max`: Peaceful and normal 20..40,
+/// easy 60..60, hard 15..30.
+fn interval_ticks(difficulty: u8) -> (i32, i32) {
+    match difficulty {
+        1 => (60, 60),
+        3 => (15, 30),
+        _ => (20, 40),
+    }
+}
+/// `RangedZombie.shouldDoRangedAttack`: the ranged weapon in hand, a living
+/// target inside the weapon's range, and either far enough for the mode's
+/// threshold or a path that ends at the target and cannot reach it. `ranged` is
+/// `RangedZombie.isRanged`, which only the ranged goal sets.
+fn frostbite_should_ranged(m: &mut Mob, ranged: bool, cx: &mut Cx) -> bool {
+    if !m
+        .extra
+        .main_hand_stack()
+        .is_some_and(|stack| stack.is("minecraft:ice_ball"))
+    {
+        return false;
+    }
+    let Some(who) = m.ai.target else {
+        return false;
+    };
+    let Some(t) = cx.w.target_info(who) else {
+        return false;
+    };
+    if !t.alive {
+        return false;
+    }
+    // Frostbite.getMaxRangedAttackDistance: 16.
+    let d2 = m.distance_sqr(t.position);
+    if d2 > 16.0 * 16.0 {
+        return false;
+    }
+    let threshold = if ranged { 9.0 } else { 25.0 };
+    if d2 >= threshold {
+        return true;
+    }
+    if m.within_melee_range(cx.w, &t) {
+        return false;
+    }
+    // The current path, else one made now: the target's block, unreachable.
+    let target = [
+        t.position.x.floor() as i32,
+        t.position.y.floor() as i32,
+        t.position.z.floor() as i32,
+    ];
+    let path =
+        m.ai.nav.path.clone().or_else(|| {
+            m.create_path_to_entity(cx.w, [t.position.x, t.position.y, t.position.z], 0)
+        });
+    path.is_some_and(|p| p.target == target && !p.reached)
+}
+/// Frostbite.performRangedAttack: an `IceBall` shot from the eyes at a third of
+/// the target's height, 1.6 speed, `RangedAttackMob.rangedAttackUncertainty`,
+/// then the mob's throw sound.
+fn frostbite_throw(m: &mut Mob, who: Who, _power: f32, cx: &mut Cx) {
+    let Some(t) = cx.w.target_info(who) else {
+        return;
+    };
+    let start = Vec3::new(m.position.x, m.eye_y() - f64::from(0.1_f32), m.position.z);
+    let xd = t.position.x - m.position.x;
+    let zd = t.position.z - m.position.z;
+    // target.getY(0.3333333333333333).
+    let aim_y = t.position.y
+        + (t.bounds.max_position().y - t.bounds.min_position().y) * 0.333_333_333_333_333_3;
+    // Projectile.getTrajectoryCorrectionFactor: 0.03 gravity * 4.
+    let yd = aim_y - start.y + (xd * xd + zd * zd).sqrt() * 0.12;
+    let mut ball = crate::items::ItemStack::new("minecraft:ice_ball", 1);
+    if m.extra.main_hand_id() == Some("minecraft:ice_ball")
+        && let Some(g) = super::gear::gear(m)
+    {
+        for (e, l) in &g.slots[super::gear::MAIN] {
+            ball.enchant(e, *l);
+        }
+    }
+    let mut p = Projectile::new(ProjectileKind::IceBall, start, Some(Who::Mob(m.id)));
+    p.set_thrown_item(&ball);
+    p.shoot_own(
+        [xd, yd, zd],
+        1.6,
+        ranged_attack_uncertainty(cx.w.difficulty.id),
+    );
+    cx.events.push(MobEvent::Projectile(p));
+    // RangedZombie.performRangedAttack: the pitch is drawn even for a silent mob; Entity.playSound
+    // plays at its feet.
+    let pitch = 0.4 / (m.random.next_float() * 0.4 + 0.8);
+    cx.events
+        .extend(m.play_sound("entity.frostbite.throw", 1.0, pitch));
+    m.swing_for_attack(false);
+}
+/// `RangedZombie.RangedZombieRangedAttackGoal`: the base goal, gated on
+/// `shouldDoRangedAttack`, with the difficulty's interval suppliers. `ranged`
+/// is `RangedZombie.isRanged`: set while this goal runs, unlike `aggressive`,
+/// which the melee goal sets too.
+#[derive(Clone, Debug)]
+struct FrostbiteRangedAttack {
+    base: super::witch::RangedAttack,
+    ranged: bool,
+}
+impl Goal for FrostbiteRangedAttack {
+    goal_clone!();
+    fn flags(&self) -> u8 {
+        self.base.flags()
+    }
+    fn name(&self) -> &'static str {
+        "FrostbiteRangedAttackGoal"
+    }
+    /// `RangedZombie.RangedZombieRangedAttackGoal.canUse`: the base goal,
+    /// gated on `shouldDoRangedAttack`.
+    fn can_use(&mut self, m: &mut Mob, cx: &mut Cx) -> bool {
+        self.base.can_use(m, cx) && frostbite_should_ranged(m, self.ranged, cx)
+    }
+    /// `RangedZombie.RangedZombieRangedAttackGoal.canContinueToUse`.
+    fn can_continue(&mut self, m: &mut Mob, cx: &mut Cx) -> bool {
+        self.base.can_continue(m, cx) && frostbite_should_ranged(m, self.ranged, cx)
+    }
+    fn start(&mut self, m: &mut Mob, cx: &mut Cx) {
+        self.base.start(m, cx);
+        m.ai.aggressive = true;
+        self.ranged = true;
+    }
+    fn stop(&mut self, m: &mut Mob, cx: &mut Cx) {
+        self.base.stop(m, cx);
+        m.ai.aggressive = false;
+        self.ranged = false;
+    }
+    fn every_tick(&self) -> bool {
+        self.base.every_tick()
+    }
+    fn tick(&mut self, m: &mut Mob, cx: &mut Cx) {
+        let (min, max) = interval_ticks(cx.w.level_difficulty());
+        self.base.set_intervals(min, max);
+        self.base.tick(m, cx);
+    }
 }
 /// Drowned.DrownedTridentAttackGoal: the ranged goal while holding a trident.
 #[derive(Clone, Debug)]
@@ -501,12 +703,8 @@ fn zombified_piglin_step(m: &mut Mob, cx: &mut Cx) {
             if m.extra.counter == 0 {
                 let base = if m.is_baby() { 1.5 } else { 1.0 };
                 let pitch = ((m.random.next_float() - m.random.next_float()) * 0.2 + base) * 1.8;
-                cx.events.push(MobEvent::Sound(
-                    "entity.zombified_piglin.angry",
-                    m.center(),
-                    2.0,
-                    pitch,
-                ));
+                cx.events
+                    .extend(m.play_sound("entity.zombified_piglin.angry", 2.0, pitch));
             }
         }
         if m.extra.anger == 0 && m.ai.target.is_none() {
@@ -611,6 +809,46 @@ fn skeleton_freezing(m: &mut Mob, cx: &mut Cx) {
         }
     }
 }
+/// `Zombie.freezingTracker` (`ConversionTracker.tick`): 140 ticks in powder
+/// snow start a conversion that takes 300 more. `Zombie` becomes a Frostbite;
+/// the husk and drowned, which override `convertsToWhenFreezing`, become plain
+/// zombies. Leaving the snow or wearing leather armour stops it.
+fn zombie_freezing(m: &mut Mob, cx: &mut Cx) {
+    let target = match m.species() {
+        Species::Zombie => "minecraft:frostbite",
+        Species::Husk | Species::Drowned => "minecraft:zombie",
+        _ => return,
+    };
+    // LivingEntity.isWearingFreezeImmuneWearables: leather armour is only the
+    // default `#freeze_immune_wearables`; the tag decides (a data pack may add
+    // to it).
+    if !in_powder_snow(m, cx.w) || super::ai::wears_freeze_immune(m, cx.w) {
+        m.extra.frostbite_time = -1;
+        m.extra.frostbite_conversion = 0;
+    } else if m.extra.frostbite_conversion > 0 {
+        m.extra.frostbite_conversion -= 1;
+        if m.extra.frostbite_conversion == 0 {
+            let species = m.species();
+            convert(m, target, cx);
+            // `Zombie.getFreezingConversionSound` per variant: level event
+            // 1056 for the zombie, 1041 for the husk and 1058 for the drowned.
+            if !m.silent {
+                let (sound, one_draw) = match species {
+                    Species::Husk => ("entity.husk.converted_to_zombie", false),
+                    Species::Drowned => ("entity.drowned.converted_to_zombie", false),
+                    _ => ("entity.zombie.converted_to_frostbite", true),
+                };
+                cx.events.push(conversion_sound(m, sound, one_draw));
+            }
+        }
+    } else {
+        m.extra.frostbite_time += 1;
+        if m.extra.frostbite_time >= 140 {
+            m.extra.frostbite_conversion = 301;
+        }
+    }
+}
+
 /// `Mob.convertTo(kind, ConversionParams.single(this, true, true))`: the
 /// mob is discarded and a new one of `kind` takes its place with its
 /// equipment, name, effects and flags (`MobEvent::Convert`).
@@ -630,7 +868,11 @@ pub fn custom_server_ai_step(m: &mut Mob, cx: &mut Cx) {
     if m.species() == Species::ZombifiedPiglin {
         return zombified_piglin_step(m, cx);
     }
-    if matches!(m.species(), Species::Zombie | Species::Husk) && m.alive() {
+    if matches!(
+        m.species(),
+        Species::Zombie | Species::Husk | Species::Frostbite
+    ) && m.alive()
+    {
         if m.extra.counter2 > 0 && !m.fluids.eye_in_water {
             // ConversionTracker.tick: leaving the water ends a started
             // conversion too.
@@ -639,17 +881,26 @@ pub fn custom_server_ai_step(m: &mut Mob, cx: &mut Cx) {
         } else if m.extra.counter2 > 0 {
             m.extra.counter2 -= 1;
             if m.extra.counter2 == 0 {
-                let (kind, sound) = if m.species() == Species::Husk {
-                    ("minecraft:zombie", "entity.husk.converted_to_zombie")
-                } else {
-                    ("minecraft:drowned", "entity.zombie.converted_to_drowned")
+                let (kind, sound, one_draw) = match m.species() {
+                    Species::Husk => ("minecraft:zombie", "entity.husk.converted_to_zombie", false),
+                    // Frostbite.convertsToWhenDrowning: a Zombie, level event 1057.
+                    Species::Frostbite => (
+                        "minecraft:zombie",
+                        "entity.frostbite.converted_to_zombie",
+                        true,
+                    ),
+                    _ => (
+                        "minecraft:drowned",
+                        "entity.zombie.converted_to_drowned",
+                        false,
+                    ),
                 };
                 // ConversionTracker.doConversion: convertTo(type,
                 // ConversionParams.single(this, true, true)); levelEvent
-                // 1040 or 1041 unless the new mob is silent.
+                // 1040, 1041 or 1057 unless the new mob is silent.
                 convert(m, kind, cx);
                 if !m.silent {
-                    cx.events.push(MobEvent::Sound(sound, m.center(), 1.0, 1.0));
+                    cx.events.push(conversion_sound(m, sound, one_draw));
                 }
             }
         } else if m.fluids.eye_in_water {
@@ -660,6 +911,16 @@ pub fn custom_server_ai_step(m: &mut Mob, cx: &mut Cx) {
         } else {
             m.extra.counter = -1;
         }
+    }
+    // Zombie.freezingTracker: the husk and drowned only freeze, the zombie
+    // freezes into a Frostbite. A zombie converted by drowning is gone.
+    if !m.removed
+        && matches!(
+            m.species(),
+            Species::Zombie | Species::Husk | Species::Drowned
+        )
+    {
+        zombie_freezing(m, cx);
     }
 }
 /// `AbstractSkeleton.reassessWeaponGoal`'s goal: the bow goal while holding a
@@ -890,6 +1151,10 @@ impl Goal for BowAttack {
     }
 }
 #[cfg(test)]
+#[path = "frostbite_ranged_tests.rs"]
+mod frostbite_ranged_tests;
+
+#[cfg(test)]
 mod use_overflow_tests {
     use super::*;
     use crate::mobs::world::{test_player, with_test_world};
@@ -988,12 +1253,8 @@ pub fn perform_ranged_attack(m: &mut Mob, who: Who, cx: &mut Cx, power: f32) {
         arrow: p,
     });
     let pitch = 1.0 / (m.random.next_float() * 0.4 + 0.8);
-    cx.events.push(MobEvent::Sound(
-        "entity.skeleton.shoot",
-        m.center(),
-        1.0,
-        pitch,
-    ));
+    cx.events
+        .extend(m.play_sound("entity.skeleton.shoot", 1.0, pitch));
 }
 /// `WitherSkeleton.getArrow`: the arrow the parent made is then
 /// `igniteForSeconds(100)` — 2000 fire ticks — so it burns on its way and sets
@@ -1941,5 +2202,77 @@ mod turtle_egg_target_tests {
                 assert!(turtle_egg_target(&world, 1, [4, 64, 0]));
             }
         ));
+    }
+}
+
+#[cfg(test)]
+mod baby_turtle_target_tests {
+    use super::*;
+    use crate::mobs::goals::Cx;
+    use crate::mobs::world::with_test_world;
+    use std::sync::Arc;
+
+    /// Whether a freshly registered `species` takes a baby turtle three blocks
+    /// away as its target within 200 target-selector ticks, the turtle in or out
+    /// of water. `None` without the extracted mob data.
+    fn hunts(species: &str, in_water: bool) -> Option<bool> {
+        let mut kinds = None;
+        if !with_test_world(&[], |_, types| {
+            kinds = Some((
+                Arc::new(types.types[species].clone()),
+                Arc::new(types.types["minecraft:turtle"].clone()),
+            ));
+        }) {
+            return None;
+        }
+        let (kind, turtle) = kinds?;
+        let mut turtle = Mob::new(2, turtle, Vec3::new(3.5, 64.0, 0.5), 0.0);
+        turtle.extra.age = -24000;
+        turtle.fluids.in_water = in_water;
+        let seen = [turtle.seen(None, &crate::items::Items::empty())];
+        let mut m = Mob::new(1, kind, Vec3::new(0.5, 64.0, 0.5), 0.0);
+        register(&mut m);
+        let mut out = None;
+        with_test_world(&seen, |w, _| {
+            let mut targets = std::mem::take(&mut m.ai.targets);
+            let mut level = crate::health::TestLevel::new(0);
+            let mut events = Vec::new();
+            let mut cx = Cx {
+                w,
+                level: &mut level.level(),
+                events: &mut events,
+            };
+            // `NearestAttackableTargetGoal`'s random interval of 10: tick until
+            // the goal has had many turns.
+            for _ in 0..200 {
+                targets.tick(&mut m, &mut cx);
+                if m.ai.target == Some(Who::Mob(2)) {
+                    break;
+                }
+            }
+            out = Some(m.ai.target == Some(Who::Mob(2)));
+        });
+        out
+    }
+
+    /// `Zombie.addBehaviourGoals`, `Drowned.addBehaviourGoals` and
+    /// `AbstractSkeleton.registerGoals` target turtles through
+    /// `Turtle.BABY_ON_LAND_SELECTOR` (`isBaby() && !isInWater()`): a hatchling
+    /// on the beach is hunted, one that reached the water is not.
+    #[test]
+    #[ignore = "daily"]
+    fn undead_hunt_baby_turtles_on_land_only() {
+        for species in [
+            "minecraft:zombie",
+            "minecraft:drowned",
+            "minecraft:skeleton",
+        ] {
+            let (Some(land), Some(water)) = (hunts(species, false), hunts(species, true)) else {
+                eprintln!("skipped: no extracted mob data");
+                return;
+            };
+            assert!(land, "{species} hunts a baby turtle on land");
+            assert!(!water, "{species} leaves a swimming baby turtle alone");
+        }
     }
 }

@@ -369,8 +369,8 @@ impl Instance {
         match &self.java {
             None => Ok(()),
             Some(java) => Err(format!(
-                "{} plays Minecraft {} (Java Edition), not Horizon: Play starts it, without a \
-                 Horizon version.",
+                "{} plays Minecraft {} (Java Edition), not Helium: Play starts it, without a \
+                 Helium version.",
                 self.name, java.minecraft
             )),
         }
@@ -445,7 +445,7 @@ fn list_in(game_home: &Path, data: &Path) -> Vec<Instance> {
         };
         match forget_missing() {
             Ok(saved) => store = saved,
-            Err(e) => eprintln!("Horizon: instances.json is not saved: {e}"),
+            Err(e) => eprintln!("Helium: instances.json is not saved: {e}"),
         }
     }
     list_with_store(game_home, own.unwrap_or_default(), &store)
@@ -563,9 +563,8 @@ fn instance_at(
         name: meta.name.unwrap_or(name),
         icon: meta.icon,
         group: meta.group,
-        version: meta.version.or_else(|| {
-            (id == DEFAULT && std::env::var_os("HELIUM_BUNDLED_CLIENT").is_some())
-                .then(|| "helium-local".into())
+        version: meta.version.filter(|tag| {
+            backend::is_game_tag(tag) || (crate::native_mods::is_native(tag) && backend::is_game_tag(&backend::prepared_in(tag)))
         }),
         channel: meta.channel.unwrap_or_default(),
         native_profile: meta
@@ -882,7 +881,7 @@ fn used_versions(
     // A launcher's old selection can still be the only record of which build a world used.
     if !settings.instance_versions_migrated {
         if let Some(tag) = &settings.selected {
-            used.push((tag.clone(), crate::i18n::tr("Horizon").into()));
+            used.push((tag.clone(), crate::i18n::tr("Helium").into()));
         }
     }
     Ok(used.into_iter())

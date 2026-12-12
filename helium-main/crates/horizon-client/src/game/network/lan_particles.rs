@@ -42,6 +42,9 @@ pub(super) struct QueuedParticle {
     pub count: i32,
     /// The packet's `RandomizationType` (0 DEFAULT, 1 ALTERNATIVE).
     pub randomization: i32,
+    /// `ServerLevel.sendParticles` with `force`: sent to the players within 512 blocks, not 32,
+    /// and drawn whatever their particle setting (the packet's `overrideLimiter`).
+    pub force: bool,
 }
 
 /// `PowderSnowBlock.entityInside`'s server roll. The branch and both float
@@ -388,6 +391,7 @@ impl Game<'_> {
             speed: velocity,
             count: 1,
             randomization: 1,
+            force: false,
         });
     }
 
@@ -657,6 +661,7 @@ impl Game<'_> {
             speed,
             count,
             randomization,
+            force,
         } = request;
         let Some(particle) = self.network_particle(&options, state) else {
             return;
@@ -667,7 +672,7 @@ impl Game<'_> {
         let horizon_only = particle.horizon_only();
         let body = C::LevelParticles(play::LevelParticles {
             particle,
-            override_limiter: false,
+            override_limiter: force,
             always_show: false,
             pos: at,
             dist: spread.map(|d| d as f32),
@@ -676,13 +681,14 @@ impl Game<'_> {
             randomization,
         })
         .encode();
-        // BlockPos.closerToCenterThan(at, 32): from the centre of the
+        // BlockPos.closerToCenterThan(at, 32), or 512 with `force`: from the centre of the
         // player's block.
+        let reach = if force { 512.0 } else { 32.0 };
         send_native_nearby(host, dimension, body, horizon_only, None, |position| {
             let d: f64 = (0..3)
                 .map(|k| (position[k].floor() + 0.5 - at[k]).powi(2))
                 .sum();
-            d < 32.0 * 32.0
+            d < reach * reach
         });
     }
 
@@ -779,6 +785,7 @@ impl Game<'_> {
             speed: [0.0; 3],
             count: 8,
             randomization: 1,
+            force: false,
         });
     }
 
@@ -880,11 +887,10 @@ impl Game<'_> {
         };
         let center = packet.center;
         let plain = C::Explode(packet.clone()).encode();
-        for g in host.hub.guests.iter().filter(|g| host.hub.here(g)) {
-            let d: f64 = (0..3).map(|k| (g.position[k] - center[k]).powi(2)).sum();
-            if d >= 4096.0 {
-                continue;
-            }
+        for g in explosion_audience(host, center)
+            .into_iter()
+            .map(|i| &host.hub.guests[i])
+        {
             match pushed.iter().find(|(conn, _)| *conn == g.conn) {
                 Some((_, push)) => {
                     packet.knockback = Some(*push);
@@ -894,6 +900,41 @@ impl Game<'_> {
             }
         }
     }
+}
+
+/// The rows of the guests in the level within 64 blocks of `center` (their feet's squared distance not 4096 or more,
+/// as the packet's loop tested it), in row order: whom an explosion's packet reaches. The rows whose box meets the
+/// cube of 64 blocks (and a block more) around the centre come from the hub's box index, in row order: a guest's
+/// feet are inside its box, so every guest the distance test takes is among them.
+pub(super) fn explosion_audience(host: &LanHost, center: [f64; 3]) -> Vec<usize> {
+    let reach = 64.0 + 1.0;
+    let area = horizon_core::geometry::Aabb::new(
+        horizon_core::geometry::Vec3::new(center[0] - reach, center[1] - reach, center[2] - reach),
+        horizon_core::geometry::Vec3::new(center[0] + reach, center[1] + reach, center[2] + reach),
+    );
+    let mut rows = Vec::new();
+    host.hub.guests.each_meeting(area, |i, _| rows.push(i));
+    rows.sort_unstable();
+    rows.dedup();
+    rows.retain(|&i| explosion_near(host, &host.hub.guests[i], center));
+    rows
+}
+
+/// [`explosion_audience`] from a walk over every guest: the reference the box index is compared with.
+#[cfg(test)]
+pub(super) fn explosion_audience_walk(host: &LanHost, center: [f64; 3]) -> Vec<usize> {
+    host.hub
+        .guests
+        .iter()
+        .enumerate()
+        .filter(|(_, g)| explosion_near(host, g, center))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+fn explosion_near(host: &LanHost, g: &horizon_client::lan::guest::Guest, center: [f64; 3]) -> bool {
+    let d: f64 = (0..3).map(|k| (g.position[k] - center[k]).powi(2)).sum();
+    host.hub.here(g) && d < 4096.0
 }
 
 /// `ClientboundExplodePacket` without a push, or None while not serving.
@@ -1221,8 +1262,8 @@ pub(in crate::game) mod tests {
     /// themselves (`EntityPositionSource`).
     #[test]
     fn vibration_particles_carry_their_listener_and_arrival_ticks() {
-        // `Particle::read` reads a vibration's data from its pinned id, 58.
-        let mut names = vec!["minecraft:empty".to_string(); 58];
+        // `Particle::read` reads a vibration's data from its pinned id, 59.
+        let mut names = vec!["minecraft:empty".to_string(); 59];
         names.push("minecraft:vibration".to_string());
         let (hub, rx_near, rx_far) = test_hub("VibrationTest", names, None);
 
@@ -1238,7 +1279,7 @@ pub(in crate::game) mod tests {
         assert_eq!(p.max_speed, [0.0; 3]);
         assert_eq!(p.randomization, 0, "DEFAULT");
         assert_eq!(p.pos, at);
-        assert_eq!(p.particle.id, 58);
+        assert_eq!(p.particle.id, 59);
         assert_eq!(
             p.particle.data,
             Some(ParticleData::Vibration {
@@ -1263,7 +1304,7 @@ pub(in crate::game) mod tests {
         assert_eq!(p.max_speed, [0.0; 3]);
         assert_eq!(p.randomization, 0);
         assert_eq!(p.pos, at);
-        assert_eq!(p.particle.id, 58);
+        assert_eq!(p.particle.id, 59);
         assert_eq!(
             p.particle.data,
             Some(ParticleData::Vibration {
@@ -1317,8 +1358,8 @@ pub(in crate::game) mod tests {
         let (hub, rx_near, rx_far) = test_hub(
             "FlashTest",
             {
-                // `Particle::read` reads a flash's colour from its pinned id, 52.
-                let mut names = vec!["minecraft:empty".to_string(); 52];
+                // `Particle::read` reads a flash's colour from its pinned id, 53.
+                let mut names = vec!["minecraft:empty".to_string(); 53];
                 names.push("minecraft:flash".to_string());
                 names
             },
@@ -1331,7 +1372,7 @@ pub(in crate::game) mod tests {
 
         assert!(rx_far.try_recv().is_err(), "only players within 32 blocks");
         let p = level_particles(&rx_near);
-        assert_eq!(p.particle.id, 52);
+        assert_eq!(p.particle.id, 53);
         assert_eq!(
             p.particle.data,
             Some(ParticleData::Color(0xFFFF_0000u32 as i32))
@@ -1343,8 +1384,8 @@ pub(in crate::game) mod tests {
     /// with no spread and no speed.
     #[test]
     fn trail_particles_carry_their_target_colour_and_duration() {
-        // `Particle::read` reads a trail's data from its pinned id, 59.
-        let mut names = vec!["minecraft:empty".to_string(); 59];
+        // `Particle::read` reads a trail's data from its pinned id, 60.
+        let mut names = vec!["minecraft:empty".to_string(); 60];
         names.push("minecraft:trail".to_string());
         let (hub, rx_near, rx_far) = test_hub("TrailTest", names, None);
 
@@ -1364,7 +1405,7 @@ pub(in crate::game) mod tests {
         assert_eq!(p.max_speed, [0.0; 3]);
         assert_eq!(p.randomization, 0, "DEFAULT");
         assert_eq!(p.pos, at);
-        assert_eq!(p.particle.id, 59);
+        assert_eq!(p.particle.id, 60);
         assert_eq!(
             p.particle.data,
             Some(ParticleData::Trail(target, 16_545_810, 24))

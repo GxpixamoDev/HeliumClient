@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 pub(crate) const API: &str = "https://api.github.com";
 /// Kira's read-only mirror of Horizon's release reads. `HORIZON_GITHUB_MIRROR` replaces it (an
 /// empty value turns it off).
-pub const MIRROR: &str = "https://mcp.playhorizon.dev/github/public";
+pub const MIRROR: &str = "";
 
 /// How long a saved answer is used without asking again: the launcher looks for releases every
 /// [`backend::CHECK_EVERY`], so a few minutes late at worst.
@@ -141,7 +141,7 @@ pub(crate) fn json_with_mode(
     }
     Err(match from_mirror {
         Some(m) => format!(
-            "{why}, and Horizon's mirror of GitHub couldn't help either ({m}). Try again in a few minutes."
+            "{why}, and Helium's mirror of GitHub couldn't help either ({m}). Try again in a few minutes."
         ),
         None => why,
     })

@@ -337,7 +337,7 @@ fn before_nightlies(tag: &str) -> bool {
 
 fn newest_stable_release(installed: &[String]) -> Option<String> {
     newest(installed, |tag| {
-        backend::is_game_tag(tag) && !tag.contains('-') && !before_nightlies(tag)
+        backend::is_game_tag(tag)
     })
 }
 

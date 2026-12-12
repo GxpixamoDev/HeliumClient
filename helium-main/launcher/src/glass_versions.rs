@@ -65,6 +65,9 @@ impl Launcher {
     /// update came out the same day, [`horizon_launcher::nightly::same_day_time`]), for any screen
     /// that names it; the tag itself otherwise.
     pub(crate) fn version_name(&self, tag: &str) -> String {
+        if let Some(version) = tag.strip_prefix("helium-").filter(|_| backend::is_game_tag(tag)) {
+            return format!("Helium {version}");
+        }
         match horizon_launcher::nightly::published(tag) {
             Some((date, time)) => trf(
                 "{date} update",
@@ -132,7 +135,7 @@ impl Launcher {
         let page_title = ui::page_head(
             tr("Versions"),
             tr(
-                "Horizon's Nightly builds, newest first. Your worlds live in the game \
+                "Helium's Nightly builds, newest first. Your worlds live in the game \
                 folder, so removing a version never touches them.",
             ),
         )
@@ -202,7 +205,7 @@ impl Launcher {
                                 .child(tr("Support the work below")),
                         )
                         .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(tr(
-                            "Horizon is built in the open. Sponsors fund the next release.",
+                            "Helium is built in the open. Sponsors fund the next release.",
                         ))),
                 )
                 .child(
@@ -240,7 +243,7 @@ impl Launcher {
                 "Imported builds",
                 &build_import::is_imported,
                 Some(tr(
-                    "Unsigned: you picked these programs yourself, and Horizon can't \
+                    "Unsigned: you picked these programs yourself, and Helium can't \
                     check where they came from. Updates never replace them.",
                 )),
                 on_disk,
@@ -261,7 +264,7 @@ impl Launcher {
                         && !listed.contains(&tag)
                 },
                 Some(tr(
-                    "Not in Horizon's version list right now. You can still play or remove them.",
+                    "Not in Helium's version list right now. You can still play or remove them.",
                 )),
                 on_disk,
                 cx,
@@ -293,13 +296,13 @@ impl Launcher {
                 // A lost connection in plain words; anything else after what failed.
                 let said = match e.starts_with("No connection") {
                     true => download_error(e),
-                    false => trf("Couldn't load Horizon's versions. {error}", &[("error", e)]),
+                    false => trf("Couldn't load Helium's versions. {error}", &[("error", e)]),
                 };
                 return page.child(state_card(said, true, cx));
             }
             Load::Ready(r) if r.is_empty() => {
                 return page.child(state_card(
-                    tr("Horizon's version list came back empty.").into(),
+                    tr("Helium's version list came back empty.").into(),
                     true,
                     cx,
                 ));

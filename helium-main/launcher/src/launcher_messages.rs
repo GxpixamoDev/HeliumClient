@@ -16,7 +16,6 @@ impl Launcher {
         match self.bench.as_mut().map(|b| b.tick(&self.perf)) {
             Some(perf::Step::Go(page)) => {
                 let pages: Vec<Page> = (Page::ALL.iter().map(|p| p.0))
-                    .filter(|p| !matches!(p, Page::Wardrobe | Page::Shop) || self.wardrobe_shown())
                     .collect();
                 self.go(pages[page % pages.len()]);
                 changed = true;
@@ -523,7 +522,7 @@ impl Launcher {
                             self.api_notice.replace(None);
                             if let Some((crashed, api)) = switched {
                                 let line = format!(
-                                    "Horizon launcher: the {crashed} renderer crashed while starting in {}, so graphicsApi was switched from auto to {api}",
+                                    "Helium launcher: the {crashed} renderer crashed while starting in {}, so graphicsApi was switched from auto to {api}",
                                     home.display()
                                 );
                                 // Windows only, as the record and the notice are.
@@ -536,7 +535,7 @@ impl Launcher {
                                     );
                                 }
                                 self.client_error = Some(trf(
-                                    "Horizon's {crashed} renderer crashed while starting on this \
+                                    "Helium's {crashed} renderer crashed while starting on this \
                                      graphics card, so the game now uses {api}. Press Play to \
                                      start it again. Video Settings > Graphics API switches back.",
                                     &[("crashed", crashed), ("api", api)],

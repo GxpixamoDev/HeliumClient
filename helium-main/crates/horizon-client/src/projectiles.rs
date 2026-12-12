@@ -173,6 +173,8 @@ pub enum ProjectileKind {
     /// `pickup_item`.
     Trident,
     Snowball,
+    /// `IceBall`: a `ThrowableBallProjectile` that damages by its speed.
+    IceBall,
     Egg,
     EnderPearl,
     SmallFireball,
@@ -247,6 +249,7 @@ impl ProjectileKind {
         match self {
             Self::Arrow { .. } | Self::Trident => 0.5,
             Self::Snowball
+            | Self::IceBall
             | Self::Egg
             | Self::EnderPearl
             | Self::LlamaSpit
@@ -267,6 +270,7 @@ impl ProjectileKind {
             Self::Arrow { .. } => "minecraft:arrow",
             Self::Trident => "minecraft:trident",
             Self::Snowball => "minecraft:snowball",
+            Self::IceBall => "minecraft:ice_ball",
             Self::Egg => "minecraft:egg",
             Self::EnderPearl => "minecraft:ender_pearl",
             Self::SmallFireball => "minecraft:small_fireball",
@@ -426,6 +430,15 @@ pub fn stuck_speed_of(name: &str) -> Option<Vec3> {
 }
 pub trait ProjectileWorld {
     fn clip(&self, from: Vec3, to: Vec3) -> Option<(Vec3, [i32; 3], [i32; 3])>;
+    /// [`Self::clip`], and whether its hit is the world border's
+    /// (`BlockHitResult.isWorldBorderHit`); a world with no border never says so.
+    fn clip_with_border_flag(
+        &self,
+        from: Vec3,
+        to: Vec3,
+    ) -> (Option<(Vec3, [i32; 3], [i32; 3])>, bool) {
+        (self.clip(from, to), false)
+    }
     /// `Entity.isInWater` as `updateFluidInteraction` sets it: some water
     /// block's surface reaches the bottom of the box (deflated by 0.001).
     fn in_water(&self, bounds: Aabb) -> bool;
@@ -485,12 +498,43 @@ pub fn clip_including_border(
     to: Vec3,
     bounds: [f64; 4],
 ) -> Option<(Vec3, [i32; 3], [i32; 3])> {
+    let end = hit.map_or(to, |h| h.0);
+    match border_stop(from, end, bounds) {
+        Some(stop) => Some(stop.hit()),
+        None => hit,
+    }
+}
+/// Where `CollisionGetter.clipIncludingBorder` stops a ray on the world
+/// border: a hit whose `BlockHitResult.isWorldBorderHit` is true.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BorderStop {
+    /// `WorldBorder.clampVec3ToBound` of the clip's end.
+    pub at: Vec3,
+    /// `BlockPos.containing(at)`.
+    pub block: BlockPos,
+    /// `Direction.getApproximateNearest` of the travel.
+    pub face: Direction,
+}
+impl BorderStop {
+    /// The stop as a block clip's (location, block, face normal).
+    pub fn hit(self) -> (Vec3, [i32; 3], [i32; 3]) {
+        (
+            self.at,
+            [self.block.x, self.block.y, self.block.z],
+            self.face.normal(),
+        )
+    }
+}
+/// `CollisionGetter.clipIncludingBorder`'s border test on a block clip that
+/// ran from `from` to `end` (its hit location, or its end on a miss): a ray
+/// from inside the border whose end lies outside stops on the border. None
+/// when the border does not stop it. `bounds` is [minX, minZ, maxX, maxZ].
+pub fn border_stop(from: Vec3, end: Vec3, bounds: [f64; 4]) -> Option<BorderStop> {
     let [min_x, min_z, max_x, max_z] = bounds;
     // WorldBorder.isWithinBounds(x, z): the far edges are outside.
     let within = |p: Vec3| p.x >= min_x && p.x < max_x && p.z >= min_z && p.z < max_z;
-    let end = hit.map_or(to, |h| h.0);
     if !within(from) || within(end) {
-        return hit;
+        return None;
     }
     // Mth.clamp, up to 1.0E-5F inside the far edges.
     let clamp = |v: f64, low: f64, high: f64| if v < low { low } else { v.min(high) };
@@ -502,8 +546,23 @@ pub fn clip_including_border(
     );
     let face =
         Direction::approximate_nearest(Vec3::new(end.x - from.x, end.y - from.y, end.z - from.z));
-    let pos = BlockPos::containing(at);
-    Some((at, [pos.x, pos.y, pos.z], face.normal()))
+    Some(BorderStop {
+        at,
+        block: BlockPos::containing(at),
+        face,
+    })
+}
+/// The world border's branch of `Projectile.hitTargetOrDeflectSelf`, for a
+/// projectile whose `shouldBounceOnWorldBorder` is true (`AbstractArrow`,
+/// `FishingHook`): `deflect(REVERSE, null, owner, false, 0.2)`. The yaw turns `170 +
+/// nextFloat * 20` (one draw from the projectile's random) and the movement
+/// goes back at a tenth (`-0.2 * 0.5` per axis). `onHit` never runs: no hit
+/// sound, no sticking. Returns the new movement and the degrees of the turn.
+pub fn border_bounce(velocity: Vec3, random: &mut impl RandomSource) -> (Vec3, f32) {
+    match Turn::Reverse.apply(velocity, [0.2; 3], random) {
+        Some(turned) => turned,
+        None => (velocity, 0.0),
+    }
 }
 /// Direction steps by 3D data value: down, up, north, south, west, east.
 pub const STEPS: [[i32; 3]; 6] = [
@@ -786,6 +845,7 @@ impl Projectile {
         matches!(
             self.kind,
             ProjectileKind::Snowball
+                | ProjectileKind::IceBall
                 | ProjectileKind::Egg
                 | ProjectileKind::EnderPearl
                 | ProjectileKind::LlamaSpit
@@ -963,6 +1023,7 @@ impl Projectile {
         let throwable = matches!(
             self.kind,
             ProjectileKind::Snowball
+                | ProjectileKind::IceBall
                 | ProjectileKind::Egg
                 | ProjectileKind::EnderPearl
                 | ProjectileKind::Potion(..)
@@ -1077,12 +1138,37 @@ impl Projectile {
         self.pitch = (pitch % 360.0).clamp(-90.0, 90.0);
         self
     }
-    /// `ThrownEgg`'s item: what its hatchlings' variant comes from.
-    pub fn set_egg_item(&mut self, stack: &crate::items::ItemStack) {
-        if self.kind == ProjectileKind::Egg {
-            self.egg_variant = Some(egg_chicken_variant(stack));
-            self.set_thrown_item(stack);
+    /// `Snowball(level, owner, stack)` / `ThrownEgg(level, owner, stack)`:
+    /// the stack it is thrown or dispensed as (`ThrowableItemProjectile.setItem`),
+    /// which its break crumbs and its drawing read back, and for an egg the
+    /// variant its hatchlings get. The other kinds keep no stack here.
+    pub fn set_thrown_stack(&mut self, stack: &crate::items::ItemStack) {
+        match self.kind {
+            ProjectileKind::Egg => {
+                self.egg_variant = Some(egg_chicken_variant(stack));
+                self.set_thrown_item(stack);
+            }
+            ProjectileKind::Snowball => self.set_thrown_item(stack),
+            _ => {}
         }
+    }
+    /// `ThrowableItemProjectile.getItem` of a snowball, an egg or a mod's
+    /// thrown type: the stack it was thrown, loaded or synced as, and its
+    /// kind's own item (`getDefaultItem`) until it was given one. None for
+    /// the kinds that break into no crumbs of their item.
+    pub fn thrown_stack(&self) -> Option<crate::items::ItemStack> {
+        let default = match &self.kind {
+            ProjectileKind::Snowball | ProjectileKind::Egg | ProjectileKind::IceBall => {
+                self.kind.id()
+            }
+            ProjectileKind::Thrown(t) => t.item,
+            _ => return None,
+        };
+        Some(
+            self.item
+                .clone()
+                .unwrap_or_else(|| crate::items::ItemStack::new(default, 1)),
+        )
     }
     /// `ThrowableItemProjectile.setItem`: one of the stack, which the save
     /// writes back as `Item`.
@@ -1909,6 +1995,13 @@ impl Projectile {
         let alive = self.position.y >= w.below_world_y();
         (alive, Hit::None)
     }
+    /// `IceBall.getDamage`: `ceil(clamp(speed * 1.3, 0, 2.1474836E9))`, the
+    /// speed and the product in float as vanilla computes them.
+    pub fn ice_ball_damage(&self) -> f32 {
+        let v = self.velocity;
+        let speed = (v.x * v.x + v.y * v.y + v.z * v.z).sqrt() as f32;
+        (speed * 1.3).clamp(0.0, 2.147_483_6e9).ceil()
+    }
     /// AbstractArrow.onHitEntity damage: ceil(speed * base) plus crit bonus.
     pub fn arrow_damage(&mut self) -> f32 {
         let ProjectileKind::Arrow { base_damage, .. } = self.kind else {
@@ -1948,6 +2041,7 @@ impl Projectile {
     pub fn item_sprite(&self) -> Option<&'static str> {
         Some(match &self.kind {
             ProjectileKind::Snowball => "item/snowball",
+            ProjectileKind::IceBall => "item/ice_ball",
             ProjectileKind::Egg => "item/egg",
             ProjectileKind::EnderPearl => "item/ender_pearl",
             ProjectileKind::SmallFireball | ProjectileKind::LargeFireball { .. } => {
@@ -1997,7 +2091,7 @@ mod tests {
             "!minecraft:chicken/variant",
             Some(horizon_core::nbt::Tag::Compound(Default::default())),
         );
-        blue.extra = Some(Box::new(data));
+        blue.extra = Some(std::sync::Arc::new(data));
         assert_eq!(
             egg_chicken_variant(&blue),
             variant_index(Species::Chicken, "temperate")
@@ -2233,6 +2327,21 @@ mod tests {
             saved.has_been_shot = true;
             saved.tick(&w);
             assert_eq!(saved.take_shoot_event(), None);
+        }
+    }
+
+    #[test]
+    fn ice_ball_damage_is_its_speed_times_1_3_rounded_up() {
+        // IceBall.getDamage: Mth.ceil(clamp(length * 1.3F, 0, Integer.MAX_VALUE)).
+        for (velocity, expected) in [
+            (Vec3::new(0.0, 0.0, 0.0), 0.0),
+            (Vec3::new(0.5, 0.0, 0.0), 1.0),
+            (Vec3::new(1.0, 0.0, 0.0), 2.0),
+            (Vec3::new(0.0, 0.0, 2.0), 3.0),
+        ] {
+            let mut ball = Projectile::new(ProjectileKind::IceBall, Vec3::ZERO, None);
+            ball.velocity = velocity;
+            assert_eq!(ball.ice_ball_damage(), expected, "velocity {velocity:?}");
         }
     }
 
@@ -3398,15 +3507,37 @@ mod render_light_tests {
         use crate::items::ItemStack;
         let variant = |item: &str| {
             let mut egg = Projectile::new(ProjectileKind::Egg, Vec3::ZERO, None);
-            egg.set_egg_item(&ItemStack::new(item, 1));
+            egg.set_thrown_stack(&ItemStack::new(item, 1));
             egg.egg_variant
         };
         assert_eq!(variant("minecraft:egg"), Some(0));
         assert_eq!(variant("minecraft:brown_egg"), Some(1));
         assert_eq!(variant("minecraft:blue_egg"), Some(2));
         let mut snowball = Projectile::new(ProjectileKind::Snowball, Vec3::ZERO, None);
-        snowball.set_egg_item(&ItemStack::new("minecraft:blue_egg", 1));
+        snowball.set_thrown_stack(&ItemStack::new("minecraft:blue_egg", 1));
         assert_eq!(snowball.egg_variant, None);
+    }
+    /// `Snowball`/`ThrownEgg.handleEntityEvent(3)` break into crumbs of
+    /// `getItem()`, the stack `ThrowableItemProjectile.setItem` kept when it
+    /// was thrown (one of it), not their kind's plain item.
+    #[test]
+    fn thrown_snowball_and_egg_keep_the_stack_they_were_thrown_as() {
+        use crate::items::ItemStack;
+        let thrown = |kind: ProjectileKind, item: &str| {
+            let mut p = Projectile::new(kind, Vec3::ZERO, None);
+            p.set_thrown_stack(&ItemStack::new(item, 16));
+            p.thrown_stack().map(|s| (s.item.to_string(), s.count))
+        };
+        assert_eq!(
+            thrown(ProjectileKind::Egg, "minecraft:brown_egg"),
+            Some(("minecraft:brown_egg".into(), 1))
+        );
+        assert_eq!(
+            thrown(ProjectileKind::Snowball, "minecraft:stick"),
+            Some(("minecraft:stick".into(), 1))
+        );
+        let pearl = Projectile::new(ProjectileKind::EnderPearl, Vec3::ZERO, None);
+        assert_eq!(pearl.thrown_stack(), None);
     }
 }
 

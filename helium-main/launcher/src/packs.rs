@@ -216,7 +216,7 @@ fn read(path: &Path, kind: Kind, on: &[String], picture: bool) -> Option<Pack> {
                 .map(crate::browser::horizon::made_for_other_shader_api);
             (
                 name.unwrap_or_else(|| file.clone()),
-                "Horizon shader pack".into(),
+                "Helium shader pack".into(),
                 None,
             )
         }

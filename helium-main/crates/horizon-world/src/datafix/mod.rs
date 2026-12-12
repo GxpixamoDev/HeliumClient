@@ -40,8 +40,9 @@ pub use single::{
 };
 pub use tables::{available as tables_available, set_resources};
 
-/// The DataVersion of the game.
-pub const CURRENT: i32 = crate::DATA_VERSION;
+/// The DataVersion saved data is upgraded to: the world's, which stays at 26.3's until the
+/// 26.4 world format is ported (#21350).
+pub const CURRENT: i32 = crate::WORLD_DATA_VERSION;
 /// Data saved before this DataVersion needs fixes that are not ported. Every
 /// server fix is, down to the saves of 1.8, which have no DataVersion (read as -1).
 pub const OLDEST_SUPPORTED: i32 = -1;
@@ -352,6 +353,22 @@ pub fn update_region_tag_to(root: Ty, tag: &mut Tag, to: i32) {
     }
     update(root, tag, version, to);
     dynamic::set(tag, "DataVersion", Tag::Int(to));
+}
+
+/// `DataFixTypes.LEVEL_SUMMARY.updateToCurrentVersion` over a level.dat root: the world
+/// list reads the summary from the tag its datafix made, so a world from before
+/// `difficulty_settings` gets it from its legacy `Difficulty`, `hardcore` and
+/// `DifficultyLocked` keys (`LevelDatDifficultyFix`).
+pub fn summary(mut root: Tag) -> Tag {
+    if let Some(data) = root.get_mut("Data") {
+        let version = dynamic::as_int(data.get("DataVersion"), -1);
+        // Data from before 1.13 needs the data fixers' tables of the prepared resources;
+        // without them it stays as it is, as everywhere else.
+        if version >= FLATTENING || tables_available() {
+            update(Ty::LightweightLevel, data, version, CURRENT);
+        }
+    }
+    root
 }
 
 /// `PlayerDataStorage.load`: the DataVersion field stays as loaded.

@@ -33,7 +33,7 @@ export const game = resolve(
     ),
 );
 export const resources = resolve(
-  process.env.HORIZON_RESOURCES || join(root, ".local/horizon-client/26.3"),
+  process.env.HORIZON_RESOURCES || join(root, ".local/horizon-client/26.4"),
 );
 const binary = binaryPath("horizon-official");
 export const profiles = { performance: 4, balanced: 8, quality: 12 };
@@ -124,7 +124,7 @@ export async function applyProfile(profile, directory = game) {
 export async function play(profile) {
   if (!Object.hasOwn(profiles, profile))
     throw Error("Choose a graphics profile.");
-  if (!(await ready())) throw Error("Prepare Minecraft 26.3 resources first.");
+  if (!(await ready())) throw Error("Prepare Minecraft 26.4 resources first.");
   await mkdir(game, { recursive: true });
   await applyProfile(profile);
   return run(

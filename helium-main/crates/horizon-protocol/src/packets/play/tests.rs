@@ -1,10 +1,29 @@
 use super::*;
 use crate::{
     chunk::BlockEntityInfo,
-    item::Component,
+    item::{Component, component},
     packets::{recipes::RecipeBookSeenRecipe, round_trip},
     text::literal,
 };
+
+#[test]
+fn a_sound_26_4_dropped_is_written_as_the_silent_location_inline() {
+    use crate::adapter::{ServerVersion, ids};
+    // 1.20.2's registry id 853 is minecraft:intentionally_empty, which 26.4 removed.
+    let mut old = Writer::new();
+    old.varint(853 + 1);
+    let sound = {
+        let _up = ids::renumbering(ServerVersion::V1_20_2.ids().unwrap(), ids::Way::Up);
+        SoundHolder::read(&mut Reader::new(&old.data)).unwrap()
+    };
+    let mut w = Writer::new();
+    SoundHolder::write(&sound, &mut w);
+    let mut expected = Writer::new();
+    expected.varint(0);
+    expected.string("minecraft:intentionally_empty");
+    expected.bool(false);
+    assert_eq!(w.data, expected.data);
+}
 
 #[test]
 fn a_command_tree_with_a_cycle_is_refused() {
@@ -105,10 +124,30 @@ fn vec_delta_quantizes_the_base_like_math_round() {
 #[test]
 fn merchant_cost_predicate_is_a_typed_list_without_patch_counts() {
     // ItemCost.STREAM_CODEC: item=7, count=1, one typed component,
-    // potion_contents=53, potion present (water=0), no color/effects/name.
+    // potion_contents=54, potion present (water=0), no color/effects/name.
     // Result: count=1, item=8, empty component patch. Secondary cost:
     // item=9, count=2, empty predicate, followed by the offer fields.
-    let mut bytes = vec![1, 7, 1, 1, 53, 1, 0, 0, 0, 0, 1, 8, 0, 0, 1, 9, 2, 0, 0];
+    let mut bytes = vec![
+        1,
+        7,
+        1,
+        1,
+        component::POTION_CONTENTS as u8,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        8,
+        0,
+        0,
+        1,
+        9,
+        2,
+        0,
+        0,
+    ];
     bytes.extend_from_slice(&[0; 4]); // uses
     bytes.extend_from_slice(&2i32.to_be_bytes()); // max uses
     bytes.extend_from_slice(&[0; 16]); // xp, special price, multiplier, demand
@@ -118,7 +157,7 @@ fn merchant_cost_predicate_is_a_typed_list_without_patch_counts() {
     assert_eq!(
         offers[0].cost_a.components,
         vec![(
-            53,
+            component::POTION_CONTENTS,
             Component::Potion {
                 potion: Some(0),
                 color: None,
@@ -323,7 +362,7 @@ fn tracked_waypoint_bytes() {
         color: Some(0xFFFF_5555_u32 as i32),
         target: WaypointTarget::Block([1, -2, 300]),
     });
-    let mut expected = vec![141, 1, 0, 1];
+    let mut expected = vec![142, 1, 0, 1];
     expected.extend(1..=16u8);
     expected.push(17);
     expected.extend(b"minecraft:default");
@@ -331,7 +370,7 @@ fn tracked_waypoint_bytes() {
         1, 0xFF, 0x55, 0x55, 1, 1, 0xFE, 0xFF, 0xFF, 0xFF, 0x0F, 0xAC, 0x02,
     ]);
     assert_eq!(track.encode(), expected);
-    assert_eq!(Clientbound::decode(141, &expected[2..]).unwrap(), track);
+    assert_eq!(Clientbound::decode(142, &expected[2..]).unwrap(), track);
     for target in [
         WaypointTarget::Empty,
         WaypointTarget::Chunk([-3, 4]),
@@ -345,7 +384,7 @@ fn tracked_waypoint_bytes() {
             target,
         });
         let bytes = packet.encode();
-        assert_eq!(Clientbound::decode(141, &bytes[2..]).unwrap(), packet);
+        assert_eq!(Clientbound::decode(142, &bytes[2..]).unwrap(), packet);
     }
 }
 
@@ -571,7 +610,7 @@ fn clientbound_round_trips() {
             unsigned_content: None,
             filter: (0, vec![]),
             chat_type: ChatTypeBound {
-                chat_type: 0,
+                chat_type: ChatTypeHolder::Registry(0),
                 name: literal("Steve"),
                 target: None,
             },
@@ -1163,16 +1202,16 @@ fn update_attributes_encode_like_vanilla() {
         }],
     });
     let body = p.encode();
-    // The packet id (134) is a two-byte VarInt.
-    let mut expected = vec![134, 1, 5, 1, 1];
+    // The packet id (135) is a two-byte VarInt.
+    let mut expected = vec![135, 1, 5, 1, 1];
     expected.extend(0.0f64.to_be_bytes());
     expected.extend([1, 22]);
     expected.extend(b"minecraft:armor.helmet");
     expected.extend(3.0f64.to_be_bytes());
     expected.push(0);
     assert_eq!(body, expected);
-    assert_eq!(crate::ids::play::clientbound::UPDATE_ATTRIBUTES, 134);
-    assert_eq!(Clientbound::decode(134, &body[2..]).unwrap(), p);
+    assert_eq!(crate::ids::play::clientbound::UPDATE_ATTRIBUTES, 135);
+    assert_eq!(Clientbound::decode(135, &body[2..]).unwrap(), p);
 }
 
 #[test]
@@ -1256,9 +1295,9 @@ fn boss_event_round_trips() {
         },
     });
     let body = add.encode();
-    // Packet id 9, then the uuid, operation 0, and the property byte
+    // Packet id 10, then the uuid, operation 0, and the property byte
     // (darken 1, fog 4).
-    assert_eq!(body[0], 9);
+    assert_eq!(body[0], 10);
     assert_eq!(*body.last().unwrap(), 5);
     round_trip(add, Clientbound::encode, Clientbound::decode);
     round_trip(
@@ -1325,7 +1364,7 @@ fn set_command_minecart_writes_entity_command_then_track_output() {
 }
 
 #[test]
-fn set_structure_block_round_trips_and_clamps_like_vanilla() {
+fn set_structure_block_reads_offsets_and_sizes_without_upper_clamp() {
     let packet = SetStructureBlock {
         pos: [-3, 70, 12],
         update_type: 1,
@@ -1352,18 +1391,20 @@ fn set_structure_block_round_trips_and_clamps_like_vanilla() {
     let mut w = Writer::new();
     SetStructureBlock::write(&packet, &mut w);
     assert_eq!(*w.data.last().unwrap(), 1 | 2 | 4);
-    // Offsets clamp to +-48, sizes to 0..=48 and the integrity to 0..=1.
+    // Sizes are clamped from below to 0 and the integrity to 0..=1, but offsets
+    // and sizes are not clamped above: sizes past 48 must reach the
+    // `structure_block_size_limit` hook, which may widen vanilla's limit.
     let wild = SetStructureBlock {
-        offset: [-100, 100, 0],
-        size: [-5, 100, 7],
+        offset: [-64, 100, 0],
+        size: [-5, 64, 127],
         integrity: 4.0,
         ..packet
     };
     let mut w = Writer::new();
     SetStructureBlock::write(&wild, &mut w);
     let read = SetStructureBlock::read(&mut Reader::new(&w.data)).unwrap();
-    assert_eq!(read.offset, [-48, 48, 0]);
-    assert_eq!(read.size, [0, 48, 7]);
+    assert_eq!(read.offset, [-64, 100, 0]);
+    assert_eq!(read.size, [0, 64, 127]);
     assert_eq!(read.integrity, 1.0);
 }
 
@@ -1535,7 +1576,7 @@ fn a_signature_index_vanilla_never_sends_is_refused() {
             unsigned_content: None,
             filter: (0, vec![]),
             chat_type: ChatTypeBound {
-                chat_type: 0,
+                chat_type: ChatTypeHolder::Registry(0),
                 name: literal("Steve"),
                 target: None,
             },
@@ -1548,5 +1589,40 @@ fn a_signature_index_vanilla_never_sends_is_refused() {
         chat(vec![(3, None), (-1, Some(vec![7; 256]))])
             .try_encode()
             .is_ok()
+    );
+}
+
+#[test]
+fn disguised_chat_roundtrips_inline_chat_type() {
+    let packet = DisguisedChat {
+        message: literal("hi"),
+        chat_type: ChatTypeBound {
+            chat_type: ChatTypeHolder::Direct(InlineChatType {
+                chat: ChatTypeDecoration {
+                    translation_key: "commands.message.display.incoming".into(),
+                    parameters: vec![0, 2],
+                    style: Tag::Compound(
+                        [(
+                            horizon_core::nbt::JavaString::from("color"),
+                            literal("gray"),
+                        )]
+                        .into_iter()
+                        .collect(),
+                    ),
+                },
+                narration: ChatTypeDecoration {
+                    translation_key: "chat.type.text.narrate".into(),
+                    parameters: vec![0, 2],
+                    style: Tag::Compound(Default::default()),
+                },
+            }),
+            name: literal("Steve"),
+            target: None,
+        },
+    };
+    round_trip(
+        Clientbound::DisguisedChat(packet),
+        Clientbound::encode,
+        Clientbound::decode,
     );
 }

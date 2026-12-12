@@ -16,6 +16,7 @@ use super::Species;
 use super::spawn_rules::{self, Reason, SpawnLevel};
 use crate::biome::SpawnEntry;
 use crate::fast_hash::FxHashMap;
+use horizon_core::jmath::Floor;
 use horizon_core::{
     geometry::{Aabb, Vec3},
     random::RandomSource,
@@ -185,6 +186,7 @@ fn walk_target(s: Species) -> WalkTarget {
         S::Zombie
         | S::Husk
         | S::Drowned
+        | S::Frostbite
         | S::ZombieVillager
         | S::ZombifiedPiglin
         | S::Skeleton
@@ -1546,10 +1548,7 @@ impl PlayerSquares {
         Self { squares, unsquared }
     }
     fn square(x: f64, z: f64) -> (i64, i64) {
-        (
-            (x / Self::SIDE).floor() as i64,
-            (z / Self::SIDE).floor() as i64,
-        )
+        ((x / Self::SIDE).floor_i64(), (z / Self::SIDE).floor_i64())
     }
     /// Every position within `extent` (at most a square's side) of `(x, z)`
     /// on both axes, and some others.

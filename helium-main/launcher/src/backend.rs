@@ -11,15 +11,15 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 /// Authority for game, launcher and native SDK release reads on this fork.
-pub const REPO: &str = "horizon-rust/horizon";
+pub const REPO: &str = "GxpixamoDev/heliumversions";
 
 /// Where a crash is reported.
 pub fn issues_url() -> String {
-    format!("https://github.com/{REPO}/issues")
+    "https://github.com/GxpixamoDev/HeliumClient/issues".into()
 }
-pub const README_URL: &str = "https://github.com/horizon-rust/horizon/blob/main/launcher/README.md";
+pub const README_URL: &str = "https://github.com/GxpixamoDev/HeliumClient/blob/helium-desktop/helium-main/helium/desktop/README.md";
 /// The players' page on connecting an AI agent (the website's docs/agents.md).
-pub const AGENT_DOCS_URL: &str = "https://playhorizon.dev/docs/agents";
+pub const AGENT_DOCS_URL: &str = "https://github.com/GxpixamoDev/HeliumClient/blob/helium-desktop/helium-main/docs/agents.md";
 /// This launcher's version: the release workflow sets `HORIZON_LAUNCHER_VERSION` from the
 /// tag it builds (no version-bump commits); other builds say Cargo.toml's.
 pub const VERSION: &str = version_or(option_env!("HORIZON_LAUNCHER_VERSION"));
@@ -163,8 +163,8 @@ fn architecture_for_platform(architecture: &str) -> Option<GameArchitecture> {
 
 fn architecture_for_asset(asset: &str) -> Option<GameArchitecture> {
     match asset.rsplit('/').next()? {
-        "horizon-windows-x64.zip" => Some(GameArchitecture::X64),
-        "horizon-windows-arm64.zip" => Some(GameArchitecture::Arm64),
+        "helium-windows-x64.zip" => Some(GameArchitecture::X64),
+        "helium-windows-arm64.zip" => Some(GameArchitecture::Arm64),
         _ => None,
     }
 }
@@ -524,8 +524,11 @@ pub(crate) fn get_unless_missing(url: &str) -> Result<Option<ureq::Response>, St
 
 /// A Horizon game tag: `v` then a digit (`v2026.10.13`). Launcher tags never match.
 pub fn is_game_tag(tag: &str) -> bool {
-    tag.strip_prefix('v')
-        .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+    tag.strip_prefix("helium-").is_some_and(|version| {
+        let parts: Vec<_> = version.split('.').collect();
+        (2..=3).contains(&parts.len())
+            && parts.iter().all(|part| !part.is_empty() && part.len() <= 4 && part.bytes().all(|c| c.is_ascii_digit()))
+    })
 }
 
 /// The launcher version in a `launcher@X.Y.Z` (or `launcher-vX.Y.Z`) tag, or None for any other tag.
@@ -585,6 +588,10 @@ pub enum Identifier {
 const FIRST_YEAR: u64 = 1000;
 
 pub fn release_order(tag: &str) -> ReleaseOrder {
+    if is_game_tag(tag) {
+        let mut parts = tag["helium-".len()..].split('.').map(|p| p.parse().unwrap_or(0));
+        return ReleaseOrder::Semver([parts.next().unwrap_or(0), parts.next().unwrap_or(0), parts.next().unwrap_or(0)], (true, vec![]));
+    }
     if let Some(date) = crate::nightly::date_of(tag) {
         return ReleaseOrder::Nightly(date.to_owned());
     }
@@ -758,7 +765,7 @@ fn game_releases_with(
     asset: Option<&str>,
     fallback: Option<&str>,
 ) -> Vec<Release> {
-    let keep = |tag: &str| is_game_tag(tag) || horizon_release_sign::is_nightly(tag);
+    let keep = is_game_tag;
     let mut out = parse_releases(list, asset, keep);
     if fallback.is_some() {
         // The same releases in the same order: only the asset looked for differs.
@@ -768,16 +775,6 @@ fn game_releases_with(
             }
         }
     }
-    for r in &mut out {
-        if horizon_release_sign::is_nightly(&r.tag) {
-            let version = crate::nightly::version_of(r);
-            let tag = std::mem::replace(&mut r.tag, version);
-            r.prerelease = tag != horizon_release_sign::NIGHTLY;
-            r.nightly = Some(tag);
-        }
-    }
-    // Two Nightlies of one day: the current one first (the dated one is the day's earlier build).
-    out.sort_by(|a, b| compare_versions(&b.tag, &a.tag).then(a.prerelease.cmp(&b.prerelease)));
     out
 }
 
@@ -960,7 +957,7 @@ pub fn data_dir() -> PathBuf {
     }
     dirs::data_dir()
         .unwrap_or_else(std::env::temp_dir)
-        .join("horizon-launcher")
+        .join("helium-launcher")
 }
 
 /// A canonical path without Windows' verbatim prefix: `canonicalize` gives `\\?\C:\...` there,
@@ -1140,6 +1137,9 @@ fn installed_checked_in(versions: &Path) -> Result<Vec<String>, String> {
             let Ok(tag) = entry.file_name().into_string() else {
                 continue;
             };
+            if !is_game_tag(&tag) && !(crate::native_mods::is_native(&tag) && crate::native_mods::about_in(&entry.path()).is_some_and(|build| is_game_tag(&build.base))) {
+                continue;
+            }
             if entry.path().join(COMPLETE).try_exists().or_else(|e| {
                 // The versions folder can also hold temporary files from installation.
                 if e.kind() == std::io::ErrorKind::NotADirectory {
@@ -1345,7 +1345,7 @@ pub fn install(release: &Release, progress: impl Fn(f32)) -> Result<(), String> 
                 .filter(|v| *v == release.tag)
                 .ok_or_else(|| {
                     crate::i18n::trf(
-                        "This Nightly's title ({title}) doesn't name its date and commit as Horizon \
+                        "This Nightly's title ({title}) doesn't name its date and commit as Helium \
                          signs them, so it can't be checked: it was not installed.",
                         &[("title", &format!("{:?}", release.name))],
                     )
@@ -1359,7 +1359,7 @@ pub fn install(release: &Release, progress: impl Fn(f32)) -> Result<(), String> 
             )?
         }
         None if is_game_tag(tag) => signed_digest(tag, asset)?,
-        None => return Err(format!("{tag} is not a Horizon release.")),
+        None => return Err(format!("{tag} is not a Helium release.")),
     };
     install_as(
         release,
@@ -1596,7 +1596,7 @@ pub fn resources_summary(prepared: bool, sounds: bool, version: &str) -> String 
     use crate::i18n::trf;
     match (prepared, sounds) {
         (false, _) => trf(
-            "Not prepared. Horizon needs the files of your own Minecraft {version}.",
+            "Not prepared. Helium needs the files of your own Minecraft {version}.",
             &[("version", version)],
         ),
         (true, true) => trf("Prepared for Minecraft {version}", &[("version", version)]),
@@ -2197,7 +2197,7 @@ fn download_for_owner(
         &mut accounts,
     );
     if let Err(e) = accounts.save_renewed() {
-        log(format!("Horizon: the accounts are not saved: {e}"));
+        log(format!("Helium: the accounts are not saved: {e}"));
     }
     download_for(pins, dir, pass, !accounts.accounts.is_empty(), fetch, log)
 }
@@ -2230,7 +2230,7 @@ pub fn java_game(
 ) -> Result<Command, String> {
     let game = instance.java.as_ref().ok_or_else(|| {
         format!(
-            "{} plays Horizon, not Minecraft: Java Edition",
+            "{} plays Helium, not Minecraft: Java Edition",
             instance.name
         )
     })?;
@@ -2339,7 +2339,7 @@ fn download_for(
                 sources::Os::Windows => "windows",
             };
             mojang::download_http(pins, dir, os, mojang::JOBS, fetch, &mojang::CANCEL, log).map_err(|e| {
-                format!("\n  • Horizon tried to download {v} from Mojang for {name}, but: {e}")
+                format!("\n  • Helium tried to download {v} from Mojang for {name}, but: {e}")
             })
         }
         // An owner by its last answer, who can't be asked now.
@@ -2349,7 +2349,7 @@ fn download_for(
             pass.offline.unwrap_or_default()
         )),
         Err(_) if signed_in => Err(
-            "\n  • No signed-in account owns Minecraft: Java Edition, so Horizon can't download it."
+            "\n  • No signed-in account owns Minecraft: Java Edition, so Helium can't download it."
                 .into(),
         ),
         Err(_) => Err(crate::i18n::trf(
@@ -2414,7 +2414,7 @@ fn java(
     let runtime = data_dir().join("minecraft").join("runtime");
     let home = mojang::java_runtime_http(&component, &runtime, mojang::JOBS, &fetch, &mojang::CANCEL, log)
         .map_err(|e| {
-        format!("{missing}\n  • Horizon also tried to download Minecraft's own Java from Mojang, but: {e}")
+        format!("{missing}\n  • Helium also tried to download Minecraft's own Java from Mojang, but: {e}")
     })?;
     // On macOS the download's Java home is inside its jre.bundle (#17894).
     let home = prepare::java::runtime_home(&home).unwrap_or(home);
@@ -2569,7 +2569,7 @@ pub fn preparer(
             .and_then(|lock| sources::Pins::read(&lock))
             .ok_or("The version's research-lock.json doesn't pin the Minecraft files")?;
         let own = data_dir().join("minecraft");
-        let mut known = vec![("Horizon's own download", own.clone())];
+        let mut known = vec![("Helium's own download", own.clone())];
         known.extend(
             sources::Folders::current()
                 .map(|f| sources::known_folders(sources::Os::current(), &f))
@@ -2975,7 +2975,7 @@ pub fn switch_after_start_crash(
             return;
         }
         if let Err(e) = api_fallback::record_switch(home, "auto", api, build) {
-            eprintln!("Horizon launcher: could not record the switch to {api}: {e}");
+            eprintln!("Helium launcher: could not record the switch to {api}: {e}");
         }
     };
     record(run_home);
@@ -2983,7 +2983,7 @@ pub fn switch_after_start_crash(
         match switch_from_auto(game_home, api) {
             Ok(true) => record(game_home),
             Ok(false) => {}
-            Err(e) => eprintln!("Horizon launcher: could not switch the game home to {api}: {e}"),
+            Err(e) => eprintln!("Helium launcher: could not switch the game home to {api}: {e}"),
         }
     }
     Ok(true)
@@ -3170,7 +3170,7 @@ pub fn client_command(tag: &str) -> Command {
     if std::env::var_os("PIPEWIRE_PROPS").is_none() {
         cmd.env(
             "PIPEWIRE_PROPS",
-            "{ application.name = \"Horizon\" media.role = \"Game\" }",
+            "{ application.name = \"Helium\" media.role = \"Game\" }",
         );
     }
     cmd
@@ -3458,7 +3458,7 @@ pub fn need_prepared(tag: &str) -> Result<(), String> {
 /// Says on stderr which step Play is at, one line each: a terminal run shows where it stops when
 /// it never gets to the game (#12179).
 pub fn play_step(step: &str) {
-    eprintln!("Horizon: Play: {step}…");
+    eprintln!("Helium: Play: {step}…");
 }
 
 /// The client's command, once the owner gate lets it start and its resources are prepared. Past
@@ -3504,7 +3504,7 @@ pub fn release_notes(tag: Option<&str>) -> Result<Release, String> {
     match tag {
         Some(tag) => release_selection::by_tag(&releases, tag)
             .cloned()
-            .ok_or_else(|| format!("No Horizon release is tagged {tag}.")),
+            .ok_or_else(|| format!("No Helium release is tagged {tag}.")),
         None => releases
             .into_iter()
             .next()
@@ -3678,7 +3678,7 @@ pub fn install_tag(tag: &str, as_update: bool, progress: impl Fn(f32)) -> Result
     install_tag_with(
         tag,
         as_update,
-        || Ok([releases()?, release_selection::snapshot(tag)?].concat()),
+        releases,
         |release| install(release, progress),
     )
 }
@@ -3705,7 +3705,7 @@ fn install_tag_with(
             .ok_or_else(|| crate::refusals::no_build(None))?
     } else {
         release_selection::by_tag(&releases, tag)
-            .ok_or_else(|| format!("No Horizon release is tagged {tag}."))?
+            .ok_or_else(|| format!("No Helium release is tagged {tag}."))?
     };
     if release.asset.is_none() {
         return Err(crate::refusals::no_build(Some(&release.tag)));
@@ -5255,14 +5255,14 @@ pub fn {f}("
         assert_eq!(
             platform_assets("windows", "x86_64"),
             Some((
-                "horizon-windows-x64.zip",
+                "helium-windows-x64.zip",
                 "horizon-launcher-windows-x64.zip"
             ))
         );
         assert_eq!(
             platform_assets("windows", "aarch64"),
             Some((
-                "horizon-windows-arm64.zip",
+                "helium-windows-arm64.zip",
                 "horizon-launcher-windows-arm64.zip"
             ))
         );
@@ -5274,7 +5274,7 @@ pub fn {f}("
         );
         assert_eq!(
             game_fallback_for("windows", "aarch64"),
-            Some("horizon-windows-x64.zip")
+            Some("helium-windows-x64.zip")
         );
         assert_eq!(game_fallback_for("windows", "x86_64"), None);
         assert_eq!(game_fallback_for("macos", "aarch64"), None);
@@ -5285,7 +5285,7 @@ pub fn {f}("
     #[test]
     fn a_snapshot_is_never_offered_or_picked_as_an_update() {
         const SNAPSHOT: &str = "snapshot-2026-11-13-bbbbbbb";
-        let zip = "horizon-windows-x64.zip";
+        let zip = "helium-windows-x64.zip";
         let asset = |tag: &str| serde_json::json!([{"name": zip, "browser_download_url": format!("https://example.test/{tag}/{zip}"), "size": 1}]);
         let list = serde_json::json!([
             {"tag_name": SNAPSHOT, "name": "Snapshot 2026-11-13 · bbbbbbb", "prerelease": true,
@@ -5322,14 +5322,14 @@ pub fn {f}("
     /// signed checksum.
     #[test]
     fn an_arm64_windows_launcher_falls_back_to_the_x64_game() {
-        let (arm, x64) = ("horizon-windows-arm64.zip", "horizon-windows-x64.zip");
+        let (arm, x64) = ("helium-windows-arm64.zip", "helium-windows-x64.zip");
         let asset = |name: &str, url: &str| serde_json::json!({"name": name, "browser_download_url": url, "size": 1});
         let list = serde_json::json!([
             {"tag_name": "v2026.11.05", "assets": [
-                asset(x64, "https://example.test/v2026.11.05/horizon-windows-x64.zip"),
-                asset(arm, "https://example.test/v2026.11.05/horizon-windows-arm64.zip")]},
+                asset(x64, "https://example.test/v2026.11.05/helium-windows-x64.zip"),
+                asset(arm, "https://example.test/v2026.11.05/helium-windows-arm64.zip")]},
             {"tag_name": "v2026.11.04", "assets": [
-                asset(x64, "https://example.test/v2026.11.04/horizon-windows-x64.zip")]},
+                asset(x64, "https://example.test/v2026.11.04/helium-windows-x64.zip")]},
             {"tag_name": "v2026.11.03", "assets": []},
         ]);
         let releases = game_releases_with(&list, Some(arm), Some(x64));
@@ -5357,7 +5357,7 @@ pub fn {f}("
 
     #[test]
     fn a_game_architecture_choice_is_independent_of_the_launcher_process() {
-        let (arm, x64) = ("horizon-windows-arm64.zip", "horizon-windows-x64.zip");
+        let (arm, x64) = ("helium-windows-arm64.zip", "helium-windows-x64.zip");
         // GetNativeSystemInfo reports ARM64 even when std::env::consts::ARCH is x86_64.
         assert!(supports_game_architecture_choice(
             "windows",
@@ -5429,11 +5429,11 @@ pub fn {f}("
             )
             .unwrap();
             if std::env::consts::ARCH == "x86_64" {
-                assert_eq!((asset, fallback), ("horizon-windows-x64.zip", None));
+                assert_eq!((asset, fallback), ("helium-windows-x64.zip", None));
             } else {
                 assert_eq!(
                     (asset, fallback),
-                    ("horizon-windows-arm64.zip", Some("horizon-windows-x64.zip"))
+                    ("helium-windows-arm64.zip", Some("helium-windows-x64.zip"))
                 );
             }
         }
@@ -5441,8 +5441,8 @@ pub fn {f}("
 
     #[test]
     fn selected_architecture_uses_available_assets_and_only_the_safe_fallback() {
-        let arm = "horizon-windows-arm64.zip";
-        let x64 = "horizon-windows-x64.zip";
+        let arm = "helium-windows-arm64.zip";
+        let x64 = "helium-windows-x64.zip";
         let asset = |name: &str| serde_json::json!({"name": name, "browser_download_url": format!("https://example.test/{name}"), "size": 1});
         let list = serde_json::json!([
             {"tag_name": "v2026.11.05", "assets": [asset(x64), asset(arm)]},
@@ -5635,7 +5635,7 @@ pub fn {f}("
             .and_then(|(_, v)| v);
         assert!(props.is_some_and(|v| {
             v.to_string_lossy()
-                .contains("application.name = \"Horizon\"")
+                .contains("application.name = \"Helium\"")
         }));
     }
 

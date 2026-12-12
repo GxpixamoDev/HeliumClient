@@ -2,11 +2,14 @@
 //! mirror of `translate`'s 26.2 readers for a [`super::ClientSession`] (roadmap `older-clients`). Registry ids
 //! inside these packets are renumbered here too, since they never reach the id layer's generic rewrite.
 //!
-//! Off by default ([`set_enabled`]): until a client has played through every packet here, the id layer
-//! alone keeps the pinned layout.
+//! On by default ([`set_enabled`] switches it off): the older steps ([`super::client_session`]'s `step_26_1` and
+//! below) read these packets in 26.2's layout, and a 26.2 client reads no other (jars of 26.2 and 26.3 compared:
+//! `DisplayInfo` writes its tab position inside the display in 26.2 and `CommonPlayerSpawnInfo` its game types as
+//! bytes; the `map_decoration_type` and `custom_stat` registries differ in their numbering).
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::ids::{self, Ids, Way, down_or_substitute};
+use super::pinned_ids::item::BARRIER;
 use crate::{
     Result, State,
     buf::{Codec, Reader, Writer},
@@ -14,9 +17,9 @@ use crate::{
     packets::{configuration, play},
 };
 
-static ENABLED: AtomicBool = AtomicBool::new(false);
+static ENABLED: AtomicBool = AtomicBool::new(true);
 
-/// Whether 26.2 clients get these packets in their own layout.
+/// Whether clients through 26.2 get these packets in 26.2's layout.
 pub fn set_enabled(on: bool) {
     ENABLED.store(on, Ordering::Release);
 }
@@ -113,7 +116,7 @@ fn respawn(payload: &[u8]) -> Result<Vec<u8>> {
 
 /// 26.3 sends an advancement's tab position after the whole advancement; 26.2 inside its display, after
 /// the background (an advancement without a display has none). The icon takes the client's item ids.
-fn advancements(ids: &'static Ids, payload: &[u8]) -> Result<Vec<u8>> {
+pub(super) fn advancements(ids: &'static Ids, payload: &[u8]) -> Result<Vec<u8>> {
     let mut r = Reader::new(payload);
     let mut w = Writer::new();
     w.bool(r.bool()?);
@@ -132,7 +135,12 @@ fn advancements(ids: &'static Ids, payload: &[u8]) -> Result<Vec<u8>> {
             let mut d = Writer::new();
             d.nbt(&r.nbt()?);
             d.nbt(&r.nbt()?);
-            let icon = crate::item::Template::read(&mut r)?;
+            let mut icon = crate::item::Template::read(&mut r)?;
+            // An icon the client has no item for, nor a stand-in, would be written as an empty stack, which
+            // the clients through 1.21.1 refuse: a barrier, which every release has.
+            if down_or_substitute(ids.item, ids.substitutes.item, icon.item).is_none() {
+                icon = crate::item::Stack::new(BARRIER, 1);
+            }
             {
                 let _down = ids::renumbering(ids, Way::Down);
                 crate::item::Template::write(&icon, &mut d);
@@ -185,10 +193,11 @@ pub(super) fn commands(
 ) -> Result<Vec<u8>> {
     let mut tree = play::Commands::read(&mut Reader::new(payload))?;
     for node in &mut tree.nodes {
-        let Some((parser, props)) = &node.parser else {
+        let Some((parser, props)) = node.parser.as_ref() else {
             continue;
         };
-        let lacks_registry = match play::ArgumentProperties::decode(*parser, props) {
+        let parser = *parser;
+        let lacks_registry = match play::ArgumentProperties::decode(parser, props) {
             Ok(play::ArgumentProperties::Registry(name)) => absent(&if name.contains(':') {
                 name
             } else {
@@ -196,25 +205,66 @@ pub(super) fn commands(
             }),
             _ => false,
         };
-        match ids
-            .command_argument_type
-            .down(*parser)
-            .filter(|_| !lacks_registry)
-        {
+        let name = play::ARGUMENT_TYPES[parser as usize];
+        let old = match name {
+            "minecraft:word" | "minecraft:quoted_string" | "minecraft:greedy_string" => {
+                Some(STRING_PARSER)
+            }
+            // Older clients have no time maximum or uncentred coordinate parser. Keep the
+            // command usable as a server-checked string rather than validating it differently.
+            "minecraft:time" => match play::ArgumentProperties::decode(parser, props) {
+                Ok(play::ArgumentProperties::Time { max: None, .. }) => {
+                    ids.command_argument_type.down(parser)
+                }
+                _ => None,
+            },
+            "minecraft:vec2" | "minecraft:vec3" => {
+                match play::ArgumentProperties::decode(parser, props) {
+                    Ok(play::ArgumentProperties::Vec2 {
+                        center_correct: true,
+                    })
+                    | Ok(play::ArgumentProperties::Vec3 {
+                        center_correct: true,
+                    }) => ids.command_argument_type.down(parser),
+                    _ => None,
+                }
+            }
+            _ => ids.command_argument_type.down(parser),
+        };
+        match old.filter(|_| !lacks_registry) {
             Some(old) => {
                 if let Some(p) = &mut node.parser {
                     p.0 = old;
+                    if old == STRING_PARSER {
+                        p.1 = vec![match name {
+                            "minecraft:quoted_string" => 1,
+                            "minecraft:greedy_string" => 2,
+                            _ => 0,
+                        }];
+                    } else if name == "minecraft:time" {
+                        let min = match play::ArgumentProperties::decode(parser, &p.1) {
+                            Ok(play::ArgumentProperties::Time { min, .. }) => {
+                                min.unwrap_or(i32::MIN)
+                            }
+                            _ => 0,
+                        };
+                        let mut w = Writer::new();
+                        w.i32(min);
+                        p.1 = w.data;
+                    } else if matches!(name, "minecraft:vec2" | "minecraft:vec3") {
+                        p.1.clear();
+                    }
                 }
             }
             None => {
                 let kind = if node.children.is_empty() { 2 } else { 0 };
                 node.parser = Some((STRING_PARSER, vec![kind]));
-                node.suggestions = Some("minecraft:ask_server".into());
+                node.suggestions = Some(play::NodeSuggestions::ask_server());
             }
         }
     }
     let mut w = Writer::new();
-    play::Commands::write(&tree, &mut w);
+    tree.write_before_26_4(&mut w);
     Ok(w.data)
 }
 
@@ -347,7 +397,7 @@ mod tests {
             if display {
                 w.nbt(&horizon_core::nbt::Tag::String("T".into()));
                 w.nbt(&horizon_core::nbt::Tag::String("D".into()));
-                crate::item::Template::write(&crate::item::Stack::new(1012, 1), &mut w);
+                crate::item::Template::write(&crate::item::Stack::new(1035, 1), &mut w);
                 w.varint(0);
                 w.i32(2);
             }
@@ -365,6 +415,52 @@ mod tests {
         let back = super::super::translate::tests_support::advancements_26_2(ids(), &body).unwrap();
         // Read back with 26.2's reader the icon is the pinned diamond again (926 in 26.2).
         assert_eq!(back, w.data);
+    }
+
+    /// An icon the client lacks and has no stand-in for (cinnabar, pinned 40) is a barrier, not an empty stack
+    /// (1.20.5 to 1.21.1 refuse one); an item with a stand-in or a number keeps its own.
+    #[test]
+    fn an_advancement_icon_without_a_counterpart_is_a_barrier() {
+        let ids = ServerVersion::V1_21_1.ids().unwrap();
+        let body = |icon: i32| {
+            let mut w = Writer::new();
+            w.bool(true);
+            w.varint(1);
+            w.string("minecraft:a");
+            w.bool(false);
+            w.bool(true);
+            w.nbt(&horizon_core::nbt::Tag::String("T".into()));
+            w.nbt(&horizon_core::nbt::Tag::String("D".into()));
+            crate::item::Template::write(&crate::item::Stack::new(icon, 1), &mut w);
+            w.varint(0);
+            w.i32(0);
+            w.varint(0);
+            w.bool(false);
+            w.f32(0.0);
+            w.f32(0.0);
+            w.varint(0);
+            w.varint(0);
+            w.bool(true);
+            advancements(ids, &w.data).unwrap()
+        };
+        // The icon after the two texts: count, item, no added, no removed (1.21.1 writes the count first).
+        let icon = |b: &[u8]| {
+            let mut r = Reader::new(b);
+            r.bool().unwrap();
+            r.varint().unwrap();
+            r.string(64).unwrap();
+            r.bool().unwrap();
+            r.bool().unwrap();
+            r.nbt().unwrap();
+            r.nbt().unwrap();
+            [(); 4].map(|_| r.varint().unwrap())
+        };
+        // Cinnabar (52) is new in 26.x; the barrier is 594 pinned. 1.21.1's barrier is 443, stone is 1,
+        // the diamond (1035 pinned) 805.
+        assert_eq!(icon(&body(52)), [1, 443, 0, 0]);
+        assert_eq!(icon(&body(594)), [1, 443, 0, 0]);
+        assert_eq!(icon(&body(1)), [1, 1, 0, 0]);
+        assert_eq!(icon(&body(1035)), [1, 805, 0, 0]);
     }
 
     #[test]
@@ -388,27 +484,68 @@ mod tests {
             nodes: vec![
                 node(0, vec![1, 2], None),
                 node(2, vec![], Some((uuid, vec![]))),
-                node(2, vec![], Some((3, vec![0]))), // brigadier:integer, no bounds
+                node(2, vec![], Some((24, vec![0]))), // minecraft:integer, no bounds
             ],
             root: 0,
         };
         let mut w = Writer::new();
         play::Commands::write(&tree, &mut w);
         let body = commands(ids(), |_| false, &w.data).unwrap();
+        let _up = ids::renumbering(ids(), Way::Up);
         let out = play::Commands::read(&mut Reader::new(&body)).unwrap();
         let uuid_down = ids().command_argument_type.down(uuid);
         match uuid_down {
-            // uuid is new in 26.3: a greedy string asking the server.
+            // A parser the client lacks becomes a greedy string asking the server.
             None => {
-                assert_eq!(out.nodes[1].parser, Some((STRING_PARSER, vec![2])));
+                assert_eq!(out.nodes[1].parser, Some((20, Vec::new())));
                 assert_eq!(
-                    out.nodes[1].suggestions.as_deref(),
-                    Some("minecraft:ask_server")
+                    out.nodes[1].suggestions,
+                    Some(play::NodeSuggestions::ask_server())
                 );
             }
-            Some(old) => assert_eq!(out.nodes[1].parser.as_ref().unwrap().0, old),
+            Some(_) => assert_eq!(out.nodes[1].parser.as_ref().unwrap().0, uuid),
         }
-        assert_eq!(out.nodes[2].parser, Some((3, vec![0])));
+        assert_eq!(out.nodes[2].parser, Some((24, vec![0])));
+    }
+
+    #[test]
+    fn new_argument_layouts_are_written_for_a_26_2_client() {
+        let node = |parser: (i32, Vec<u8>)| play::CommandNode {
+            kind: 2,
+            executable: true,
+            restricted: false,
+            children: Vec::new(),
+            redirect: None,
+            name: "x".into(),
+            parser: Some(parser),
+            suggestions: None,
+        };
+        let tree = play::Commands {
+            nodes: vec![
+                play::CommandNode {
+                    kind: 0,
+                    executable: false,
+                    restricted: false,
+                    children: vec![1, 2, 3, 4, 5],
+                    redirect: None,
+                    name: String::new(),
+                    parser: None,
+                    suggestions: None,
+                },
+                node((42, Vec::new())),          // quoted string
+                node((20, Vec::new())),          // greedy string
+                node((58, vec![1, 0, 0, 0, 1])), // time, minimum only
+                node((60, vec![1])),             // vec2, centred
+                node((61, vec![1])),             // vec3, centred
+            ],
+            root: 0,
+        };
+        let mut w = Writer::new();
+        play::Commands::write(&tree, &mut w);
+        let body = commands(ids(), |_| false, &w.data).unwrap();
+        let _up = ids::renumbering(ids(), Way::Up);
+        let back = play::Commands::read(&mut Reader::new(&body)).unwrap();
+        assert_eq!(back, tree);
     }
 
     #[test]
@@ -449,16 +586,16 @@ mod tests {
         // A 1.21.11 client has no world_clock registry: its `commands` packet failed with
         // "Registry minecraft:world_clock not found" and the login ended.
         let body = commands(ids(), |r| r == "minecraft:world_clock", &w.data).unwrap();
+        let _up = ids::renumbering(ids(), Way::Up);
         let out = play::Commands::read(&mut Reader::new(&body)).unwrap();
-        assert_eq!(out.nodes[1].parser, Some((STRING_PARSER, vec![2])));
+        assert_eq!(out.nodes[1].parser, Some((20, Vec::new())));
         assert_eq!(
-            out.nodes[1].suggestions.as_deref(),
-            Some("minecraft:ask_server")
+            out.nodes[1].suggestions,
+            Some(play::NodeSuggestions::ask_server())
         );
-        let kept = ids().command_argument_type.down(resource).unwrap();
         assert_eq!(
             out.nodes[2].parser,
-            Some((kept, registry("minecraft:block")))
+            Some((resource, registry("minecraft:block")))
         );
     }
 
@@ -486,13 +623,13 @@ mod tests {
         let mut w = Writer::new();
         play::AwardStats::write(
             &play::AwardStats {
-                stats: vec![(STAT_CUSTOM, 0, 5), (STAT_CUSTOM, 77, 1), (1, 1012, 2)],
+                stats: vec![(STAT_CUSTOM, 0, 5), (STAT_CUSTOM, 77, 1), (1, 1035, 2)],
             },
             &mut w,
         );
         let out = award_stats(ids, &w.data).unwrap();
         let p = play::AwardStats::read(&mut Reader::new(&out)).unwrap();
-        let expected: Vec<_> = [(STAT_CUSTOM, 0, 5), (STAT_CUSTOM, 77, 1), (1, 1012, 2)]
+        let expected: Vec<_> = [(STAT_CUSTOM, 0, 5), (STAT_CUSTOM, 77, 1), (1, 1035, 2)]
             .into_iter()
             .filter_map(|(k, v, n)| {
                 let v = match k {
@@ -503,7 +640,7 @@ mod tests {
             })
             .collect();
         assert_eq!(p.stats, expected);
-        // diamond: 1012 pinned, 926 in 26.2.
+        // diamond: 1035 pinned, 926 in 26.2.
         assert!(p.stats.contains(&(1, 926, 2)));
     }
 
@@ -511,18 +648,18 @@ mod tests {
     fn pot_sides_and_container_slots_take_26_2_s_layout_and_ids() {
         use crate::item::{Component, Stack, Template, component};
         let v26_2 = ids();
-        // A pot with a diamond (1012 pinned, 926 in 26.2) at the back, the rest undecorated, and a
+        // A pot with a diamond (1035 pinned, 926 in 26.2) at the back, the rest undecorated, and a
         // container holding three diamonds and an empty slot: their pinned bytes.
         let mut pot = Writer::new();
         pot.bool(true);
-        Template::write(&Stack::new(1012, 1), &mut pot);
+        Template::write(&Stack::new(1035, 1), &mut pot);
         (0..3).for_each(|_| pot.bool(false));
         let mut container = Writer::new();
         container.varint(2);
         container.bool(true);
-        Template::write(&Stack::new(1012, 3), &mut container);
+        Template::write(&Stack::new(1035, 3), &mut container);
         container.bool(false);
-        let mut stack = Stack::new(1012, 1);
+        let mut stack = Stack::new(1035, 1);
         for (kind, bytes) in [
             (component::POT_DECORATIONS, &pot.data),
             (component::CONTAINER, &container.data),
@@ -540,7 +677,7 @@ mod tests {
             let _up = ids::renumbering(v26_2, Way::Up);
             Template::read(&mut Reader::new(&w.data)).unwrap()
         };
-        assert_eq!(back.item, 1012);
+        assert_eq!(back.item, 1035);
         for (kind, bytes) in [
             (component::POT_DECORATIONS, &pot.data),
             (component::CONTAINER, &container.data),
@@ -566,10 +703,10 @@ mod tests {
         let tag = SlotDisplay::Tag(HolderSet::Tag("minecraft:planks".into()));
         assert_eq!(round(&tag), tag);
         // Items have no TagSlotDisplay form in 26.2: a composite of the items.
-        let items = SlotDisplay::Tag(HolderSet::Items(vec![1012]));
+        let items = SlotDisplay::Tag(HolderSet::Items(vec![1035]));
         assert_eq!(
             round(&items),
-            SlotDisplay::Composite(vec![SlotDisplay::Item(1012)])
+            SlotDisplay::Composite(vec![SlotDisplay::Item(1035)])
         );
     }
 }

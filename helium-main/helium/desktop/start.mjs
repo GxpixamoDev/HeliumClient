@@ -7,7 +7,6 @@ import { homedir } from "node:os";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
-import { network } from "../party/network.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const env = process.env;
@@ -23,9 +22,6 @@ env.HORIZON_LAUNCHER_NO_SELF_UPDATE = "1";
 env.HELIUM_BUNDLED_CLIENT = "1";
 env.HORIZON_LAUNCHER_DESKTOP_EXEC = env.HELIUM_LAUNCHER_ENTRY;
 env.HORIZON_LAUNCHER_DESKTOP_ENTRY = "1";
-env.HORIZON_COSMETICS_API = network().cosmetics;
-env.HELIUM_STORE_URL = env.HORIZON_COSMETICS_API + "/shop";
-env.HORIZON_COSMETICS = "1";
 
 const { binaryPath, exe } = await import("../platform.mjs");
 const { connectionEnv } = await import("../party/connections.mjs");
@@ -34,8 +30,8 @@ for (const key of ["HORIZON_MSA_CLIENT_ID", "HORIZON_RELAY_URL", "HORIZON_FRIEND
   if (savedEnv[key]) env[key] = savedEnv[key];
 }
 const game = env.HELIUM_GAME_DIR;
-const version = join(env.HORIZON_LAUNCHER_HOME, "versions", "helium-local");
-const resources = join(version, ".local/horizon-client/26.3");
+const version = join(env.HORIZON_LAUNCHER_HOME, "versions", "helium-26.4");
+const resources = join(version, ".local/horizon-client/26.4");
 const args = process.argv.slice(2);
 
 async function info(path, follow = false) {

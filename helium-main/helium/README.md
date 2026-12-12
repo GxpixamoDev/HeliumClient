@@ -2,11 +2,11 @@
 
 See the [desktop download guide](desktop/README.md) for Windows x64, Apple Silicon and Linux x86-64 packages. The original Linux shell launcher is also available.
 
-Run `./helium-launcher` from the extracted folder to open Helium’s edition of Horizon’s native Rust launcher. Choose the Helium instance and press **Play**. It uses the optimized Linux executable bundled with the launcher. This build requires a Vulkan driver, ALSA and libudev. Replay export uses the bundled Debian 13 FFmpeg 7 tools when available or FFmpeg and FFprobe from PATH. Node.js 20 or later is used for first-run graphics defaults and the launcher’s local browser tools.
+Run `./helium-launcher` from the extracted folder to open the native Helium launcher. Choose the Helium instance and press **Play**. It uses the optimized Linux executable bundled with the launcher. This build requires a Vulkan driver, ALSA and libudev. Replay export uses the bundled Debian 13 FFmpeg 7 tools when available or FFmpeg and FFprobe from PATH. Node.js 20 or later is used for first-run graphics defaults and the launcher’s local browser tools.
 
 ## First launch
 
-Use the native launcher's account and resource setup for Minecraft Java Edition 26.3. Preparing fresh game resources requires Java 25 and a Minecraft Java Edition account with ownership. A source checkout reuses its prepared files. Set `HORIZON_RESOURCES` to use another prepared resource directory. The default instance uses your existing game folder at `~/.local/share/horizon-rust/game`, or `HELIUM_GAME_DIR` when set. Launcher settings use `$XDG_DATA_HOME/helium-launcher`, defaulting to `~/.local/share/helium-launcher`. A fresh game folder starts with the four-chunk Performance preset, 75% world resolution and a 90 FPS cap.
+Use the native launcher's account and resource setup for Minecraft Java Edition 26.4. Preparing fresh game resources requires Java 25 and a Minecraft Java Edition account with ownership. A source checkout reuses its prepared files. Set `HORIZON_RESOURCES` to use another prepared resource directory. The default instance uses your existing game folder at `~/.local/share/horizon-rust/game`, or `HELIUM_GAME_DIR` when set. Launcher settings use `$XDG_DATA_HOME/helium-launcher`, defaulting to `~/.local/share/helium-launcher`. A fresh game folder starts with the four-chunk Performance preset, 75% world resolution and a 90 FPS cap.
 
 ## Client mods, party and skins
 
@@ -24,7 +24,6 @@ The **Connections** tab saves your relay address, connection mode and public Mic
 
 **Friends** connects to `network.client.playhelium.click` by default. Connect with a nickname or choose **Use my signed-in Minecraft account** for a verified friend code that follows you across devices. Share your code or opt into name discovery. Mutual friends can message while the recipient is offline. Open a friend's Messages to load the latest 80 messages. The server remembers read positions. Removing or blocking the friend clears the conversation. Party invitations require both players online.
 
-**Wardrobe → Shop** in Horizon’s launcher previews Helium cosmetics and grants the free starter set to a verified Minecraft account. Equip the Orbit visor, backpack and badge in Wardrobe, or play the wave from the game's emote wheel. The public catalogue is served at `/shop` on the network host. Paid items and gifts require a configured merchant and catalogue. See [network hosting and checkout](network/README.md) for DNS, TLS, data storage and merchant settings.
 
 Client mods adds display and gameplay options for compact health, armour points, inventory themes, advancement requirements, targeted TNT and mob health, dropped-item physics, mouse motion, jump timing, memory usage and server tick estimates. Compact health draws large health pools on one row and reports actual HP. The TNT timer shows the fuse for the targeted entity within reach. Item expiry flashing uses single-player age. **Options → Mods → Helium Companion** includes inventory and totem counts, container tooltips, tracker distances from the server's locator, mount speed and a thunder/explosion volume filter. Under **Video Settings → Shaders**, select **Helium-Optics** to adjust saturation and camera motion blur. Motion blur defaults to zero. Backups remain available in the launcher's Worlds tab.
 

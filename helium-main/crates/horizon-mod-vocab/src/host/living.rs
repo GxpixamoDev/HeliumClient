@@ -270,17 +270,18 @@ pub trait LivingBackend {
     fn living_in_melee_range(&self, living: LivingRef, target: EntityRef) -> Option<bool>;
     /// Side: server.
     /// `LivingEntity.canFreeze`: the decision the freeze tick itself runs —
-    /// a mob's (`ai::can_freeze`: not `#freeze_immune_entity_types`, no
+    /// a mob's (`ai::can_freeze`: not `#immune_to_freezing`, no
     /// `#freeze_immune_wearables` worn), a player's
-    /// (`PlayerMotion::can_freeze`: not a spectator, no immune armor).
+    /// (`PlayerMotion::can_freeze`: not a spectator, no immune armor, not on
+    /// fire).
     /// None for a stale handle, an armor stand or the dragon.
     #[access(WorldOnly)]
     fn living_can_freeze(&self, living: LivingRef) -> Option<bool>;
     /// Side: server.
-    /// `LivingEntity.canBreatheUnderwater`: the species' own breath —
-    /// `is(#can_breathe_under_water)` in vanilla, `breathes_water` here (a
-    /// squid's true, a dolphin's false); a player answers false (no player
-    /// kind is in the tag). This is the tag read only, not the whole drown
+    /// `LivingEntity.canBreatheUnderwater`: `is(#can_breathe_under_water)`,
+    /// the world's loaded tag with its data packs' changes (by default a
+    /// squid's true, a dolphin's false, a player's false: vanilla's tag
+    /// doesn't list the player). This is the tag read only, not the whole drown
     /// decision: the air tick itself also keeps the air up behind Water
     /// Breathing, the conduit's power and a player's invulnerability,
     /// which this read does not carry. None for a stale handle, an armor
