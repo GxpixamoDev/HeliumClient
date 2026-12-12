@@ -3705,7 +3705,7 @@ fn install_tag_with(
     let release = if tag == "latest" {
         releases
             .iter()
-            .find(|r| r.asset.is_some() && !r.prerelease)
+            .find(|r| r.asset.is_some() && is_game_tag(&r.tag))
             .ok_or_else(|| crate::refusals::no_build(None))?
     } else {
         release_selection::by_tag(&releases, tag)
