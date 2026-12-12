@@ -38,7 +38,7 @@ def node_runtime(temp, dest, suffix):
     prefix = archive.name.split(".zip")[0] if windows else archive.name.split(".tar.")[0]
     binary = "node.exe" if windows else "bin/node"
     with (zipfile.ZipFile(archive) if windows else tarfile.open(archive)) as bundle:
-        for entry, path in [(binary, dest / "bin" / Path(binary).name), ("LICENSE", dest / "licenses/Node-LICENSE")]:
+        for entry, path in [(binary, dest / "bin" / Path(binary).name), ("LICENSE", dest / "LICENSES/Node-LICENSE")]:
             path.parent.mkdir(parents=True, exist_ok=True)
             key = prefix + "/" + entry
             with (bundle.open(key) if windows else bundle.extractfile(key)) as src, path.open("wb") as out:
@@ -112,9 +112,9 @@ def package(native, output):
         (bindir / "replay-terrain-v2").touch()
         if windows:
             subprocess.run([sys.executable, str(ROOT / "tools/ci/fetch_dxc.py"), str(bindir)], check=True)
-        node_runtime(temp, root, suffix)
         for path in ["helium/brand", "helium/launcher", "helium/shaders", "helium/network", "helium/party", "LICENSES", "mods/horizon/src/test/java/dev/horizonlab/parity"]:
             shutil.copytree(ROOT / path, root / path, ignore=shutil.ignore_patterns("node_modules"))
+        node_runtime(temp, root, suffix)
         for path in ["helium/desktop/start.mjs", "helium/platform.mjs", "helium/site/public/village.jpg", "helium/LICENSE", "research-lock.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]:
             copy(ROOT / path, root / path)
         copy(ROOT / "helium/README.md", root / "README.md")

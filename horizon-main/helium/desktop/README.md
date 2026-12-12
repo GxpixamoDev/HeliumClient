@@ -8,7 +8,7 @@ On Linux x86-64, extract the complete archive and run `./HeliumClient`. If you u
 
 Choose the Helium instance and press **Play**. Fresh resource preparation requires Java 25 and Minecraft Java Edition 26.3 from your own installation. Existing prepared resources can be selected using `HORIZON_RESOURCES`. Microsoft sign-in uses Helium’s bundled public application ID. You can override it in **Connections** or through `HORIZON_MSA_CLIENT_ID`. Friends and Wardrobe use the server configured by the operator.
 
-Replay Studio needs FFmpeg and FFprobe on your PATH, with H.264 and AAC encoding enabled. Node.js is included with the desktop download. On Linux, the game needs a supported graphics driver, ALSA and libudev.
+Replay Studio needs FFmpeg and FFprobe on your PATH, with H.264 and AAC encoding enabled. Node.js is included with the desktop download. On Linux, the game needs a supported graphics driver, ALSA and libudev. The launcher also uses the X11/XCB, xkbcommon-x11, Wayland, Vulkan and fontconfig runtime libraries.
 
 ## Building
 

@@ -1,0 +1,55 @@
+name: Publish a tested desktop preview
+on:
+  push:
+    tags: ['v*-preview.*']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Find the successful build for this source
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Adding the publisher after a build leaves the tested client and installer sources identical.
+          candidate=$(git log -1 --first-parent --format=%H -- . ':!.github/workflows/publish-preview.yml')
+          git diff --exit-code "$candidate" HEAD -- . ':!.github/workflows/publish-preview.yml'
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$candidate&event=push&status=success&per_page=100" \
+            --jq '[.workflow_runs[] | select(.path == ".github/workflows/desktop.yml" and .head_branch == "helium-desktop")][0].id // empty')
+          test -n "$id" || { echo "A successful native desktop build is required for $candidate" >&2; exit 1; }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.build.outputs.id }}
+          pattern: HeliumClient-*
+          path: downloads
+          merge-multiple: true
+      - name: Publish the verified installers and Linux archive
+        working-directory: downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ steps.build.outputs.id }}
+        run: |
+          set -euo pipefail
+          files=(HeliumClient-windows-x64-setup.exe HeliumClient-macos-arm64.pkg HeliumClient-linux-x64.tar.gz)
+          sha256sum "${files[@]}" > SHA256SUMS
+          cat > "$RUNNER_TEMP/preview-notes.md" <<'NOTES'
+          On Windows x64, run the setup executable and open Helium Client from the Start menu. On an Apple Silicon Mac, open the installer package and launch Helium Client from Applications. On Linux x64, extract the archive and run ./HeliumClient.
+
+          The Windows installer is unsigned. The Mac app has an ad hoc signature and the installer has no Apple notarization. Fresh game resource preparation requires Java 25 and Minecraft Java Edition 26.3 from your installation.
+
+          Original Helium components use MIT. Horizon and its modifications use LGPL-3.0-or-later.
+          NOTES
+          echo >> "$RUNNER_TEMP/preview-notes.md"
+          echo "[Native build and installation checks](https://github.com/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN)" >> "$RUNNER_TEMP/preview-notes.md"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Helium Client $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/preview-notes.md" "${files[@]}" SHA256SUMS
