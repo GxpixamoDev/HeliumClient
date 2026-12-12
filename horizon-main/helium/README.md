@@ -1,6 +1,8 @@
-# Helium for Linux
+# Helium Client
 
-Run `./helium-launcher` from the extracted folder to open Helium’s edition of Horizon’s native Rust launcher. Choose the Helium instance and press **Play**. It uses the optimized Linux executable bundled with the launcher. This build requires a Vulkan driver, ALSA, libudev and the Debian 13 FFmpeg 7 shared libraries. Node.js 20 or later is used for first-run graphics defaults and the launcher’s local browser tools.
+See the [desktop download guide](desktop/README.md) for Windows x64, Apple Silicon and Linux x86-64 packages. The original Linux shell launcher is also available.
+
+Run `./helium-launcher` from the extracted folder to open Helium’s edition of Horizon’s native Rust launcher. Choose the Helium instance and press **Play**. It uses the optimized Linux executable bundled with the launcher. This build requires a Vulkan driver, ALSA and libudev. Replay export uses the bundled Debian 13 FFmpeg 7 tools when available or FFmpeg and FFprobe from PATH. Node.js 20 or later is used for first-run graphics defaults and the launcher’s local browser tools.
 
 ## First launch
 

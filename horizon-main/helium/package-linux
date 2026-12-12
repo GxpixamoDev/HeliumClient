@@ -6,6 +6,7 @@ stage=$(mktemp -d "$out/package.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 app="$stage/helium-linux"
 mkdir -p "$app/target/local-linux/media-tools" "$app/helium/site/public" "$app/mods/horizon/src/test/java/dev/horizonlab"
+cp helium/platform.mjs helium/LICENSE "$app/helium/"
 cp -R helium/brand helium/shaders helium/launcher "$app/helium/"
 mkdir -p "$app/helium/party"
 cp helium/party/*.mjs helium/party/*.js helium/party/*.html helium/party/*.css helium/party/package*.json "$app/helium/party/"

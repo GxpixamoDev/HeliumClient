@@ -18,14 +18,13 @@ import {
   rename,
 } from "node:fs/promises";
 import { constants } from "node:fs";
-import { dirname, join, resolve, basename } from "node:path";
+import { join, resolve, basename, isAbsolute } from "node:path";
 import { homedir, tmpdir } from "node:os";
-import { fileURLToPath } from "node:url";
+import { binDir, binaryPath, root } from "../platform.mjs";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
-export const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-export const binDir = join(root, "target/local-linux");
+export { root, binDir };
 export const game = resolve(
   process.env.HELIUM_GAME_DIR ||
     join(
@@ -36,8 +35,7 @@ export const game = resolve(
 export const resources = resolve(
   process.env.HORIZON_RESOURCES || join(root, ".local/horizon-client/26.3"),
 );
-const binary = join(binDir, "horizon-official");
-const mediaTools = join(binDir, "media-tools");
+const binary = binaryPath("horizon-official");
 export const profiles = { performance: 4, balanced: 8, quality: 12 };
 export const videos = join(game, "exports");
 export async function ready() {
@@ -141,7 +139,6 @@ export async function play(profile) {
     ],
     game,
     join(game, "helium-play.log"),
-    { PATH: mediaTools + ":" + process.env.PATH },
   );
 }
 export async function prepare(minecraft, serverJar, javaHome) {
@@ -159,14 +156,14 @@ export async function prepare(minecraft, serverJar, javaHome) {
     ["--java-home", javaHome],
   ]) {
     if (value) {
-      if (typeof value !== "string" || !value.startsWith("/"))
+      if (typeof value !== "string" || !isAbsolute(value))
         throw Error("Use absolute paths for setup.");
       args.push(flag, value);
     }
   }
   await mkdir(game, { recursive: true });
   return run(
-    join(binDir, "horizon-prepare"),
+    binaryPath("horizon-prepare"),
     args,
     game,
     join(game, "helium-prepare.log"),
@@ -177,12 +174,15 @@ async function connect(path, child) {
   while (Date.now() < deadline) {
     if (child.exitCode !== null || child.signalCode)
       throw Error("The render process exited during startup.");
-    const sock = createConnection(path);
+    let sock;
     try {
+      // On Windows the game writes a loopback port and per-session token at this path.
+      const endpoint = process.platform === "win32" ? JSON.parse(await readFile(path, "utf8")) : null;
+      sock = endpoint ? createConnection(endpoint.port, "127.0.0.1") : createConnection(path);
       await once(sock, "connect");
-      return sock;
+      return { sock, token: endpoint?.token };
     } catch (e) {
-      sock.destroy();
+      sock?.destroy();
       if (!["ENOENT", "ECONNREFUSED"].includes(e.code)) throw e;
     }
     await delay(300);
@@ -242,10 +242,10 @@ export async function render(name, quality, fps, update, audio = true) {
         HORIZON_NO_AUDIO: "1",
         HELIUM_EXPORT_AUDIO: audio ? "1" : "0",
         HORIZON_HOME: join(job, "home"),
-        PATH: mediaTools + ":" + process.env.PATH,
       },
     );
-    sock = await connect(join(tmp, "ctl"), child);
+    const connection = await connect(join(tmp, "ctl"), child);
+    sock = connection.sock;
     const lines = createInterface({ input: sock })[Symbol.asyncIterator]();
     const send = async (line) => {
       sock.write(line + "\n");
@@ -269,6 +269,7 @@ export async function render(name, quality, fps, update, audio = true) {
         clearTimeout(timer);
       }
     };
+    if (connection.token) await send("auth " + connection.token);
     await send("studio replay open source.mcpr");
     const deadline = Date.now() + 180000;
     let replay;
@@ -352,7 +353,7 @@ export async function render(name, quality, fps, update, audio = true) {
           if ((await stat(pcm)).size !== sampleCount * 4)
             throw Error("The game audio length differs from the captured video.");
           const muxed = join(job, "with-audio.mp4");
-          const proc = spawn(join(mediaTools, "ffmpeg"), [
+          const proc = spawn("ffmpeg", [
             "-hide_banner", "-nostdin", "-loglevel", "error", "-i", movie,
             "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", pcm,
             "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
@@ -363,7 +364,7 @@ export async function render(name, quality, fps, update, audio = true) {
           if ((await once(proc, "close"))[0] !== 0) throw Error("Audio encoding failed. " + error);
           movie = muxed;
         }
-        const ffprobe = join(mediaTools, "ffprobe");
+        const ffprobe = "ffprobe";
         const probe = spawn(
           ffprobe,
           [

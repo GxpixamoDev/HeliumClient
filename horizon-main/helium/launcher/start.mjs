@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import http from "node:http";
 import { randomBytes } from "node:crypto";
-import { spawn } from "node:child_process";
+import { openExternal } from "../platform.mjs";
 import { readFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -82,7 +82,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.url === "/api/exports") {
       await mkdir(videos, { recursive: true });
-      spawn("xdg-open", [videos], { stdio: "ignore" }).on("error", (e) =>
+      openExternal(videos).on("error", (e) =>
         ended(e.message),
       );
       return reply(res, 200, { ok: true });
@@ -103,7 +103,7 @@ server.listen(0, "127.0.0.1", () => {
   const url = origin + "/#" + token;
   console.log(url);
   if (!process.argv.includes("--no-browser")) {
-    spawn("xdg-open", [url], { stdio: "ignore" }).on("error", () =>
+    openExternal(url).on("error", () =>
       console.error("Open the local URL above."),
     );
   }

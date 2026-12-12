@@ -1,5 +1,5 @@
 import http from "node:http";
-import { spawn } from "node:child_process";
+import { binaryPath, openExternal } from "../platform.mjs";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -16,10 +16,9 @@ import {
 } from "./connections.mjs";
 
 const dir = dirname(fileURLToPath(import.meta.url));
-const bin = resolve(dir, "../../target/local-linux");
 const skins = new Skins(
   process.env.HORIZON_LAUNCHER_HOME,
-  resolve(bin, "helium-launcher-native"),
+  binaryPath("helium-launcher-native"),
 );
 const token = randomBytes(32).toString("hex");
 const files = new Map([
@@ -114,7 +113,7 @@ local.on("connection", (ws) => {
           try {
             const env = await connectionEnv();
             if (ws.readyState !== 1) break;
-            party = new Party(resolve(bin, "helium-party-link"), ws, env);
+            party = new Party(binaryPath("helium-party-link"), ws, env);
           } finally {
             starting = false;
           }
@@ -231,7 +230,7 @@ server.listen(0, "127.0.0.1", () => {
   const url = origin + "/#" + page + "/" + token;
   console.log(url);
   if (!process.argv.includes("--no-browser"))
-    spawn("xdg-open", [url], { stdio: "ignore" }).on("error", () =>
+    openExternal(url).on("error", () =>
       console.error("Open the local URL above."),
     );
 });

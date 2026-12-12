@@ -11,6 +11,8 @@ cp -R helium/network "$app/network"
 cp helium/brand/mark-256.png "$app/brand/"
 cp helium/party/package*.json helium/party/store.mjs helium/party/merchant.mjs helium/party/room.mjs helium/party/game-link.mjs helium/party/directory.mjs "$app/party/"
 cp -R helium/party/shop helium/party/cosmetics "$app/party/"
+cp helium/LICENSE "$app/LICENSE-Helium"
 cp LICENSE THIRD_PARTY_NOTICES.md "$app/"
+cp -R LICENSES "$app/"
 tar czf "$stage/service.tar.gz" -C "$stage" helium-network
 mv -f "$stage/service.tar.gz" "$out/helium-network.tar.gz"
