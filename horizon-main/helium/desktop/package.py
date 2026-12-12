@@ -15,6 +15,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
+VERSION = "0.1.0"
 NODE = "24.24.0"
 RUNTIMES = {
     ("Linux", "x86_64"): ("linux-x64.tar.xz", "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"),
@@ -43,6 +44,50 @@ def node_runtime(temp, dest, suffix):
             with (bundle.open(key) if windows else bundle.extractfile(key)) as src, path.open("wb") as out:
                 shutil.copyfileobj(src, out)
     (dest / "bin" / Path(binary).name).chmod(0o755)
+
+def verify_bundle(app):
+    mac = platform.system() == "Darwin"
+    ext = ".exe" if os.name == "nt" else ""
+    entry = (app / "Contents/MacOS" if mac else app) / ("HeliumClient" + ext)
+    bindir = (app / "Contents/Resources" if mac else app) / "bin"
+    with tempfile.TemporaryDirectory() as home:
+        env = dict(os.environ, HORIZON_LAUNCHER_HOME=str(Path(home) / "launcher"), HORIZON_HOME=str(Path(home) / "game"), XDG_DATA_HOME=home,
+                   XDG_CONFIG_HOME=home, HORIZON_LAUNCHER_NO_SELF_UPDATE="1", HORIZON_NO_AUDIO="1",
+                   HORIZON_LAUNCHER_DESKTOP=home, HORIZON_LAUNCHER_TRASH=home, HORIZON_LAUNCHER_CLIPBOARD=home)
+        subprocess.run([str(entry), "--version"], cwd=home, env=env, timeout=60, check=True)
+        registration = subprocess.check_output([str(entry), "--helium-feature-list"], cwd=home, env=env, timeout=60)
+        keys = {item["key"] for item in json.loads(registration)}
+        if not {"hudArmour", "systemRam", "compactHearts"}.issubset(keys):
+            raise RuntimeError("The packaged native launcher is missing Helium settings from this release")
+        for installed in [Path(home) / "launcher/versions/helium-local" / ("horizon-client" + ext),
+                          Path(home) / "game/horizon-mods/helium_companion.hmod"]:
+            if not installed.is_file():
+                raise RuntimeError(f"First launch did not register {installed.name}")
+        subprocess.run([str(bindir / ("horizon-official" + ext)), "--launch-api"], cwd=home, env=env, timeout=60, stdout=subprocess.DEVNULL, check=True)
+
+def windows_installer(app, temp):
+    compiler = os.environ.get("ISCC") or shutil.which("ISCC.exe")
+    if not compiler:
+        raise RuntimeError("Set ISCC to the path of the Inno Setup compiler (ISCC.exe).")
+    subprocess.run([compiler, f"/DPayload={app}", f"/DHeliumVersion={VERSION}", f"/O{temp}",
+                    str(ROOT / "helium/desktop/installer.iss")], check=True)
+    return temp / "HeliumClient-windows-x64-setup.exe"
+
+def mac_installer(app, temp):
+    subprocess.run(["codesign", "--verify", "--strict", str(app)], check=True)
+    payload = temp / "payload"
+    payload.mkdir()
+    app.rename(payload / app.name)
+    components = temp / "components.plist"
+    with components.open("wb") as out:
+        plistlib.dump([{"RootRelativeBundlePath": app.name, "BundleIsRelocatable": False,
+                        "BundleHasStrictIdentifier": True, "BundleIsVersionChecked": True,
+                        "BundleOverwriteAction": "upgrade"}], out)
+    dest = temp / "HeliumClient-macos-arm64.pkg"
+    subprocess.run(["pkgbuild", "--root", str(payload), "--component-plist", str(components),
+                    "--identifier", "click.playhelium.client", "--version", VERSION,
+                    "--install-location", "/Applications", "--ownership", "recommended", str(dest)], check=True)
+    return dest
 
 def package(native, output):
     system = platform.system()
@@ -84,23 +129,10 @@ def package(native, output):
             with (app / "Contents/Info.plist").open("wb") as out:
                 plistlib.dump({"CFBundleName": "Helium Client", "CFBundleDisplayName": "Helium Client",
                                "CFBundleExecutable": "HeliumClient", "CFBundleIdentifier": "click.playhelium.client",
-                               "CFBundlePackageType": "APPL", "CFBundleVersion": "1", "CFBundleShortVersionString": "0.1.0",
+                               "CFBundlePackageType": "APPL", "CFBundleVersion": VERSION, "CFBundleShortVersionString": VERSION,
                                "NSMicrophoneUsageDescription": "Helium uses the microphone for party voice when you enable it."}, out)
             subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
-        with tempfile.TemporaryDirectory() as home:
-            env = dict(os.environ, HORIZON_LAUNCHER_HOME=str(Path(home) / "launcher"), HORIZON_HOME=str(Path(home) / "game"), XDG_DATA_HOME=home,
-                       XDG_CONFIG_HOME=home, HORIZON_LAUNCHER_NO_SELF_UPDATE="1", HORIZON_NO_AUDIO="1",
-                       HORIZON_LAUNCHER_DESKTOP=home, HORIZON_LAUNCHER_TRASH=home, HORIZON_LAUNCHER_CLIPBOARD=home)
-            subprocess.run([str(entry), "--version"], cwd=home, env=env, timeout=60, check=True)
-            registration = subprocess.check_output([str(entry), "--helium-feature-list"], cwd=home, env=env, timeout=60)
-            keys = {item["key"] for item in json.loads(registration)}
-            if not {"hudArmour", "systemRam", "compactHearts"}.issubset(keys):
-                raise RuntimeError("The packaged native launcher is missing Helium settings from this release")
-            for installed in [Path(home) / "launcher/versions/helium-local" / ("horizon-client" + ext),
-                              Path(home) / "game/horizon-mods/helium_companion.hmod"]:
-                if not installed.is_file():
-                    raise RuntimeError(f"First launch did not register {installed.name}")
-            subprocess.run([str(bindir / ("horizon-official" + ext)), "--launch-api"], cwd=home, env=env, timeout=60, stdout=subprocess.DEVNULL, check=True)
+        verify_bundle(app)
         stem = "HeliumClient-" + label
         if windows:
             dest = Path(shutil.make_archive(str(temp / stem), "zip", root_dir=temp, base_dir=app.name))
@@ -111,8 +143,14 @@ def package(native, output):
             dest = temp / (stem + ".tar.gz")
             with tarfile.open(dest, "w:gz", compresslevel=6) as tar:
                 tar.add(app, arcname=app.name)
-        dest.replace(output / dest.name)
-        print(output / dest.name)
+        artifacts = [dest]
+        if windows:
+            artifacts.append(windows_installer(app, temp))
+        if mac:
+            artifacts.append(mac_installer(app, temp))
+        for artifact in artifacts:
+            artifact.replace(output / artifact.name)
+            print(output / artifact.name)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
