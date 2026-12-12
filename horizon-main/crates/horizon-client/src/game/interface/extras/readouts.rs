@@ -54,8 +54,11 @@ fn ram_label() -> Option<String> {
         .split_whitespace().next()?.parse::<u64>().ok().map(|kb|kb/1024);
     Some(format!("RAM  {} MiB game · {} MiB available",mib(&status,"VmRSS:")?,mib(&memory,"MemAvailable:")?))
 }
-#[cfg(not(target_os="linux"))]
-fn ram_label()->Option<String>{None}
+#[cfg(not(target_os = "linux"))]
+fn ram_label() -> Option<String> {
+    let bytes = horizon_threads::process_memory::resident_bytes()?;
+    Some(format!("RAM  {} MiB game", bytes / (1024 * 1024)))
+}
 
 impl Game<'_> {
     pub(super) fn draw_helium_readouts(&mut self,batch:&mut HudBatch,corners:&mut Corners) {
