@@ -1,4 +1,4 @@
-# Helium Client
+# Helium Client (BETA)
 
 Helium Client is a Minecraft client project built around **Helium Render Engine**, with a focus on smoother play on low-end PCs.
 
