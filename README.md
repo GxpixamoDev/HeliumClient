@@ -25,21 +25,13 @@ Java performance mods serve as references for behavior and architecture. Their J
 
 Horizon content mods, native code mods, shader packs, and resource packs use different interfaces. Compatibility depends on the pinned engine version and must be tested per package. See [Horizon documentation](https://playhorizon.dev/docs/) and [mod documentation](https://github.com/horizon-rust/horizon/blob/main/docs/mods.md).
 
-## Local workspace
+## Build and run
 
-- `horizon-main/`: current Helium source, launcher, and build instructions in `helium/README.md`.
-- `horizon-work/`: older reference snapshot; not the active implementation.
-- `releases/`: local release artifacts; validation applies to each individual build.
+The active Rust game and launcher are in [horizon-main](horizon-main/). The [Helium guide](horizon-main/helium/README.md) covers preparation, gameplay, settings and replay export. The [desktop workflow](.github/workflows/desktop.yml) builds the game, launcher and Companion from source for each desktop release. Bring your own Minecraft Java Edition 26.3 resources. Fresh preparation requires Java 25. Microsoft sign-in uses the operator’s approved public application ID.
 
-Minecraft assets, game JARs, prepared resources, account credentials, and personal saves must not be committed. Use a legally obtained Minecraft installation and isolated test worlds.
+## License
 
-## Source and distribution policy
-
-Helium-owned original code is intended to be proprietary and is not offered under an open-source license unless explicitly stated. No permission to redistribute or reuse that original code is granted by this README.
-
-Third-party code retains its own licenses and copyright notices. This policy does not replace or restrict rights granted by those licenses. The local Horizon snapshots include an MIT license; newer upstream revisions may carry different terms. Review the exact source revision and dependency notices before importing or distributing changes. Preserve `LICENSE` and `THIRD_PARTY_NOTICES.md` with the relevant source and distributions.
-
-A README does not make a GitHub repository private. Keep proprietary source in a private repository; use a separate public repository for product information and approved releases if desired.
+The original Helium software is available under MIT. Horizon’s game and native launcher use LGPL-3.0-or-later. See [licensing and attribution](LICENSE.md) for the scope and third-party notices.
 
 ## Credits
 

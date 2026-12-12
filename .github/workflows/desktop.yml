@@ -1,0 +1,90 @@
+name: Helium desktop builds
+on:
+  workflow_dispatch:
+  push:
+    branches: [helium-desktop]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+    working-directory: horizon-main
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_FAST_INCREMENTAL: "false"
+  CARGO_PROFILE_FAST_STRIP: debuginfo
+  CARGO_PROFILE_RELEASE_STRIP: debuginfo
+  CARGO_BUILD_JOBS: "3"
+  RUSTFLAGS: ""
+jobs:
+  companion:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: 1.99.1
+          components: rust-src
+          targets: wasm32-unknown-unknown
+      - name: Build Companion and its shared WebAssembly runtime
+        run: |
+          export CARGO_HOME="$HOME/.cargo" CARGO_TARGET_DIR="$RUNNER_TEMP/host-tools"
+          export HORIZON_GAME_REPO="$PWD"
+          bash helium/build-companion-linux
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: companion
+          path: |
+            horizon-main/target/local-linux/*.wasm
+            horizon-main/target/local-linux/*.hmod
+          if-no-files-found: error
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+        part: [game, launcher]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: 1.100.0
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libudev-dev libasound2-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev libvulkan-dev
+      - name: Compile game and runtime helpers
+        if: matrix.part == 'game'
+        run: |
+          cargo build --locked --profile fast -p horizon-official -p horizon-prepare -p horizon-server -p horizon-relay -p horizon-friends --bins
+          mkdir -p native
+          ext=""
+          if [[ "$RUNNER_OS" == Windows ]]; then ext=".exe"; fi
+          for name in horizon-official horizon-prepare horizon-server horizon-relay helium-party-link; do
+            cp "target/fast/$name$ext" native/
+          done
+          "native/horizon-official$ext" --launch-api > "$RUNNER_TEMP/launch.json"
+          python -c "import json,sys; assert json.load(open(sys.argv[1]))" "$RUNNER_TEMP/launch.json"
+      - name: Compile the native launcher
+        if: matrix.part == 'launcher'
+        run: |
+          flags=()
+          if [[ "$RUNNER_OS" == macOS ]] && ! xcrun metal --version >/dev/null 2>&1; then flags+=(--features gpui_platform/runtime_shaders); fi
+          cargo build --locked --release --manifest-path launcher/Cargo.toml --bin horizon-launcher "${flags[@]}"
+          mkdir -p native
+          ext=""
+          if [[ "$RUNNER_OS" == Windows ]]; then ext=".exe"; fi
+          cp "launcher/target/release/horizon-launcher$ext" "native/helium-launcher-native$ext"
+          "native/helium-launcher-native$ext" --version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.os }}-${{ matrix.part }}
+          path: horizon-main/native/
+          if-no-files-found: error
+          retention-days: 7
