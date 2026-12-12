@@ -2,7 +2,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, constants } from "node:fs";
 import { access, copyFile, link, lstat, mkdir, readFile, readlink, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -49,7 +49,10 @@ async function digest(path) {
 async function register(source, dest, directory = false) {
   const current = await info(dest);
   if (current?.isSymbolicLink() && resolve(dirname(dest), await readlink(dest)) === resolve(source)) return;
-  if (current?.isDirectory()) return; // Respect resources the player prepared locally.
+  // Keep local resources and any regular file the old Unix launcher did not manage.
+  if (current?.isDirectory() || (process.platform !== "win32" && current?.isFile())) return;
+  const marker = join(dirname(dest), "." + basename(dest) + ".helium-sha256");
+  let fingerprint;
   const temp = dest + "." + randomUUID();
   try {
     if (directory || process.platform !== "win32") {
@@ -57,7 +60,12 @@ async function register(source, dest, directory = false) {
     } else {
       const from = await info(source, true);
       if (current && from && current.dev === from.dev && current.ino === from.ino) return;
-      if (current?.size === from?.size && await digest(source) === await digest(dest)) return;
+      fingerprint = await digest(source);
+      if (current?.isFile()) {
+        const existing = await digest(dest);
+        if (existing === fingerprint) return;
+        if (!(await info(marker)) || (await readFile(marker, "utf8")).trim() !== existing) return;
+      }
       try { await link(source, temp); }
       catch (e) {
         if (!["EXDEV", "EPERM", "ENOTSUP", "EACCES"].includes(e.code)) throw e;
@@ -66,6 +74,10 @@ async function register(source, dest, directory = false) {
     }
     if (process.platform === "win32" && directory && current?.isSymbolicLink()) await rm(dest);
     await rename(temp, dest);
+    if (fingerprint) {
+      await writeFile(temp, fingerprint + "\n", { flag: "wx" });
+      await rename(temp, marker);
+    }
   } finally { await rm(temp, { force: true }); }
 }
 async function installCompanion() {

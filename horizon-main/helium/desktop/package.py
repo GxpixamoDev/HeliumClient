@@ -73,6 +73,7 @@ def package(native, output):
             copy(ROOT / path, root / path)
         copy(ROOT / "helium/README.md", root / "README.md")
         copy(ROOT / "helium/desktop/README.md", root / "START-HERE.md")
+        copy(ROOT / "helium/desktop/README.md", root / "helium/desktop/README.md")
         npm = shutil.which("npm.cmd" if windows else "npm")
         subprocess.run([npm, "ci", "--ignore-scripts", "--omit=dev", "--no-audit", "--no-fund"], cwd=root / "helium/party", check=True)
         entry = (app / "Contents/MacOS" if mac else app) / ("HeliumClient" + ext)
