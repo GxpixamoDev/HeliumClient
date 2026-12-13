@@ -71,17 +71,13 @@ impl Screen for PvpScreen {
             lang::get("horizon.pages.pvp.tooltip"),
             vec![general],
         )];
+        let mut groups = Vec::new();
         for entry in pvp::rows() {
             match entry {
-                Err(header) => sheets.push(Sheet::new(
-                    header,
-                    lang::get(header),
-                    lang::get("horizon.pages.pvp.tooltip"),
-                    vec![Group {
-                        name: header,
-                        rows: Vec::new(),
-                    }],
-                )),
+                Err(name) => groups.push(Group {
+                    name,
+                    rows: Vec::new(),
+                }),
                 Ok(opt) => {
                     let item = Item::Pvp(opt);
                     let value = if let Some(key) = item.key_name() {
@@ -94,12 +90,36 @@ impl Screen for PvpScreen {
                     let live = opt
                         .parent()
                         .is_none_or(|parent| parent.switch(&s.extras.pvp) != Some(false));
-                    sheets.last_mut().unwrap().groups[0].rows.push(
+                    groups.last_mut().unwrap().rows.push(
                         Row::new(PvpRow::Option(opt), item.caption_text(), value)
                             .about(item.description_text())
                             .live(live),
                     );
                 }
+            }
+        }
+        for group in groups {
+            // Keep all six pages visible at the standard video settings window size.
+            // The original section headings remain searchable inside each page.
+            let category = match group.name {
+                "horizon.pvp.header.crosshair"
+                | "horizon.pvp.header.outline"
+                | "horizon.pvp.header.hit" => "helium.pvp.aiming",
+                "horizon.pvp.header.items" | "horizon.pvp.header.combat" => {
+                    "helium.pvp.itemsCombat"
+                }
+                "horizon.pvp.header.visual" | "horizon.pvp.header.view" => "helium.pvp.visuals",
+                other => other,
+            };
+            if let Some(sheet) = sheets.iter_mut().find(|sheet| sheet.id == category) {
+                sheet.groups.push(group);
+            } else {
+                sheets.push(Sheet::new(
+                    category,
+                    lang::get(category),
+                    lang::get("horizon.pages.pvp.tooltip"),
+                    vec![group],
+                ));
             }
         }
         sheets

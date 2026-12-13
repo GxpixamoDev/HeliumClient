@@ -15,7 +15,7 @@ export HELIUM_BUNDLED_CLIENT=1
 if "$bin/media-tools/ffmpeg" -version >/dev/null 2>&1 && "$bin/media-tools/ffprobe" -version >/dev/null 2>&1; then
     export PATH="$bin/media-tools:$PATH"
 fi
-version="$HORIZON_LAUNCHER_HOME/versions/helium-26.4.2"
+version="$HORIZON_LAUNCHER_HOME/versions/helium-26.4.3"
 resources="$version/.local/horizon-client/26.4"
 case "${1:-}" in
     --friend-directory|--network-server) exec node "$root/helium/party/directory.mjs" ;;

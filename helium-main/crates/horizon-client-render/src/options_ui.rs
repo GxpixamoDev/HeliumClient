@@ -6239,10 +6239,10 @@ mod tests {
         ui.show(Page::Pvp);
         assert!(ui.shell().is_some());
         use crate::settings_shell::Screen;
-        let rows: Vec<_> = ui
-            .pvp
-            .screen
-            .sheets(&s)
+        let pages = ui.pvp.screen.sheets(&s);
+        let sidebar = crate::settings_shell::Columns::of(427.0, 240.0);
+        assert!(pages.len() <= sidebar.page_room());
+        let rows: Vec<_> = pages
             .into_iter()
             .flat_map(|page| page.groups)
             .flat_map(|group| group.rows)
