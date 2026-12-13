@@ -1244,7 +1244,7 @@ mod tests {
         let mut original = Settings::default();
         original.bind_key("key.helium.settings", "key.mouse.middle");
         original.bind_key("key.helium.freelook", "key.keyboard.f6");
-        let updated = original.with_option("fov", "0.5").unwrap();
+        let updated = original.with_option("fov", "85").unwrap();
         updated.save(&options);
         assert!(
             !fs::read_to_string(&options)

@@ -1804,6 +1804,7 @@ mod tests {
             &mut calls,
             &mut ranges,
             &mut segments,
+            &mut Vec::new(),
         );
         let (planned_calls, planned_segments) = (calls.clone(), segments.len());
         let first = ranges.len();
