@@ -45,6 +45,8 @@ jobs:
           cat > "$RUNNER_TEMP/preview-notes.md" <<'NOTES'
           On Windows x64, run the setup executable and open Helium Client from the Start menu. On an Apple Silicon Mac, open the installer package and launch Helium Client from Applications. On Linux x64, extract the archive and run ./HeliumClient.
 
+          This desktop update fixes the blank Windows console reported in [issue #1](https://github.com/GxpixamoDev/HeliumClient/issues/1). If you already have Helium 26.4.3, run the updated Windows setup over your existing installation.
+
           The Windows installer is unsigned. The Mac app has an ad hoc signature and the installer has no Apple notarization. Fresh game resource preparation requires Java 25 and Minecraft Java Edition 26.4 from your installation.
 
           Player nametags have a transparent background and a shadow on the name and Helium mark. Startup and settings use Helium branding. PvP & HUD now uses the Video Settings layout. Pick one of seven rainbow accent colors in PvP & HUD → General.
