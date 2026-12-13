@@ -735,13 +735,11 @@ mod tests {
         assert_eq!(wanted(), Status::Off);
         let mut rows = Vec::new();
         SECTION.rows(&mut rows);
-        assert_eq!(
-            rows,
-            [Row::Toggle {
-                label: LABEL,
-                on: false
-            }]
-        );
+        if application_id().is_some() {
+            assert_eq!(rows, [Row::Toggle { label: LABEL, on: false }]);
+        } else {
+            assert!(rows.is_empty());
+        }
         let mut lines = Vec::new();
         Setting.save(&mut |k, v| lines.push(format!("{k}:{v}")));
         assert_eq!(lines, ["discordPresence:false"]);
