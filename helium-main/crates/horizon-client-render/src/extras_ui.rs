@@ -174,6 +174,20 @@ fn item_row(item: Item, s: &Settings) -> Row<ExtraRow> {
 /// the one players look for here.
 fn zoom_rows(s: &Settings) -> Vec<Row<ExtraRow>> {
     let installed = &s.mods.installed;
+    if let Some(i) = installed
+        .iter()
+        .position(|m| m.id == "helium_companion" && m.native.is_some())
+    {
+        return vec![
+            Row::new(
+                ExtraRow::ZoomSettings(i),
+                lang::get("helium.zoom.settings"),
+                Value::Press,
+            )
+            .about(lang::get("helium.zoom.settings.tooltip"))
+            .live(s.mods.is_on(i)),
+        ];
+    }
     let found = installed
         .iter()
         .position(|m| m.id == ZOOM_ID && m.native.is_some());

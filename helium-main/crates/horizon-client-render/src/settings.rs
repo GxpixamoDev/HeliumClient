@@ -420,6 +420,7 @@ impl Settings {
             .and_then(|dir| fs::read_to_string(dir.join(crate::extras::FILE)).ok())
             .unwrap_or_default();
         let mut extras = crate::extras::Extras::parse(&extras_text);
+        extras.ui_accent.activate();
         // The settings stores of the crates above the engine: their lines of this file, or of
         // their own (docs/layers.md, "Platform registries").
         horizon_hooks::settings::engine::load(&mut |file| match path.parent() {

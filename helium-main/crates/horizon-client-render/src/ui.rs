@@ -757,6 +757,16 @@ fn button_with_room(
     } else {
         rgba(160, 160, 160, 255)
     };
+    if active && (hover || focused) {
+        batch.fill(
+            atlas,
+            x + 2.,
+            y + 2.,
+            2.,
+            h - 4.,
+            crate::graphics_style::accent(),
+        );
+    }
     // Centred on the button, as the title's are, and only moved out from under a glyph.
     scrolling_text_around_at(
         batch,

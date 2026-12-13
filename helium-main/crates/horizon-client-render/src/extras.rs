@@ -161,6 +161,7 @@ pub struct Extras {
     /// Helium's controls are saved here alongside the fullbright shortcut.
     pub helium_settings_key: String,
     pub freelook_key: String,
+    pub ui_accent: crate::ui_accent::UiAccent,
     pub fullbright_key: String,
     /// A new chat line slides in from the left while it fades in (`Chat::layout`).
     pub chat_animation: bool,
@@ -270,6 +271,7 @@ impl Default for Extras {
             sort_key: "key.keyboard.unknown".into(),
             helium_settings_key: crate::keybinds::KeyBinds::default_of("key.helium.settings")
                 .into(),
+            ui_accent: Default::default(),
             freelook_key: crate::keybinds::KeyBinds::default_of("key.helium.freelook").into(),
             fullbright_key: crate::keybinds::KeyBinds::default_of("key.fullbright").into(),
             chat_animation: false,
@@ -461,6 +463,9 @@ impl Extras {
                 HELIUM_SETTINGS_KEY if value.starts_with("key.") => {
                     e.helium_settings_key = value.to_owned()
                 }
+                "heliumUiAccent" => {
+                    e.ui_accent = crate::ui_accent::UiAccent::parse(value).unwrap_or_default()
+                }
                 FREELOOK_KEY if value.starts_with("key.") => e.freelook_key = value.to_owned(),
                 FULLBRIGHT_KEY if value.starts_with("key.") => e.fullbright_key = value.to_owned(),
                 "chatAnimation" => e.chat_animation = flag(e.chat_animation),
@@ -552,6 +557,7 @@ impl Extras {
             "{HELIUM_SETTINGS_KEY}:{}\n",
             self.helium_settings_key
         ));
+        text.push_str(&format!("heliumUiAccent:{}\n", self.ui_accent.id()));
         text.push_str(&format!("{FREELOOK_KEY}:{}\n", self.freelook_key));
         text.push_str(&format!("{FULLBRIGHT_KEY}:{}\n", self.fullbright_key));
         for (key,enabled) in [
