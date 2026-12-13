@@ -51,7 +51,7 @@ jobs:
 
           Right Shift opens Helium Settings in a world. The profile and local nametag use the transparent Helium logo. In-game cosmetics, their shop and the nametag underline have been removed. Helium Companion adds hold/toggle zoom on C, scroll magnification and sensitivity controls. Compatible clean Fabric instances install official Zoomify on first launch.
 
-          Helium 26.4.2 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
+          Helium 26.4.3 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
 
           Game packages and their signed checksums are distributed through [heliumversions](https://github.com/GxpixamoDev/heliumversions).
 

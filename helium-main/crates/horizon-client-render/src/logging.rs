@@ -684,12 +684,40 @@ pub fn recent_lines() -> Vec<String> {
     })
 }
 
-/// Display the game brand in boot diagnostics while keeping the original log on disk.
+/// The boot overlay shows the public brand. Diagnostics that name internal paths or
+/// identifiers stay in the log so those strings can still be copied exactly.
 pub fn boot_lines() -> Vec<String> {
-    recent_lines()
-        .into_iter()
-        .map(|line| line.replace("Horizon:", "Helium:"))
-        .collect()
+    recent_lines().into_iter().filter_map(boot_line).collect()
+}
+
+fn boot_line(line: String) -> Option<String> {
+    let display = line
+        .replace("Horizon ", "Helium ")
+        .replace("Horizon:", "Helium:");
+    (!display.to_ascii_lowercase().contains("horizon")).then_some(display)
+}
+
+#[cfg(test)]
+#[test]
+fn helium_boot_diagnostics_cover_renderer_version_and_internal_names() {
+    for (original, expected) in [
+        ("Horizon v26.4", "Helium v26.4"),
+        (
+            "Horizon renderer: presenting the first frame",
+            "Helium renderer: presenting the first frame",
+        ),
+        ("Horizon: UI bundle ready", "Helium: UI bundle ready"),
+        ("Loading fonts", "Loading fonts"),
+    ] {
+        assert_eq!(boot_line(original.into()).as_deref(), Some(expected));
+    }
+    for internal in [
+        "Horizon: reading /game/.horizon-cache",
+        "HORIZON_RESOURCES",
+        "horizon_client::load",
+    ] {
+        assert!(boot_line(internal.into()).is_none());
+    }
 }
 
 /// Flushes the log file (before the process exits).
