@@ -139,3 +139,23 @@ fn helium_shortcut_opens_settings_only_in_game_and_can_be_rebound() {
         assert!(game.helium_settings_press("key.keyboard.f8"));
     });
 }
+
+#[test]
+fn held_freelook_turns_the_camera_and_restores_the_players_view_on_release() {
+    use winit::keyboard::KeyCode;
+    with_playing_game(|game, _| {
+        game.settings
+            .keys
+            .set("key.helium.freelook", "key.keyboard.f6");
+        game.physical_keys.insert(KeyCode::F6);
+        let (yaw, pitch) = (game.yaw, game.pitch);
+        game.turn_player(100.0, 20.0);
+        assert_eq!((game.yaw, game.pitch), (yaw, pitch));
+        let (_, camera_yaw, camera_pitch) = game.camera_view(1.0).unwrap();
+        assert!((camera_yaw - yaw - 15.0).abs() < 1e-5);
+        assert!((camera_pitch - pitch - 3.0).abs() < 1e-5);
+        game.physical_keys.remove(&KeyCode::F6);
+        let (_, camera_yaw, camera_pitch) = game.camera_view(1.0).unwrap();
+        assert_eq!((camera_yaw, camera_pitch), (yaw, pitch));
+    });
+}

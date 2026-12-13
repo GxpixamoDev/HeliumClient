@@ -19,7 +19,7 @@ const PARTS: [&dyn Hooks; 7] = [
     &horizon_friends::game::HOOKS,
     // The official server in the player's server list.
     &horizon_official_servers::HOOKS,
-    // "Playing Horizon" on the player's Discord profile.
+    // "Playing Helium Client" on the player's Discord profile.
     &horizon_discord::HOOKS,
     // The player's own name over their head in third person (docs/extras.md).
     &horizon_name_tag::HOOKS,

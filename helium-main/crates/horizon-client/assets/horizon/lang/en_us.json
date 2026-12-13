@@ -844,6 +844,7 @@
   "horizon.extras.header.cosmetics": "Cosmetics",
   "horizon.extras.cosmetics_mine": "My cosmetics",
   "horizon.extras.cosmetics_mine.tooltip": "Hidden: every Helium player sees you without your cosmetics, you included. The same switch as the launcher's Wardrobe.",
+  "key.helium.freelook": "Hold to look around",
   "key.helium.settings": "Open Helium Settings",
   "key.emote": "Emote Wheel",
   "key.fullbright": "Toggle Fullbright",

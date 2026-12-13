@@ -1,4 +1,4 @@
-//! Discord Rich Presence: "Playing Horizon" on the player's Discord profile, with what they are
+//! Discord Rich Presence: "Playing Helium Client" on the player's Discord profile, with what they are
 //! doing (docs/native-client.md). A thread of its own talks to the Discord app on this computer
 //! through its local IPC socket (Discord's RPC docs: `discord-ipc-N`, frames of opcode u32 LE +
 //! length u32 LE + JSON). The game says what the player does on each change ([`set`]), which wakes the thread,
@@ -26,9 +26,17 @@ use horizon_platform::hooks::{self, Activity, Dimension, GameMode, Hooks, Play};
 use horizon_platform::pages::{Act, Label, Page, Place, Row};
 use horizon_platform::settings::Store;
 
-/// The "Horizon" application on Discord's developer portal (public: it names the game). Its
-/// Rich Presence assets: `horizon`, the logo.
-pub const DISCORD_APP_ID: &str = "1563857609738690560";
+/// Public Discord application configured for this distribution.
+fn application_id() -> Option<String> {
+    let id = std::env::var("HELIUM_DISCORD_APPLICATION_ID").unwrap_or_else(|_| {
+        include_str!("../../../helium/party/discord-application-id.txt").to_owned()
+    });
+    let id = id.trim();
+    ((17..=20).contains(&id.len())
+        && id.bytes().all(|b| b.is_ascii_digit())
+        && id.parse::<u64>().is_ok())
+    .then(|| id.to_owned())
+}
 /// Whether the application has the game-mode images (`survival`, `creative`, `adventure`,
 /// `spectator`) beside the logo; it doesn't yet.
 const MODE_IMAGES: bool = false;
@@ -168,7 +176,7 @@ impl Page for Section {
         Place::Extras
     }
     fn rows(&self, rows: &mut Vec<Row>) {
-        if !first_player() {
+        if !first_player() || application_id().is_none() {
             return;
         }
         rows.push(Row::Toggle {
@@ -253,14 +261,15 @@ pub fn start(automated: bool) {
     {
         return;
     }
+    let Some(id) = application_id() else { return };
     match std::thread::Builder::new()
         .name("Discord presence".into())
-        .spawn(run)
+        .spawn(move || run(&id))
     {
         Ok(handle) => {
             let _ = THREAD.set(handle.thread().clone());
         }
-        Err(e) => log::warn!("Horizon: no Discord presence: {e}"),
+        Err(e) => log::warn!("Helium: no Discord presence: {e}"),
     }
 }
 
@@ -296,7 +305,7 @@ fn unix_now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-fn run() {
+fn run(id: &str) {
     let mut client: Option<Client> = None;
     let mut sent: Option<(Wanted, Instant)> = None;
     let mut last_try: Option<Instant> = None;
@@ -327,7 +336,7 @@ fn run() {
                 continue;
             }
             last_try = Some(now);
-            client = Client::connect();
+            client = Client::connect(id);
             if client.is_none() {
                 continue;
             }
@@ -348,7 +357,7 @@ fn run() {
         match c.set_activity(activity(wanted.status, wanted.since)) {
             Ok(()) => sent = Some((wanted, now)),
             Err(e) => {
-                log::info!("Horizon: Discord presence disconnected ({e})");
+                log::info!("Helium: Discord presence disconnected ({e})");
                 client = None;
                 sent = None;
             }
@@ -358,7 +367,7 @@ fn run() {
 
 /// The activity Discord shows for `status`; `None` clears it.
 fn activity(status: Status, since: Option<u64>) -> Option<Value> {
-    let mut assets = json!({"large_image": "horizon", "large_text": "Horizon"});
+    let mut assets = json!({"large_image": "helium", "large_text": "Helium Client"});
     let (details, state, party) = match status {
         Status::Off => return None,
         Status::Menus => ("In the menus", None, None),
@@ -400,7 +409,7 @@ fn activity(status: Status, since: Option<u64>) -> Option<Value> {
     }
     if let Some((players, max)) = party {
         a["party"] = json!({
-            "id": format!("horizon-{}", std::process::id()),
+            "id": format!("helium-{}", std::process::id()),
             "size": [players.clamp(1, max), max],
         });
     }
@@ -462,26 +471,26 @@ struct Client {
 }
 impl Client {
     /// The first Discord socket that answers the handshake with READY.
-    fn connect() -> Option<Self> {
+    fn connect(id: &str) -> Option<Self> {
         sockets().into_iter().find_map(|path| {
             let mut client = Client {
                 pipe: open(&path).ok()?,
                 nonce: 0,
             };
-            match client.handshake() {
+            match client.handshake(id) {
                 Ok(()) => {
-                    log::info!("Horizon: connected to Discord for Rich Presence");
+                    log::info!("Helium: connected to Discord for Rich Presence");
                     Some(client)
                 }
                 Err(e) => {
-                    log::debug!("Horizon: Discord at {} refused: {e}", path.display());
+                    log::debug!("Helium: Discord at {} refused: {e}", path.display());
                     None
                 }
             }
         })
     }
-    fn handshake(&mut self) -> io::Result<()> {
-        let hello = json!({"v": 1, "client_id": DISCORD_APP_ID});
+    fn handshake(&mut self, id: &str) -> io::Result<()> {
+        let hello = json!({"v": 1, "client_id": id});
         self.pipe.write_all(&encode(HANDSHAKE, &hello))?;
         self.reply(|frame| frame["evt"] == "READY")
     }
@@ -502,7 +511,7 @@ impl Client {
             match read_frame(&mut self.pipe)? {
                 (FRAME, frame) if ours(&frame) => {
                     if frame["evt"] == "ERROR" {
-                        log::info!("Horizon: Discord presence: {}", frame["data"]["message"]);
+                        log::info!("Helium: Discord presence: {}", frame["data"]["message"]);
                     }
                     return Ok(());
                 }
@@ -650,7 +659,7 @@ mod tests {
         let menus = activity(Status::Menus, None).unwrap();
         assert_eq!(menus["details"], "In the menus");
         assert!(menus.get("state").is_none() && menus.get("timestamps").is_none());
-        assert_eq!(menus["assets"]["large_image"], "horizon");
+        assert_eq!(menus["assets"]["large_image"], "helium");
 
         let single = activity(world(Play::Singleplayer, Dimension::Nether), Some(1000)).unwrap();
         assert_eq!(single["details"], "Singleplayer");
@@ -759,6 +768,7 @@ mod tests {
             let (mut s, _) = listener.accept().unwrap();
             let (op, hello) = read_frame(&mut s).unwrap();
             assert_eq!((op, &hello["v"]), (HANDSHAKE, &json!(1)));
+            assert_eq!(hello["client_id"], "123456789012345678");
             let ready = json!({"cmd": "DISPATCH", "evt": "READY", "data": {"v": 1}});
             s.write_all(&encode(FRAME, &ready)).unwrap();
             let mut got = Vec::new();
@@ -777,7 +787,7 @@ mod tests {
             pipe: open(&path).unwrap(),
             nonce: 0,
         };
-        client.handshake().unwrap();
+        client.handshake("123456789012345678").unwrap();
         let shown = activity(world(Play::Singleplayer, Dimension::End), Some(7));
         client.set_activity(shown.clone()).unwrap();
         client.set_activity(None).unwrap();

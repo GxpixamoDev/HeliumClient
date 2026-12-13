@@ -348,6 +348,9 @@ impl Game<'_> {
         }
         // Minecraft.cameraEntity: a server's spectator camera on a mob or
         // another player.
+        if !self.freelook_held() {
+            self.freelook_angles = None;
+        }
         let (entity, descending, entity_kind) = match self.spectated_camera_snapshot() {
             Some(e) => (
                 e,
@@ -356,6 +359,12 @@ impl Game<'_> {
             ),
             None => {
                 let mut entity = self.player_camera_entity()?;
+                if let Some((yaw, pitch)) = self.freelook_angles {
+                    entity.y_rot = yaw;
+                    entity.y_rot_o = yaw;
+                    entity.x_rot = pitch;
+                    entity.x_rot_o = pitch;
+                }
                 if let Some(position) = self.remote_minecart_rider_position(partial) {
                     // Already evaluated at partial: do not linearly interpolate
                     // between tick endpoints across a corner a second time.
@@ -438,6 +447,15 @@ impl Game<'_> {
             self.posed_roll,
         )
     }
+    fn freelook_held(&self) -> bool {
+        self.screen == Screen::Playing
+            && self.title.is_none()
+            && self.sleeping.is_none()
+            && !self.screen_over_playing()
+            && !self.replay.playing()
+            && self.binding_held("key.helium.freelook")
+    }
+
     /// The player as `Camera.alignWithEntity` sees it.
     fn player_camera_entity(&mut self) -> Option<CameraEntity> {
         let (scale, distance) = {
@@ -754,6 +772,13 @@ impl Game<'_> {
                 .turn((xo * 0.15) as f32, (yo * 0.15) as f32);
             return;
         }
+        if self.freelook_held() && self.spectated_camera_snapshot().is_none() {
+            let (yaw, pitch) = self.freelook_angles.unwrap_or((self.yaw, self.pitch));
+            let view = turn_rotation(yaw, pitch, None, xo, yo);
+            self.freelook_angles = Some((view.y_rot, view.x_rot));
+            return;
+        }
+        self.freelook_angles = None;
         let pitch_o = self.player_model.as_ref().map(|m| m.previous_head_pitch);
         let rotation = turn_rotation(self.yaw, self.pitch, pitch_o, xo, yo);
         // The held lead's old look (`LocalPlayer.getRopeHoldPosition`'s

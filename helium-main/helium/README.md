@@ -35,6 +35,10 @@ The staged module list maps Feather's public module names to Helium controls and
 
 ## Fabric instances
 
+Discord Rich Presence is available when `HELIUM_DISCORD_APPLICATION_ID` contains the public ID for Helium’s Discord application.
+
+In **Controls**, bind **Hold to look around** to turn the camera while keeping your player's aim fixed. It works in first and third person. Companion Config includes a configurable target outline and separate switches to soften storms, explosions, portal sounds and cave ambience. On Hypixel, **Show Hypixel location** and `/helium_location` display the game, map and server reported by Hypixel.
+
 On the first launch of a clean Fabric instance, the launcher installs the official Zoomify mod and its Fabric dependencies from Modrinth if a compatible version exists. Once installed, the instance works offline and remembers removal or disabling. Existing modpacks can add Zoomify through **Mods → Add mods**. Native Helium uses the Companion zoom controls below. [Zoomify for Minecraft 26.4](https://modrinth.com/mod/zoomify/version/4zz5dAAC)
 
 ## In-game Helium Companion

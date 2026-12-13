@@ -27,6 +27,7 @@ pub(crate) fn register() {
     static SHORTCUTS: &horizon_hooks::actions::Mappings = &[
         ("key.fullbright", "key.keyboard.unknown", "misc"),
         ("key.helium.settings", "key.keyboard.right.shift", "misc"),
+        ("key.helium.freelook", "key.keyboard.unknown", "misc"),
     ];
     if let Err(e) = horizon_hooks::actions::register(SHORTCUTS) {
         log::error!("Client shortcuts registered too late: {e}");

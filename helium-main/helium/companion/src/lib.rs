@@ -43,6 +43,10 @@ const SETTINGS: &[(&str, bool)] = &[
     ("item_details", false),
     ("locator_players", false),
     ("reduce_loud", false),
+    ("quiet_weather", false),
+    ("quiet_portals", false),
+    ("quiet_caves", false),
+    ("target_outline", false),
     ("mount_motion", false),
     ("frame_stats", false),
     ("attack_charge", false),
@@ -54,6 +58,8 @@ struct State {
     last_settings: Option<u64>,
     enabled: BTreeSet<&'static str>,
     camera: camera::Perspective,
+    target_outline: Option<u32>,
+    outline_color: u32,
     zoom: zoom::Session,
     map: Option<Minimap>,
     hotbar: hotbar::Hotbar,
@@ -91,6 +97,11 @@ impl State {
                     self.enabled.insert(key);
                 }
             }
+            self.outline_color = match host.setting_choice("outline_color").unwrap_or(0) {
+                1 => 0xFFB347,
+                2 => 0xFFFFFF,
+                _ => 0xA98AFF,
+            };
             self.map = self.enabled.contains("minimap").then(|| Minimap {
                 corner: match host.setting_choice("map_corner").unwrap_or(1) {
                     0 => Corner::TopLeft,
@@ -248,6 +259,7 @@ impl Hooks for Companion {
             ("keys", "key.keyboard.unknown"),
             ("snap", "key.keyboard.unknown"),
             ("timer", "key.keyboard.unknown"),
+            ("hypixel_location", "key.keyboard.unknown"),
         ]
         .into_iter()
         .chain(quick_text::KEYS.map(|key| (key, "key.keyboard.unknown")))
@@ -285,6 +297,12 @@ impl Hooks for Companion {
             format!("{ID}.map_corner"),
             ["top_left", "top_right", "bottom_left", "bottom_right"].map(|s| format!("{ID}.{s}")),
             1,
+        ));
+        let _ = reg.register_setting(SettingSpec::choice(
+            "outline_color",
+            format!("{ID}.outline_color"),
+            ["violet", "amber", "white"].map(|s| format!("{ID}.{s}")),
+            0,
         ));
         for (key, default) in [
             ("zoom_toggle", false),
@@ -475,7 +493,20 @@ impl Hooks for Companion {
         }
         if host.playing() {
             state.quick_text.tick(host);
+            if host.consume_click(ID, "hypixel_location")
+                && let Err(key) = state.location.request(host)
+            {
+                notice(host, key);
+            }
         }
+        state.target_outline = if host.playing() && state.enabled.contains("target_outline") {
+            match host.crosshair_target() {
+                Some(CrosshairTarget::Entity { entity, .. }) => Some(entity.id()),
+                _ => None,
+            }
+        } else {
+            None
+        };
         let riding = state.enabled.contains("ride_view");
         state.camera.update(host, riding);
         if host.consume_click(ID, "timer") {
@@ -543,6 +574,7 @@ impl Hooks for Companion {
         state.open_page = None;
         state.markers = Markers::default();
         state.location = location::Location::default();
+        state.target_outline = None;
         state.labels.clear();
         state.screen = None;
         state.message = None;
@@ -631,17 +663,35 @@ impl Hooks for Companion {
         Flow::Continue
     }
 
-    fn play_sound(&self, _: &dyn LoopContext, event: &mut PlaySoundEvent<'_>) {
-        if self.0.lock().unwrap().enabled.contains("reduce_loud")
-            && let Some(sound) = event.sound.as_mut()
-            && matches!(
-                sound.identifier.as_str(),
-                "minecraft:entity.lightning_bolt.thunder"
-                    | "minecraft:entity.generic.explode"
-                    | "entity.lightning_bolt.thunder"
-                    | "entity.generic.explode"
-            )
+    fn entity_outline(&self, _: &dyn ClientHost, event: &mut EntityOutlineEvent<'_>) {
+        let state = self.0.lock().unwrap();
+        if state.target_outline == Some(event.entity_id)
+            && event.kind != "minecraft:player"
+            && event.outline.is_none()
         {
+            *event.outline = Some(state.outline_color);
+        }
+    }
+
+    fn play_sound(&self, _: &dyn LoopContext, event: &mut PlaySoundEvent<'_>) {
+        let Some(sound) = event.sound.as_mut() else {
+            return;
+        };
+        let state = self.0.lock().unwrap();
+        let id = sound
+            .identifier
+            .strip_prefix("minecraft:")
+            .unwrap_or(&sound.identifier);
+        let soften = (state.enabled.contains("reduce_loud")
+            && matches!(
+                id,
+                "entity.lightning_bolt.thunder" | "entity.generic.explode"
+            ))
+            || (state.enabled.contains("quiet_weather")
+                && matches!(sound.source, SoundSource::Weather))
+            || (state.enabled.contains("quiet_portals") && id.starts_with("block.portal."))
+            || (state.enabled.contains("quiet_caves") && id == "ambient.cave");
+        if soften {
             sound.volume *= 0.25;
         }
     }

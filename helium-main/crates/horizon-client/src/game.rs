@@ -2185,6 +2185,8 @@ struct Game<'a> {
     /// (`DisconnectionDetails`, game/network/server_links.rs).
     disconnect_details: Option<server_links::DisconnectDetails>,
     camera_type: horizon_client::camera::CameraType,
+    /// Temporary view angles while the freelook binding is held.
+    freelook_angles: Option<(f32, f32)>,
     requested_camera_type: std::cell::Cell<Option<horizon_client::camera::CameraType>>,
     fangs: fangs::FangState,
     /// The local player as a model (third person, the inventory).
@@ -12185,6 +12187,7 @@ impl<'a> Game<'a> {
             links_ui: Default::default(),
             disconnect_details: None,
             camera_type: Default::default(),
+            freelook_angles: None,
             requested_camera_type: Default::default(),
             fangs: Default::default(),
             player_model: None,
