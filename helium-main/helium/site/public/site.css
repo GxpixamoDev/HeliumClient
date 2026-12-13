@@ -1598,8 +1598,10 @@ label {
     display: flex;
     animation: arrive 0.22s var(--ease);
   }
-  html:not(.js) .hero-layout {
-    padding-top: 70px;
+  @media (scripting: none) {
+    .hero-layout {
+      padding-top: 70px;
+    }
   }
   .nav-links a {
     font-size: 13px;

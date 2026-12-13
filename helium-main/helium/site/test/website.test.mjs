@@ -361,6 +361,36 @@ test(engine + " website journeys", async (t) => {
       );
     });
   }
+  await t.test("mobile hero stays in place while the script loads", async () => {
+    const coldPage = await browser.newPage({
+      viewport: { width: 412, height: 824 },
+      reducedMotion: "reduce",
+    });
+    let releaseScript;
+    const held = new Promise((resolve) => {
+      releaseScript = resolve;
+    });
+    try {
+      await coldPage.route("**/site.js", async (route) => {
+        await held;
+        await route.continue();
+      });
+      await coldPage.goto(url, { waitUntil: "commit" });
+      const features = coldPage.locator("#features");
+      await features.waitFor();
+      await coldPage.waitForFunction(
+        () => getComputedStyle(document.querySelector(".hero-layout")).display === "grid",
+      );
+      await coldPage.evaluate(() => document.fonts.ready);
+      const before = (await features.boundingBox()).y;
+      releaseScript();
+      await coldPage.locator("html.js").waitFor();
+      assert(Math.abs((await features.boundingBox()).y - before) <= 1);
+    } finally {
+      releaseScript();
+      await coldPage.close();
+    }
+  });
   await t.test("mobile menu keyboard order, dismissal and focus", async () => {
     await page.setViewportSize(mobile);
     await goHome();
