@@ -95,7 +95,8 @@ actions! {
     DebugNetworkCharts, "key.debug.networkCharts", None;
     DebugLightmapTexture, "key.debug.lightmapTexture", None;
     DebugImprovedTransparency, "key.debug.improvedTransparency", None;
-    Emote, "key.emote", Some(KeyCode::KeyB);
+    HeliumSettings, "key.helium.settings", Some(KeyCode::ShiftRight);
+    Freelook, "key.helium.freelook", None;
     Fullbright, "key.fullbright", None;
     HotbarPrevious, "pad.hotbarPrevious", None;
     HotbarNext, "pad.hotbarNext", None;

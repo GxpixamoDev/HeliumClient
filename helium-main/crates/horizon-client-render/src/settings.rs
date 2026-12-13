@@ -459,10 +459,13 @@ impl Settings {
             },
         };
         // Horizon's own key bindings live in horizon-extras.txt, not in options.txt.
-        let emote = settings.extras.emote_key.clone();
-        settings.keys.set("key.emote", &emote);
-        let fullbright = settings.extras.fullbright_key.clone();
-        settings.keys.set("key.fullbright", &fullbright);
+        for (name, key) in [
+            ("key.helium.settings", &settings.extras.helium_settings_key),
+            ("key.helium.freelook", &settings.extras.freelook_key),
+            ("key.fullbright", &settings.extras.fullbright_key),
+        ] {
+            settings.keys.set(name, key);
+        }
         // The loaded set is the active one: `keybind` text components show its keys.
         settings.keys.sync_action_bindings();
         // `Options.load`: `sharePresence` decides what the friends service posts.
@@ -790,9 +793,9 @@ impl Settings {
             ..parsed
         };
         // Horizon's own bindings aren't in options.txt.
-        next.keys.set("key.emote", self.keys.get("key.emote"));
-        next.keys
-            .set("key.fullbright", self.keys.get("key.fullbright"));
+        for (name, key) in self.keys.horizon_saved() {
+            next.keys.set(name, &key);
+        }
         next.keys.sync_action_bindings();
         Ok(next)
     }
@@ -821,7 +824,8 @@ impl Settings {
             // Written by its store below, with the other stores' own files.
             crate::gamepad::store::keep(&self.controller);
             let mut extras = self.extras.clone();
-            extras.emote_key = self.keys.get("key.emote").to_owned();
+            extras.helium_settings_key = self.keys.get("key.helium.settings").to_owned();
+            extras.freelook_key = self.keys.get("key.helium.freelook").to_owned();
             extras.fullbright_key = self.keys.get("key.fullbright").to_owned();
             extras.save(dir);
             horizon_hooks::settings::engine::save_own(dir, &[crate::extras::FILE]);
@@ -1234,90 +1238,46 @@ mod tests {
     }
 
     #[test]
-    fn the_emote_key_is_kept_in_the_extras_file() {
-        let dir = scratch("emote-key");
+    fn helium_bindings_survive_options_changes_and_restart() {
+        let dir = scratch("helium-bindings");
         let options = dir.join("options.txt");
-        // Untouched: no extras file is made for it.
-        Settings::default().save(&options);
-        assert!(!dir.join(crate::extras::FILE).exists());
-        assert_eq!(
-            Settings::load(&options).keys.get("key.emote"),
-            "key.keyboard.b"
-        );
-        // Rebound in Controls: saved to horizon-extras.txt, and options.txt stays vanilla's.
-        let mut s = Settings::load(&options);
-        s.keys.set("key.emote", "key.keyboard.g");
-        s.save(&options);
-        assert!(!fs::read_to_string(&options).unwrap().contains("emote"));
-        let extras = fs::read_to_string(dir.join(crate::extras::FILE)).unwrap();
+        let mut original = Settings::default();
+        original.bind_key("key.helium.settings", "key.mouse.middle");
+        original.bind_key("key.helium.freelook", "key.keyboard.f6");
+        let updated = original.with_option("fov", "85").unwrap();
+        updated.save(&options);
         assert!(
-            extras.lines().any(|l| l == "emoteKey:key.keyboard.g"),
-            "{extras}"
+            !fs::read_to_string(&options)
+                .unwrap()
+                .contains("key.helium.")
         );
-        let back = Settings::load(&options);
-        assert_eq!(back.keys.get("key.emote"), "key.keyboard.g");
-        // horizon-ctl options-set rebuilds from options.txt text and keeps it.
+        let mut loaded = Settings::load(&options);
+        assert_eq!(loaded.keys.get("key.helium.settings"), "key.mouse.middle");
+        assert_eq!(loaded.keys.get("key.helium.freelook"), "key.keyboard.f6");
+        loaded.reset_bindings();
+        loaded.save(&options);
         assert_eq!(
-            back.with_option("fov", "90").unwrap().keys.get("key.emote"),
-            "key.keyboard.g"
-        );
-        // Reset to B and back to the default: the file says so.
-        let mut s = back;
-        s.keys.set(
-            "key.emote",
-            crate::keybinds::KeyBinds::default_of("key.emote"),
-        );
-        s.save(&options);
-        assert_eq!(
-            Settings::load(&options).keys.get("key.emote"),
-            "key.keyboard.b"
+            Settings::load(&options).keys.get("key.helium.settings"),
+            "key.keyboard.right.shift"
         );
         let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
-    fn the_emote_key_moves_from_options_txt_to_the_extras_file() {
-        // #10092 wrote `key_key.emote` into options.txt; a rebound key is kept, the next
-        // options.txt is vanilla's again.
-        let dir = scratch("emote-key-move");
+    fn legacy_emote_bindings_do_not_reintroduce_a_cosmetic_control() {
+        let dir = scratch("legacy-emote");
         let options = dir.join("options.txt");
+        fs::write(dir.join(crate::extras::FILE), "emoteKey:key.keyboard.k\n").unwrap();
         fs::write(
             &options,
-            "version:4000\nfov:0.5\nkey_key.emote:key.keyboard.h\nkey_key.jump:key.keyboard.j\n",
+            "version:4000\nkey_key.emote:key.keyboard.h\nkey_key.jump:key.keyboard.j\n",
         )
         .unwrap();
         let s = Settings::load(&options);
-        assert_eq!(s.keys.get("key.emote"), "key.keyboard.h");
+        assert_eq!(s.keys.get("key.emote"), "key.keyboard.unknown");
         assert_eq!(s.keys.get("key.jump"), "key.keyboard.j");
         s.save(&options);
-        assert!(!fs::read_to_string(&options).unwrap().contains("emote"));
-        assert_eq!(
-            Settings::load(&options).keys.get("key.emote"),
-            "key.keyboard.h"
-        );
-        // Once horizon-extras.txt has its own line, a stale options.txt one is ignored.
-        fs::write(dir.join(crate::extras::FILE), "emoteKey:key.keyboard.k\n").unwrap();
-        fs::write(&options, "version:4000\nkey_key.emote:key.keyboard.h\n").unwrap();
-        assert_eq!(
-            Settings::load(&options).keys.get("key.emote"),
-            "key.keyboard.k"
-        );
-        // A value that is no key is not adopted; an unbound emote key is.
-        fs::remove_file(dir.join(crate::extras::FILE)).unwrap();
-        fs::write(&options, "version:4000\nkey_key.emote:banana\n").unwrap();
-        assert_eq!(
-            Settings::load(&options).keys.get("key.emote"),
-            "key.keyboard.b"
-        );
-        fs::write(
-            &options,
-            "version:4000\nkey_key.emote:key.keyboard.unknown\n",
-        )
-        .unwrap();
-        assert_eq!(
-            Settings::load(&options).keys.get("key.emote"),
-            "key.keyboard.unknown"
-        );
+        assert!(!fs::read_to_string(&options).unwrap().contains("key.emote"));
         let _ = fs::remove_dir_all(&dir);
     }
 

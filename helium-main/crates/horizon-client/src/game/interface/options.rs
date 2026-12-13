@@ -127,7 +127,7 @@ impl Game<'_> {
         // bindings can also change before the physical key is released.
         self.keys.clear();
         self.set_screen(Screen::Options);
-        self.options_from_title = from_title;
+        self.options_skip_pause = from_title;
         let minecart_improvements = self.minecart_improvements();
         // Restore fullbright when leaving another server.
         self.hold_fullbright();
@@ -425,12 +425,12 @@ impl Game<'_> {
                 Event::Close if self.ui.options.resource_error.is_some() => {}
                 Event::Close => {
                     self.settings.save(&Self::options_path());
-                    let to_game = self.options_from_title;
+                    let to_game = self.options_skip_pause;
                     let back = if let Some(screen) = self.panel.recipes_settings_return.take() {
                         screen
                     } else if std::mem::take(&mut self.options_to_world_options) {
                         Screen::WorldOptions
-                    } else if self.options_from_title {
+                    } else if self.options_skip_pause {
                         Screen::Playing
                     } else {
                         Screen::Paused
@@ -858,6 +858,23 @@ impl Game<'_> {
             r.fullbright = self.settings.extras.fullbright && !held;
         }
     }
+    pub(super) fn helium_settings_press(&mut self, name: &str) -> bool {
+        if self.screen != Screen::Playing
+            || self.title.is_some()
+            || self.screen_over_playing()
+            || self.replay.playing()
+            || self.sleeping.is_some()
+            || name == "key.keyboard.unknown"
+            || self.settings.keys.get("key.helium.settings") != name
+        {
+            return false;
+        }
+        self.capture(false);
+        self.open_options_at(false, Page::Horizon);
+        self.options_skip_pause = true;
+        true
+    }
+
     /// The fullbright key (`key.fullbright`), from the game: it toggles the extra the Video
     /// settings' switch does, and the next tick's `hold_fullbright` draws it. Reported handled
     /// where the server holds fullbright off too, so the key does nothing else there (the

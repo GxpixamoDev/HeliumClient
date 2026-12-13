@@ -2298,6 +2298,20 @@ pub fn java_game(
         crate::java_launch::resolve(crate::java_launch::read(&file(&start)?)?, &minecraft)?;
     let jvm_args: Vec<String> = game.jvm_args.split_whitespace().map(String::from).collect();
     fs::create_dir_all(&instance.home).map_err(|e| format!("{}: {e}", instance.home.display()))?;
+    if let Err(error) = crate::browser::java_instance::prepare_zoomify(
+        &crate::browser::modrinth::Modrinth,
+        &game.target(),
+        game.loader
+            .as_ref()
+            .map_or("", |loader| loader.version.as_str()),
+        &instance.home,
+        &|name, _| log(format!("Zoomify · {name}")),
+    ) {
+        log(crate::i18n::trf(
+            "Zoomify setup will retry next launch ({error}).",
+            &[("error", &error)],
+        ));
+    }
     crate::java_launch::command(
         &version,
         &crate::java_launch::Launch {

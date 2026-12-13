@@ -7634,11 +7634,10 @@ mod tests {
     }
 
     #[test]
-    fn key_binds_list_the_emote_key_and_escape_unbinds_it() {
-        // `key.emote` is Horizon's own (`HORIZON_MAPPINGS`, kept in horizon-extras.txt). #18361
+    fn helium_settings_can_be_unbound_from_controls() {
         let atlas = atlas();
         let dir = std::env::temp_dir().join(format!(
-            "horizon-key-binds-emote-{}-{:?}",
+            "horizon-key-binds-helium-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));
@@ -7648,18 +7647,19 @@ mod tests {
         let mut s = Settings::default();
         let mut ui = OptionsUi::default();
         ui.show(Page::KeyBinds);
-        assert!(key_bind_rows(&mut ui, &s).contains(&"key.emote"));
-        // Another key put on B warns on the emote row.
-        s.keys.set("key.jump", "key.keyboard.b");
+        assert!(key_bind_rows(&mut ui, &s).contains(&"key.helium.settings"));
+        assert!(!key_bind_rows(&mut ui, &s).contains(&"key.emote"));
+        // Putting a second action on Right Shift marks the conflict.
+        s.keys.set("key.jump", "key.keyboard.right.shift");
         let warned = |s: &Settings| {
             !key_conflicts(
                 s,
                 "",
-                "key.emote",
-                s.keys.get("key.emote"),
+                "key.helium.settings",
+                s.keys.get("key.helium.settings"),
                 0,
                 crate::mod_list::KeyConflictContext::Universal,
-                s.keys.is_default("key.emote"),
+                s.keys.is_default("key.helium.settings"),
             )
             .is_empty()
         };
@@ -7674,7 +7674,7 @@ mod tests {
                 matches!(
                     w.kind,
                     WKind::Button {
-                        act: Act::Key("key.emote"),
+                        act: Act::Key("key.helium.settings"),
                         ..
                     }
                 )
@@ -7694,22 +7694,28 @@ mod tests {
             ),
             vec![Event::ButtonClick]
         );
-        assert_eq!(ui.selected_key, Some("key.emote"));
+        assert_eq!(ui.selected_key, Some("key.helium.settings"));
         assert_eq!(
             ui.key(&mut s, &atlas, winit::keyboard::KeyCode::Escape, None),
             vec![Event::Changed]
         );
-        assert_eq!(s.keys.get("key.emote"), "key.keyboard.unknown");
+        assert_eq!(s.keys.get("key.helium.settings"), "key.keyboard.unknown");
         // Saved to horizon-extras.txt, options.txt stays vanilla's, and a restart keeps it.
         s.save(&options);
         let extras = std::fs::read_to_string(dir.join(crate::extras::FILE)).unwrap();
         assert!(
-            extras.lines().any(|l| l == "emoteKey:key.keyboard.unknown"),
+            extras
+                .lines()
+                .any(|l| l == "heliumSettingsKey:key.keyboard.unknown"),
             "{extras}"
         );
-        assert!(!std::fs::read_to_string(&options).unwrap().contains("emote"));
+        assert!(
+            !std::fs::read_to_string(&options)
+                .unwrap()
+                .contains("key.helium.settings")
+        );
         assert_eq!(
-            Settings::load(&options).keys.get("key.emote"),
+            Settings::load(&options).keys.get("key.helium.settings"),
             "key.keyboard.unknown"
         );
         let _ = std::fs::remove_dir_all(&dir);

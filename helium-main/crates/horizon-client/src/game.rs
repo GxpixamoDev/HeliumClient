@@ -1512,7 +1512,7 @@ struct Game<'a> {
     /// The open screen's narration (`Screen`'s narration state and timing).
     narration: horizon_client::screen_narrator::ScreenNarrator,
     /// Where the options screen returns: true = title, false = pause menu.
-    options_from_title: bool,
+    options_skip_pause: bool,
     dragging: bool,
     /// `ClientAvatarState`: walked distance and view bob.
     avatar: horizon_client::camera::AvatarBob,
@@ -2185,6 +2185,8 @@ struct Game<'a> {
     /// (`DisconnectionDetails`, game/network/server_links.rs).
     disconnect_details: Option<server_links::DisconnectDetails>,
     camera_type: horizon_client::camera::CameraType,
+    /// Temporary view angles while the freelook binding is held.
+    freelook_angles: Option<(f32, f32)>,
     requested_camera_type: std::cell::Cell<Option<horizon_client::camera::CameraType>>,
     fangs: fangs::FangState,
     /// The local player as a model (third person, the inventory).
@@ -10676,6 +10678,9 @@ impl Game<'_> {
                             // vanilla mapping translates it: its press is taken here as the key's
                             // is. It is not swallowed: the mappings on this button still run below.
                             if pressed {
+                                if self.helium_settings_press(&input) {
+                                    return Ok(());
+                                }
                                 self.fullbright_key_press(&input);
                             }
                             for mapped in self.settings.keys.translate_mouse_all(button) {
@@ -11115,6 +11120,9 @@ impl Game<'_> {
                         && !event.repeat
                         && let Some(name) = horizon_client::keybinds::key_name(key)
                     {
+                        if self.helium_settings_press(name) {
+                            return Ok(());
+                        }
                         self.fullbright_key_press(name);
                     }
                     // ScreenEvent.KeyPressed.Post / KeyReleased.Post: no screen arm
@@ -11826,7 +11834,7 @@ impl<'a> Game<'a> {
             tutorial_toasts: Vec::new(),
             narrator_toast: None,
             narration: Default::default(),
-            options_from_title: false,
+            options_skip_pause: false,
             dragging: false,
             avatar: Default::default(),
             flash: 0,
@@ -12179,6 +12187,7 @@ impl<'a> Game<'a> {
             links_ui: Default::default(),
             disconnect_details: None,
             camera_type: Default::default(),
+            freelook_angles: None,
             requested_camera_type: Default::default(),
             fangs: Default::default(),
             player_model: None,

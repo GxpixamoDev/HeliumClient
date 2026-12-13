@@ -20,7 +20,6 @@
 #![forbid(unsafe_code)]
 
 mod look;
-pub use horizon_client::title::set_home_store;
 
 /// Identifies an executable as the game for launcher imports, without an API version or build id.
 pub const GAME_IDENTITY: [u8; horizon_mod_package::game_identity::MARK.len()] =

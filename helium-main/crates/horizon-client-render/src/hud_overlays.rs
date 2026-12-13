@@ -1216,6 +1216,17 @@ impl SubtitleOverlay {
     /// `extractRenderState`: starts or stops listening as the option says,
     /// forgets old plays and lays out the boxes at the bottom right.
     pub fn extract(&mut self, frame: &SubtitleFrame, font: &Font, now: i64) -> Vec<GuiDraw> {
+        self.extract_with_directions(frame, font, now, false)
+    }
+
+    /// Color offscreen sound cues by direction while preserving the age fade and arrows.
+    pub fn extract_with_directions(
+        &mut self,
+        frame: &SubtitleFrame,
+        font: &Font,
+        now: i64,
+        color_directions: bool,
+    ) -> Vec<GuiDraw> {
         let mut out = Vec::new();
         if self.listening != frame.show {
             self.listening = frame.show;
@@ -1290,7 +1301,7 @@ impl SubtitleOverlay {
                 frame.background,
             ));
             let b = brightness as u32 & 0xFF;
-            let color = 0xFF00_0000 | b << 16 | b << 8 | b;
+            let color = subtitle_color(b, color_directions && !in_view, rightness);
             if !in_view {
                 if rightness > 0.0 {
                     text(
@@ -1324,6 +1335,31 @@ impl SubtitleOverlay {
             row += 1;
         }
         out
+    }
+}
+
+fn subtitle_color(brightness: u32, directional: bool, rightness: f64) -> u32 {
+    let [red, green, blue] = if !directional || rightness == 0.0 {
+        [255, 255, 255]
+    } else if rightness < 0.0 {
+        [115, 205, 255]
+    } else {
+        [255, 200, 110]
+    };
+    let tint = |channel| brightness * channel / 255u32;
+    0xff00_0000 | tint(red) << 16 | tint(green) << 8 | tint(blue)
+}
+
+#[cfg(test)]
+mod directional_subtitle_tests {
+    use super::subtitle_color;
+
+    #[test]
+    fn left_and_right_fade_in_their_own_color() {
+        assert_eq!(subtitle_color(255, true, -1.0), 0xff73cdff);
+        assert_eq!(subtitle_color(255, true, 1.0), 0xffffc86e);
+        assert_eq!(subtitle_color(128, true, 1.0), 0xff806437);
+        assert_eq!(subtitle_color(128, false, -1.0), 0xff808080);
     }
 }
 

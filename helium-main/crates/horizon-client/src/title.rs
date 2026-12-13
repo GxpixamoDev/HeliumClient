@@ -11,7 +11,6 @@ use crate::{
     save::Level,
     text::{Text, format_translation},
 };
-pub use home::set_home_store;
 use horizon_core::random::RandomSource;
 use horizon_world::datafix::world_upgrader::{self, WorldUpgrader};
 pub(crate) use splash::choose_splash;
@@ -2553,23 +2552,12 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 Action::None
             }
             (Mode::Main, Some(2)) => Action::Quit,
-            (Mode::Main, Some(home::COSMETICS)) => {
-                let page = horizon_hooks::pages::engine::all()
-                    .iter()
-                    .position(|page| page.id() == "horizon-cosmetics.extras")
-                    .map_or(
-                        crate::options_ui::Page::Skin,
-                        crate::options_ui::Page::Added,
-                    );
-                Action::HomePage(page)
-            }
             (Mode::Main, Some(home::PROFILE)) => Action::HomePage(crate::options_ui::Page::Skin),
             (Mode::Main, Some(home::REPLAY)) => Action::HomePage(crate::options_ui::Page::Studio),
             (Mode::Main, Some(home::PVP)) => Action::HomePage(crate::options_ui::Page::Pvp),
             (Mode::Main, Some(home::PACKS)) => Action::HomePage(crate::options_ui::Page::Packs),
             (Mode::Main, Some(home::CREDITS)) => Action::Credits,
             (Mode::Main, Some(home::SCREENSHOTS)) => Action::Screenshots,
-            (Mode::Main, Some(home::STORE)) => home::store_action(),
             (Mode::BanNotice(_), Some(id @ 120..=122)) => {
                 // BanNoticeScreens' callback: Open in Browser opens the link, Copy copies it
                 // and answers no; all of them run `next`.

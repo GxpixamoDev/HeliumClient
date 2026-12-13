@@ -126,7 +126,7 @@ fn add(
         return Err(format!("{}'s dependencies go too deep.", project.title));
     }
     target.folder(project.kind)?;
-    let versions = source.versions(&project)?;
+    let versions = source.versions_for_game(&project, &target.minecraft)?;
     let Some(version) = target.pick(project.kind, &versions).cloned() else {
         return Err(match versions.iter().find_map(|v| v.blocked.clone()) {
             Some(why) => format!("{} can't be installed from here: {why}", project.title),
@@ -142,6 +142,11 @@ fn add(
         });
     };
     for id in &version.required {
+        // Zoomify publishes one Fabric/NeoForge jar. Modrinth lists both Kotlin
+        // runtimes on that file. KotlinLangForge is only for its NeoForge side.
+        if project.id == ZOOMIFY && target.accepts("fabric") && id == "1vrSzlao" {
+            continue;
+        }
         let needed = source
             .project(id)
             .map_err(|e| format!("{} needs {id}: {e}", project.title))?;
@@ -154,6 +159,66 @@ fn add(
     });
     Ok(())
 }
+
+/// Install the official Zoomify release once in a clean Fabric instance. Imported packs and
+/// player-managed jars keep their own dependency set. A failed download can resume using the
+/// entries the browser already recorded. Removing or disabling the mod is a lasting choice.
+pub fn prepare_zoomify(
+    source: &dyn Source,
+    target: &Target,
+    loader_version: &str,
+    home: &Path,
+    progress: &dyn Fn(&str, f32),
+) -> Result<(), String> {
+    if target.loader.as_deref() != Some("fabric") {
+        return Ok(());
+    }
+    // The 26.4 Fabric API requires 0.20.0. Keep instances pinned to older loaders playable.
+    if target.minecraft == "26.4"
+        && semver::Version::parse(loader_version)
+            .map_or(true, |v| v < semver::Version::new(0, 20, 0))
+    {
+        return Ok(());
+    }
+    let marker = home.join(".helium-zoomify");
+    let _lock = super::lock_home(home).map_err(|e| e.to_string())?;
+    if fs::read_to_string(&marker).ok().as_deref() == Some(&target.minecraft) {
+        return Ok(());
+    }
+    let installed = Installed::load(home);
+    let mods = home.join("mods");
+    if mods.is_dir() {
+        for file in fs::read_dir(&mods).map_err(|e| e.to_string())? {
+            let file = file.map_err(|e| e.to_string())?;
+            let name = file.file_name();
+            let name = name.to_string_lossy();
+            if name.ends_with(".jar") || name.ends_with(".jar.disabled") {
+                let path = format!("mods/{}", name.trim_end_matches(".disabled"));
+                if !installed
+                    .entries
+                    .iter()
+                    .any(|e| e.file == path && e.dependency)
+                {
+                    return Ok(());
+                }
+            }
+        }
+    }
+    let project = source.project(ZOOMIFY)?;
+    if project.game_versions.contains(&target.minecraft)
+        && target
+            .pick(
+                Kind::Mod,
+                &source.versions_for_game(&project, &target.minecraft)?,
+            )
+            .is_some()
+    {
+        install(source, target, &project, home, progress)?;
+    }
+    fs::write(marker, &target.minecraft).map_err(|e| e.to_string())
+}
+
+const ZOOMIFY: &str = "w7ThoJFB";
 
 /// Installs `project` (and what it needs) into the instance folder `home`; one already there is
 /// updated to the version chosen.
@@ -226,7 +291,7 @@ pub fn update_for(
     entry: &Entry,
 ) -> Result<Option<Version>, String> {
     let project = source.project(&entry.project)?;
-    let versions = source.versions(&project)?;
+    let versions = source.versions_for_game(&project, &target.minecraft)?;
     Ok(target
         .pick(project.kind, &versions)
         .filter(|v| v.id != entry.version)

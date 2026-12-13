@@ -10,6 +10,7 @@ mod quick_text;
 mod screens;
 mod tiers;
 mod tracker;
+mod zoom;
 
 use markers::Markers;
 use mod_api::client::widgets::{Outcome, Widgets};
@@ -42,8 +43,13 @@ const SETTINGS: &[(&str, bool)] = &[
     ("item_details", false),
     ("locator_players", false),
     ("reduce_loud", false),
+    ("quiet_weather", false),
+    ("quiet_portals", false),
+    ("quiet_caves", false),
+    ("target_outline", false),
     ("mount_motion", false),
     ("frame_stats", false),
+    ("attack_charge", false),
 ];
 
 #[derive(Default)]
@@ -52,6 +58,9 @@ struct State {
     last_settings: Option<u64>,
     enabled: BTreeSet<&'static str>,
     camera: camera::Perspective,
+    target_outline: Option<u32>,
+    outline_color: u32,
+    zoom: zoom::Session,
     map: Option<Minimap>,
     hotbar: hotbar::Hotbar,
     quick_text: quick_text::QuickText,
@@ -88,6 +97,11 @@ impl State {
                     self.enabled.insert(key);
                 }
             }
+            self.outline_color = match host.setting_choice("outline_color").unwrap_or(0) {
+                1 => 0xFFB347,
+                2 => 0xFFFFFF,
+                _ => 0xA98AFF,
+            };
             self.map = self.enabled.contains("minimap").then(|| Minimap {
                 corner: match host.setting_choice("map_corner").unwrap_or(1) {
                     0 => Corner::TopLeft,
@@ -240,11 +254,12 @@ impl Companion {
 impl Hooks for Companion {
     fn register(&self, reg: &mut dyn Registrar, _: &RegistrationContext) {
         for (name, default) in [
-            ("zoom", "key.keyboard.z"),
+            ("zoom", "key.keyboard.c"),
             ("party", "key.keyboard.unknown"),
             ("keys", "key.keyboard.unknown"),
             ("snap", "key.keyboard.unknown"),
             ("timer", "key.keyboard.unknown"),
+            ("hypixel_location", "key.keyboard.unknown"),
         ]
         .into_iter()
         .chain(quick_text::KEYS.map(|key| (key, "key.keyboard.unknown")))
@@ -259,11 +274,12 @@ impl Hooks for Companion {
             "zoom_factor",
             format!("{ID}.zoom_factor"),
             2.,
-            12.,
+            10.,
             1.,
             4.,
         ));
         for (key, min, max, step, default) in [
+            ("zoom_sensitivity", 0.1, 1.0, 0.1, 1.0),
             ("map_size", 64., 128., 32., 64.),
             ("map_scale", 0.5, 4., 0.5, 2.),
         ] {
@@ -282,6 +298,19 @@ impl Hooks for Companion {
             ["top_left", "top_right", "bottom_left", "bottom_right"].map(|s| format!("{ID}.{s}")),
             1,
         ));
+        let _ = reg.register_setting(SettingSpec::choice(
+            "outline_color",
+            format!("{ID}.outline_color"),
+            ["violet", "amber", "white"].map(|s| format!("{ID}.{s}")),
+            0,
+        ));
+        for (key, default) in [
+            ("zoom_toggle", false),
+            ("zoom_wheel", true),
+            ("zoom_smooth", true),
+        ] {
+            let _ = reg.register_setting(SettingSpec::toggle(key, format!("{ID}.{key}"), default));
+        }
         for &(key, default) in SETTINGS {
             let _ = reg.register_setting(SettingSpec::toggle(key, format!("{ID}.{key}"), default));
         }
@@ -292,15 +321,44 @@ impl Hooks for Companion {
     }
 
     fn zoom(&self, host: &dyn ClientHost, _: &mut ZoomEvent) -> Option<Zoom> {
-        if !host.is_down(ID, "zoom") {
+        let mut state = self.0.lock().unwrap();
+        if !host.playing() {
+            state.zoom = zoom::Session::default();
             return None;
         }
-        let factor = host.setting_f64("zoom_factor").unwrap_or(4.) as f32;
+        if !state.zoom.active(
+            host.setting_bool("zoom_toggle").unwrap_or(false),
+            host.is_down(ID, "zoom"),
+        ) {
+            return None;
+        }
+        let factor = state
+            .zoom
+            .factor(host.setting_f64("zoom_factor").unwrap_or(4.).clamp(2., 10.) as f32);
         Some(Zoom {
             factor,
-            smooth: true,
-            turn: 1. / factor,
+            smooth: host.setting_bool("zoom_smooth").unwrap_or(true),
+            turn: host.setting_f64("zoom_sensitivity").unwrap_or(1.) as f32 / factor,
         })
+    }
+
+    fn mouse_scrolling(&self, host: &mut dyn ClientHost, event: &mut MouseScrollingEvent) -> Flow {
+        let mut state = self.0.lock().unwrap();
+        if event.scroll[1] == 0.0
+            || !host.playing()
+            || !host.setting_bool("zoom_wheel").unwrap_or(true)
+            || !state.zoom.active(
+                host.setting_bool("zoom_toggle").unwrap_or(false),
+                host.is_down(ID, "zoom"),
+            )
+        {
+            return Flow::Continue;
+        }
+        state.zoom.scroll(
+            event.accumulated[1],
+            host.setting_f64("zoom_factor").unwrap_or(4.).clamp(2., 10.) as f32,
+        );
+        Flow::Cancel
     }
 
     fn register_client_commands(
@@ -420,12 +478,35 @@ impl Hooks for Companion {
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
         let mut state = self.0.lock().unwrap();
+        let pressed = host.consume_click(ID, "zoom");
+        if host.playing() {
+            state.zoom.tick(
+                host.setting_bool("zoom_toggle").unwrap_or(false),
+                pressed,
+                host.is_down(ID, "zoom"),
+            );
+        } else {
+            state.zoom = zoom::Session::default();
+        }
         if !host.playing() && host.mod_screen() != Some(ID) {
             return;
         }
         if host.playing() {
             state.quick_text.tick(host);
+            if host.consume_click(ID, "hypixel_location")
+                && let Err(key) = state.location.request(host)
+            {
+                notice(host, key);
+            }
         }
+        state.target_outline = if host.playing() && state.enabled.contains("target_outline") {
+            match host.crosshair_target() {
+                Some(CrosshairTarget::Entity { entity, .. }) => Some(entity.id()),
+                _ => None,
+            }
+        } else {
+            None
+        };
         let riding = state.enabled.contains("ride_view");
         state.camera.update(host, riding);
         if host.consume_click(ID, "timer") {
@@ -482,12 +563,18 @@ impl Hooks for Companion {
         state.update_hud(host, now);
     }
 
+    fn screen_init_post(&self, _: &dyn ClientHost, _: &mut ScreenInitPostEvent<'_>) {
+        self.0.lock().unwrap().zoom = zoom::Session::default();
+    }
+
     fn client_level_unload(&self, host: &mut dyn ClientHost, _: &mut ClientLevelUnloadEvent<'_>) {
         let mut state = self.0.lock().unwrap();
         state.camera.reset(host);
+        state.zoom = zoom::Session::default();
         state.open_page = None;
         state.markers = Markers::default();
         state.location = location::Location::default();
+        state.target_outline = None;
         state.labels.clear();
         state.screen = None;
         state.message = None;
@@ -499,6 +586,16 @@ impl Hooks for Companion {
         }
         let state = self.0.lock().unwrap();
         let [width, height] = event.batch.size();
+        if state.enabled.contains("attack_charge")
+            && let Some(charge) = host.local_attack_strength_scale(0.0)
+            && (0.0..1.0).contains(&charge)
+        {
+            let label = format!("{:.0}%", charge * 100.);
+            let x = (width - event.batch.text_width(&label)) * 0.5;
+            event
+                .batch
+                .text(&label, [x, height * 0.5 + 18.0], 0xffede8ff, true);
+        }
         if state.enabled.contains("player_model")
             && let Some(player) = host.local_player()
         {
@@ -566,17 +663,35 @@ impl Hooks for Companion {
         Flow::Continue
     }
 
-    fn play_sound(&self, _: &dyn LoopContext, event: &mut PlaySoundEvent<'_>) {
-        if self.0.lock().unwrap().enabled.contains("reduce_loud")
-            && let Some(sound) = event.sound.as_mut()
-            && matches!(
-                sound.identifier.as_str(),
-                "minecraft:entity.lightning_bolt.thunder"
-                    | "minecraft:entity.generic.explode"
-                    | "entity.lightning_bolt.thunder"
-                    | "entity.generic.explode"
-            )
+    fn entity_outline(&self, _: &dyn ClientHost, event: &mut EntityOutlineEvent<'_>) {
+        let state = self.0.lock().unwrap();
+        if state.target_outline == Some(event.entity_id)
+            && event.kind != "minecraft:player"
+            && event.outline.is_none()
         {
+            *event.outline = Some(state.outline_color);
+        }
+    }
+
+    fn play_sound(&self, _: &dyn LoopContext, event: &mut PlaySoundEvent<'_>) {
+        let Some(sound) = event.sound.as_mut() else {
+            return;
+        };
+        let state = self.0.lock().unwrap();
+        let id = sound
+            .identifier
+            .strip_prefix("minecraft:")
+            .unwrap_or(&sound.identifier);
+        let soften = (state.enabled.contains("reduce_loud")
+            && matches!(
+                id,
+                "entity.lightning_bolt.thunder" | "entity.generic.explode"
+            ))
+            || (state.enabled.contains("quiet_weather")
+                && matches!(sound.source, SoundSource::Weather))
+            || (state.enabled.contains("quiet_portals") && id.starts_with("block.portal."))
+            || (state.enabled.contains("quiet_caves") && id == "ambient.cave");
+        if soften {
             sound.volume *= 0.25;
         }
     }

@@ -19,7 +19,7 @@ const PARTS: [&dyn Hooks; 7] = [
     &horizon_friends::game::HOOKS,
     // The official server in the player's server list.
     &horizon_official_servers::HOOKS,
-    // "Playing Horizon" on the player's Discord profile.
+    // "Playing Helium Client" on the player's Discord profile.
     &horizon_discord::HOOKS,
     // The player's own name over their head in third person (docs/extras.md).
     &horizon_name_tag::HOOKS,
@@ -66,12 +66,6 @@ pub fn register() {
     horizon_game::set_icon_png(include_bytes!("../../../helium/brand/icon-64.png"));
     horizon_game::set_launcher_download("https://github.com/GxpixamoDev/HeliumClient/releases");
     horizon_game::give_menu_look();
-    let store = if std::env::var_os("HELIUM_BUNDLED_CLIENT").is_some() {
-        std::env::var("HELIUM_STORE_URL").unwrap_or_else(|_| "https://network.client.playhelium.click/shop".into())
-    } else {
-        horizon_addresses::SHOP.to_string()
-    };
-    horizon_game::set_home_store(store.leak());
     let late = PARTS.into_iter().map(hooks::register);
     let late = late.chain(STORES.into_iter().map(settings::register));
     let late = late.chain(MOD_LINKS.iter().map(mod_links::register));

@@ -82,8 +82,9 @@ pub fn crate_mappings() -> &'static [&'static [(&'static str, &'static str, &'st
 /// Horizon's own key mappings: kept with registered defaults so standalone tests and
 /// defaults without external crates registered retain their fallback bindings.
 pub const HORIZON_MAPPINGS: &[(&str, &str, &str)] = &[
-    // The emote wheel (docs/cosmetics.md), on a key vanilla leaves free.
-    ("key.emote", "key.keyboard.b", "multiplayer"),
+    // Helium settings and the optional independent camera binding.
+    ("key.helium.settings", "key.keyboard.right.shift", "misc"),
+    ("key.helium.freelook", "key.keyboard.unknown", "misc"),
     // Fullbright (`extras.fullbright`), unbound until a player picks a key: vanilla has only the
     // gamma slider.
     ("key.fullbright", "key.keyboard.unknown", "misc"),
@@ -771,17 +772,27 @@ mod tests {
     fn horizon_saved_falls_back_when_no_crates_registered() {
         let mut keys = KeyBinds::default();
         let saved = keys.horizon_saved();
-        assert_eq!(saved.len(), 2);
-        assert_eq!(saved[0], ("key.emote", "key.keyboard.b".to_string()));
+        assert_eq!(saved.len(), 3);
+        assert_eq!(
+            saved[0],
+            (
+                "key.helium.settings",
+                "key.keyboard.right.shift".to_string()
+            )
+        );
         assert_eq!(
             saved[1],
+            ("key.helium.freelook", "key.keyboard.unknown".to_string())
+        );
+        assert_eq!(
+            saved[2],
             ("key.fullbright", "key.keyboard.unknown".to_string())
         );
-        keys.set("key.emote", "key.keyboard.v");
+        keys.set("key.helium.settings", "key.keyboard.v");
         let saved_rebound = keys.horizon_saved();
         assert_eq!(
             saved_rebound[0],
-            ("key.emote", "key.keyboard.v".to_string())
+            ("key.helium.settings", "key.keyboard.v".to_string())
         );
     }
     #[test]
@@ -798,10 +809,11 @@ mod tests {
         assert_eq!(active[1].1, "key.keyboard.x");
         // Verify fallback is empty when registered is provided
         let fallback_only: Vec<_> = active_non_vanilla(&[]).collect();
-        assert_eq!(fallback_only.len(), 2);
-        assert_eq!(fallback_only[0].0, "key.emote");
-        assert_eq!(fallback_only[0].1, "key.keyboard.b");
-        assert_eq!(fallback_only[1].0, "key.fullbright");
+        assert_eq!(fallback_only.len(), 3);
+        assert_eq!(fallback_only[0].0, "key.helium.settings");
+        assert_eq!(fallback_only[0].1, "key.keyboard.right.shift");
+        assert_eq!(fallback_only[1].0, "key.helium.freelook");
+        assert_eq!(fallback_only[2].0, "key.fullbright");
         assert_eq!(fallback_only[1].1, "key.keyboard.unknown");
     }
     #[test]

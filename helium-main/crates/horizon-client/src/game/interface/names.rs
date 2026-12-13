@@ -442,6 +442,11 @@ impl Game<'_> {
                     lift = f64::from(9.0f32 * 1.15 * 0.025);
                 }
                 lines.push((shown, lift));
+                if player {
+                    for (line, _) in &mut lines {
+                        remove_tag_underline(line);
+                    }
+                }
                 let l = self.world.light(
                     m.position.x.floor() as i32,
                     (m.position.y + f64::from(m.height())).floor() as i32,
@@ -794,6 +799,15 @@ impl Game<'_> {
             } else {
                 0.0
             };
+            // Include the transparent mark in the font layout so the whole name bar
+            // stays centered and the same background covers both icon and text.
+            let decorated;
+            let text = if marks.helium && n == last {
+                decorated = helium_name(text);
+                &decorated
+            } else {
+                text
+            };
             batch.vertices.clear();
             // Font.prepareText, as any text: bold, italic, fonts and each
             // glyph's own box (accented.png's are 12 pixels tall).
@@ -814,39 +828,6 @@ impl Game<'_> {
                     if background { BACKGROUND } else { 0 },
                 ),
             };
-            if let Some(mark) = marks.mark.filter(|_| n == last) {
-                let x = -self.gui.atlas.font.width_text(text) / 2.0 - 10.0;
-                // 8 text pixels square, a pixel left of the background.
-                for &(mx, my, w, h, argb) in mark {
-                    let a = text_alpha * (argb >> 24) / 255;
-                    batch.fill(
-                        &self.gui.atlas,
-                        x + f32::from(mx),
-                        y0 + f32::from(my),
-                        f32::from(w),
-                        f32::from(h),
-                        horizon_client::hud_layout::abgr(a << 24 | argb & 0xFF_FFFF),
-                    );
-                }
-            }
-            if let Some(style) = marks.style.filter(|_| n == last) {
-                let width = self.gui.atlas.font.width_text(text);
-                let x = -width / 2.0;
-                let alpha = text_alpha << 24;
-                // The badge, 8 text pixels square, a pixel right of the background.
-                batch.rect_uv(x + width + 2.0, y0, 8.0, 8.0, style.mark, alpha | 0xFF_FFFF);
-                // The line, a pixel tall, under the background (which runs from -1 to 9).
-                batch.fill(
-                    &self.gui.atlas,
-                    x - 1.0,
-                    y0 + 9.0,
-                    width + 1.0,
-                    1.0,
-                    // The batch takes RGBA: the line as ARGB, swapped.
-                    horizon_client::hud_layout::abgr(alpha | style.line),
-                );
-            }
-
             for (i, quad) in batch.vertices.as_chunks::<6>().0.iter().enumerate() {
                 let shift = if i * 6 < behind {
                     away
@@ -971,6 +952,31 @@ pub(super) fn cosmetic_lift(top: f32, scale: f32) -> f64 {
     (item + unit - bottom).max(0.0)
 }
 
+fn remove_tag_underline(text: &mut Text) {
+    if text
+        .spans
+        .iter()
+        .any(|span| span.style.underlined == Some(true))
+    {
+        *text = text.map_styles(|style| style.underlined = None);
+    }
+}
+
+fn helium_name(name: &Text) -> Text {
+    use horizon_client::text::{InlineObject, Style};
+    let mark = Style {
+        inline_object: Some(InlineObject::Atlas {
+            atlas: "minecraft:gui".into(),
+            sprite: horizon_client::mark_sprite::SPRITE.into(),
+            fallback: "H".into(),
+        }),
+        ..Style::default()
+    };
+    Text::styled("\u{fffc}", mark)
+        .append(" ")
+        .append(name.clone())
+}
+
 /// A name tag: where it hangs, its lines (text, lift), the packed light at
 /// the entity and whether it is discrete.
 struct NameTag {
@@ -981,24 +987,13 @@ struct NameTag {
     marks: Marks,
 }
 
-/// What a hook draws by a player's name (`horizon_hooks::players::NameDecoration`): a mark
-/// before it (Horizon's: they play Horizon) and a name tag style.
+/// The local player's Helium mark and the model's name anchor adjustment.
 #[derive(Clone, Copy, Default)]
 pub(super) struct Marks {
-    pub mark: Option<horizon_hooks::players::Mark>,
-    pub style: Option<TagStyle>,
+    pub helium: bool,
     /// How high the cosmetics drawn on their body get above the neck, in model pixels: the tag
     /// goes up over a tall one (`cosmetic_lift`).
     pub top: Option<f32>,
-}
-
-/// A cosmetic name tag style: a badge after the name and a line under it.
-#[derive(Clone, Copy)]
-pub(super) struct TagStyle {
-    /// The mark's place in the GUI atlas.
-    pub mark: horizon_client::hud::Rect,
-    /// The line's colour, `0xrrggbb`.
-    pub line: u32,
 }
 
 /// `Entity.DATA_CUSTOM_NAME` of a mob named `name`: its component with its style (a name
@@ -1105,6 +1100,39 @@ mod tests {
         let bytes: &[u8] = bytemuck::cast_slice(&batch.vertices);
         assert_eq!(bytes, bytemuck::cast_slice::<_, u8>(&fresh.vertices));
         bytes.to_vec()
+    }
+
+    #[test]
+    fn helium_logo_is_inside_the_name_background_and_name_formatting_is_preserved() {
+        use horizon_client::hud::Rect;
+        let mut atlas = tag_font();
+        let rect = Rect {
+            u0: 0.11,
+            v0: 0.12,
+            u1: 0.13,
+            v1: 0.14,
+            w: 8,
+            h: 8,
+        };
+        atlas
+            .sprites
+            .insert(horizon_client::mark_sprite::SPRITE.into(), rect);
+        let mut name = Text::literal("§n§la").resolve_legacy();
+        assert!(name.spans.iter().any(|s| s.style.underlined == Some(true)));
+        remove_tag_underline(&mut name);
+        assert!(name.spans.iter().all(|s| s.style.underlined != Some(true)));
+        assert!(name.spans.iter().any(|s| s.style.is_bold()));
+        let mut batch = HudBatch::scratch([1, 1]);
+        let behind = batch.name_tag(&atlas, &helium_name(&name), 0.0, u32::MAX, 0x3f00_0000);
+        let left = batch.vertices[..behind]
+            .iter()
+            .map(|v| v.pos[0])
+            .fold(f32::INFINITY, f32::min);
+        let icon = batch.vertices[behind..]
+            .iter()
+            .find(|v| v.uv == [rect.u0, rect.v0])
+            .unwrap();
+        assert!(icon.pos[0] >= left && icon.pos[0] < 0.0);
     }
 
     #[test]

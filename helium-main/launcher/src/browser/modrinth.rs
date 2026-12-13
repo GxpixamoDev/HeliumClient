@@ -297,6 +297,39 @@ fn parse_search_page(found: &Value, query: &Query) -> Result<SearchPage, String>
     })
 }
 
+fn project_versions(project: &Project, filter: &str) -> Result<Vec<Version>, String> {
+    let found = get(&format!(
+        "{API}/project/{}/version{filter}",
+        encode(&project.id)
+    ))?;
+    let mut all: Vec<Version> = found
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|v| v["status"].as_str().is_none_or(|s| s == "listed"))
+        .filter_map(parse_version)
+        .collect();
+    if project.kind == Kind::Shader {
+        for version in &mut all {
+            version.files.retain(|file| {
+                file.name
+                    .rsplit_once('.')
+                    .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("zip"))
+            });
+        }
+        all.retain(|version| {
+            !version.files.is_empty()
+                && version
+                    .loaders
+                    .iter()
+                    .any(|l| super::SHADER_LOADERS.contains(&l.as_str()))
+        });
+    }
+    // Modrinth lists newest first already; ISO dates sort as text.
+    all.sort_by(|a, b| b.published.cmp(&a.published));
+    Ok(all)
+}
+
 impl Source for Modrinth {
     fn id(&self) -> SourceId {
         SourceId::Modrinth
@@ -317,33 +350,16 @@ impl Source for Modrinth {
     }
 
     fn versions(&self, project: &Project) -> Result<Vec<Version>, String> {
-        let found = get(&format!("{API}/project/{}/version", encode(&project.id)))?;
-        let mut all: Vec<Version> = found
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|v| v["status"].as_str().is_none_or(|s| s == "listed"))
-            .filter_map(parse_version)
-            .collect();
-        if project.kind == Kind::Shader {
-            for version in &mut all {
-                version.files.retain(|file| {
-                    file.name
-                        .rsplit_once('.')
-                        .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("zip"))
-                });
-            }
-            all.retain(|version| {
-                !version.files.is_empty()
-                    && version
-                        .loaders
-                        .iter()
-                        .any(|l| super::SHADER_LOADERS.contains(&l.as_str()))
-            });
-        }
-        // Modrinth lists newest first already; ISO dates sort as text.
-        all.sort_by(|a, b| b.published.cmp(&a.published));
-        Ok(all)
+        project_versions(project, "")
+    }
+
+    fn versions_for_game(
+        &self,
+        project: &Project,
+        minecraft: &str,
+    ) -> Result<Vec<Version>, String> {
+        let games = serde_json::json!([minecraft]).to_string();
+        project_versions(project, &format!("?game_versions={}", encode(&games)))
     }
 
     fn details(&self, project: &Project) -> Result<details::Details, String> {

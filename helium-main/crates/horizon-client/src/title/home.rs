@@ -2,22 +2,10 @@
 //! controller and narration all use the same rectangles, at every GUI scale.
 use super::*;
 use crate::ui_theme::{Face, Ui, color::hex};
-use std::sync::OnceLock;
-
-static SHOP: OnceLock<&'static str> = OnceLock::new();
-pub fn set_home_store(url: &'static str) {
-    let _ = SHOP.set(url);
-}
 pub(super) fn active() -> bool {
-    SHOP.get().is_some() && crate::menu_style::get().fonts.is_some()
+    crate::menu_style::get().fonts.is_some()
 }
-pub(super) fn store_action() -> Action {
-    SHOP.get()
-        .map_or(Action::None, |url| Action::OpenUri((*url).into()))
-}
-pub(super) const COSMETICS: u8 = 120;
 pub(super) const SCREENSHOTS: u8 = 121;
-pub(super) const STORE: u8 = 122;
 pub(super) const PROFILE: u8 = 123;
 pub(super) const REPLAY: u8 = 124;
 pub(super) const PVP: u8 = 125;
@@ -61,18 +49,11 @@ pub(super) fn buttons(title: &Title, w: f32, h: f32) -> Vec<Button> {
         (1, "singleplayer", "menu.singleplayer", "Singleplayer"),
         (4, "multiplayer", "menu.multiplayer", "Multiplayer"),
         (
-            COSMETICS,
-            "cosmetics",
-            "horizon.extras.header.cosmetics",
-            "Cosmetics",
-        ),
-        (
             SCREENSHOTS,
             "screenshots",
             "horizon.home.screenshots",
             "Screenshots",
         ),
-        (STORE, "store", "horizon.home.store", "Store"),
     ]
     .into_iter()
     .enumerate()
@@ -95,7 +76,7 @@ pub(super) fn buttons(title: &Title, w: f32, h: f32) -> Vec<Button> {
         "menu.quit",
         "Quit Game",
         cx - 118.0 * u,
-        h - 130.0 * u,
+        cy + 112.0 * u,
         236.0 * u,
         54.0 * u,
         true,
@@ -298,7 +279,6 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
         hex(0x909399, 255)
     };
     let (plate, outline) = match b.id {
-        STORE => (0xb72b37, 0xd8454c),
         2 => (0x331c20, 0x472326),
         8 => (0x4c354f, 0x8a5985),
         PVP => (0x20414b, 0x3b6970),
@@ -306,7 +286,6 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
         _ => (0x101316, 0x20262b),
     };
     if b.id != CREDITS {
-        let start = ui.batch.vertices.len();
         ui.rounded(
             x,
             y,
@@ -315,22 +294,6 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
             6.0 * s,
             hex(if hover { 0x343b43 } else { plate }, 250),
         );
-        if b.id == STORE {
-            for vertex in &mut ui.batch.vertices[start..] {
-                let t = ((vertex.pos[0] - b.x) / b.w).clamp(0.0, 1.0);
-                let red = if hover {
-                    249.0 - 122.0 * t
-                } else {
-                    223.0 - 166.0 * t
-                };
-                vertex.color = rgba(
-                    red as u8,
-                    (51.0 - 24.0 * t) as u8,
-                    (61.0 - 28.0 * t) as u8,
-                    255,
-                );
-            }
-        }
         ui.border(
             x,
             y,
@@ -397,9 +360,7 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
         let icon = match b.id {
             1 | PROFILE => 0,
             4 => 1,
-            COSMETICS => 2,
             SCREENSHOTS => 3,
-            STORE => 4,
             9 => 5,
             5 => 6,
             3 => 7,
@@ -427,7 +388,7 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
                 white,
             );
         } else {
-            let label = if matches!(b.id, 2 | STORE) {
+            let label = if b.id == 2 {
                 b.label.to_uppercase()
             } else {
                 b.label.clone()
@@ -446,7 +407,17 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
             let text_w = ui.measure(Face::SemiBold, size, &label);
             let extra = if b.id == 2 { 0.0 } else { 28.0 * s };
             let start = x + (bw - text_w - extra) * 0.5;
-            if b.id != 2 {
+            if b.id == PROFILE {
+                ui.batch.sprite_scaled(
+                    atlas,
+                    crate::mark_sprite::SPRITE,
+                    start / k,
+                    b.y + (b.h - 19.0 * u) * 0.5,
+                    19.0 * u,
+                    19.0 * u,
+                    u32::MAX,
+                );
+            } else if b.id != 2 {
                 glyph(
                     ui.batch,
                     atlas,

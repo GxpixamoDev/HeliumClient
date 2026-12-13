@@ -23,11 +23,14 @@ pub(crate) fn register() {
     if let Err(e) = super::cosmetics::register() {
         log::error!("Cosmetics: their hooks came too late: {e}");
     }
-    // Fullbright key mapping (#18700): always registered, as the emote key is.
-    static FULLBRIGHT: &horizon_hooks::actions::Mappings =
-        &[("key.fullbright", "key.keyboard.unknown", "misc")];
-    if let Err(e) = horizon_hooks::actions::register(FULLBRIGHT) {
-        log::error!("Fullbright key: its mapping came too late: {e}");
+    // Client shortcuts also appear in the Controls screen.
+    static SHORTCUTS: &horizon_hooks::actions::Mappings = &[
+        ("key.fullbright", "key.keyboard.unknown", "misc"),
+        ("key.helium.settings", "key.keyboard.right.shift", "misc"),
+        ("key.helium.freelook", "key.keyboard.unknown", "misc"),
+    ];
+    if let Err(e) = horizon_hooks::actions::register(SHORTCUTS) {
+        log::error!("Client shortcuts registered too late: {e}");
     }
 }
 
@@ -584,7 +587,10 @@ impl Game<'_> {
             self.serving.is_none(),
             "a server thread calls no client hook"
         );
-        let mut marks = super::names::Marks::default();
+        let mut marks = super::names::Marks {
+            helium: own,
+            top: None,
+        };
         if !engine::any() {
             return marks;
         }
@@ -594,22 +600,7 @@ impl Game<'_> {
             (false, None) => return marks,
         };
         if let Some(d) = engine::name_decoration(&model, &HookSprites(self)) {
-            marks.mark = d.mark;
             marks.top = d.top;
-            marks.style = d.badge.map(|b| {
-                let [u0, v0, u1, v1] = b.uv;
-                super::names::TagStyle {
-                    mark: horizon_client::hud::Rect {
-                        u0,
-                        v0,
-                        u1,
-                        v1,
-                        w: 8,
-                        h: 8,
-                    },
-                    line: b.line,
-                }
-            });
         }
         marks
     }
