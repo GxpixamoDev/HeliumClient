@@ -45,6 +45,7 @@ const SETTINGS: &[(&str, bool)] = &[
     ("reduce_loud", false),
     ("mount_motion", false),
     ("frame_stats", false),
+    ("attack_charge", false),
 ];
 
 #[derive(Default)]
@@ -261,7 +262,7 @@ impl Hooks for Companion {
             "zoom_factor",
             format!("{ID}.zoom_factor"),
             2.,
-            12.,
+            10.,
             1.,
             4.,
         ));
@@ -285,7 +286,11 @@ impl Hooks for Companion {
             ["top_left", "top_right", "bottom_left", "bottom_right"].map(|s| format!("{ID}.{s}")),
             1,
         ));
-        for (key, default) in [("zoom_toggle", false), ("zoom_wheel", true), ("zoom_smooth", true)] {
+        for (key, default) in [
+            ("zoom_toggle", false),
+            ("zoom_wheel", true),
+            ("zoom_smooth", true),
+        ] {
             let _ = reg.register_setting(SettingSpec::toggle(key, format!("{ID}.{key}"), default));
         }
         for &(key, default) in SETTINGS {
@@ -303,10 +308,15 @@ impl Hooks for Companion {
             state.zoom = zoom::Session::default();
             return None;
         }
-        if !state.zoom.active(host.setting_bool("zoom_toggle").unwrap_or(false), host.is_down(ID, "zoom")) {
+        if !state.zoom.active(
+            host.setting_bool("zoom_toggle").unwrap_or(false),
+            host.is_down(ID, "zoom"),
+        ) {
             return None;
         }
-        let factor = state.zoom.factor(host.setting_f64("zoom_factor").unwrap_or(4.) as f32);
+        let factor = state
+            .zoom
+            .factor(host.setting_f64("zoom_factor").unwrap_or(4.).clamp(2., 10.) as f32);
         Some(Zoom {
             factor,
             smooth: host.setting_bool("zoom_smooth").unwrap_or(true),
@@ -316,11 +326,20 @@ impl Hooks for Companion {
 
     fn mouse_scrolling(&self, host: &mut dyn ClientHost, event: &mut MouseScrollingEvent) -> Flow {
         let mut state = self.0.lock().unwrap();
-        if event.scroll[1] == 0.0 || !host.playing() || !host.setting_bool("zoom_wheel").unwrap_or(true)
-            || !state.zoom.active(host.setting_bool("zoom_toggle").unwrap_or(false), host.is_down(ID, "zoom")) {
+        if event.scroll[1] == 0.0
+            || !host.playing()
+            || !host.setting_bool("zoom_wheel").unwrap_or(true)
+            || !state.zoom.active(
+                host.setting_bool("zoom_toggle").unwrap_or(false),
+                host.is_down(ID, "zoom"),
+            )
+        {
             return Flow::Continue;
         }
-        state.zoom.scroll(event.accumulated[1], host.setting_f64("zoom_factor").unwrap_or(4.) as f32);
+        state.zoom.scroll(
+            event.accumulated[1],
+            host.setting_f64("zoom_factor").unwrap_or(4.).clamp(2., 10.) as f32,
+        );
         Flow::Cancel
     }
 
@@ -443,7 +462,11 @@ impl Hooks for Companion {
         let mut state = self.0.lock().unwrap();
         let pressed = host.consume_click(ID, "zoom");
         if host.playing() {
-            state.zoom.tick(host.setting_bool("zoom_toggle").unwrap_or(false), pressed, host.is_down(ID, "zoom"));
+            state.zoom.tick(
+                host.setting_bool("zoom_toggle").unwrap_or(false),
+                pressed,
+                host.is_down(ID, "zoom"),
+            );
         } else {
             state.zoom = zoom::Session::default();
         }
@@ -509,6 +532,10 @@ impl Hooks for Companion {
         state.update_hud(host, now);
     }
 
+    fn screen_init_post(&self, _: &dyn ClientHost, _: &mut ScreenInitPostEvent<'_>) {
+        self.0.lock().unwrap().zoom = zoom::Session::default();
+    }
+
     fn client_level_unload(&self, host: &mut dyn ClientHost, _: &mut ClientLevelUnloadEvent<'_>) {
         let mut state = self.0.lock().unwrap();
         state.camera.reset(host);
@@ -527,6 +554,16 @@ impl Hooks for Companion {
         }
         let state = self.0.lock().unwrap();
         let [width, height] = event.batch.size();
+        if state.enabled.contains("attack_charge")
+            && let Some(charge) = host.local_attack_strength_scale(0.0)
+            && (0.0..1.0).contains(&charge)
+        {
+            let label = format!("{:.0}%", charge * 100.);
+            let x = (width - event.batch.text_width(&label)) * 0.5;
+            event
+                .batch
+                .text(&label, [x, height * 0.5 + 18.0], 0xffede8ff, true);
+        }
         if state.enabled.contains("player_model")
             && let Some(player) = host.local_player()
         {

@@ -126,7 +126,7 @@ fn add(
         return Err(format!("{}'s dependencies go too deep.", project.title));
     }
     target.folder(project.kind)?;
-    let versions = source.versions(&project)?;
+    let versions = source.versions_for_game(&project, &target.minecraft)?;
     let Some(version) = target.pick(project.kind, &versions).cloned() else {
         return Err(match versions.iter().find_map(|v| v.blocked.clone()) {
             Some(why) => format!("{} can't be installed from here: {why}", project.title),
@@ -186,7 +186,11 @@ pub fn prepare_zoomify(
             let name = name.to_string_lossy();
             if name.ends_with(".jar") || name.ends_with(".jar.disabled") {
                 let path = format!("mods/{}", name.trim_end_matches(".disabled"));
-                if !installed.entries.iter().any(|e| e.file == path && e.dependency) {
+                if !installed
+                    .entries
+                    .iter()
+                    .any(|e| e.file == path && e.dependency)
+                {
                     return Ok(());
                 }
             }
@@ -194,7 +198,12 @@ pub fn prepare_zoomify(
     }
     let project = source.project(ZOOMIFY)?;
     if project.game_versions.contains(&target.minecraft)
-        && target.pick(Kind::Mod, &source.versions(&project)?).is_some()
+        && target
+            .pick(
+                Kind::Mod,
+                &source.versions_for_game(&project, &target.minecraft)?,
+            )
+            .is_some()
     {
         install(source, target, &project, home, progress)?;
     }
@@ -274,7 +283,7 @@ pub fn update_for(
     entry: &Entry,
 ) -> Result<Option<Version>, String> {
     let project = source.project(&entry.project)?;
-    let versions = source.versions(&project)?;
+    let versions = source.versions_for_game(&project, &target.minecraft)?;
     Ok(target
         .pick(project.kind, &versions)
         .filter(|v| v.id != entry.version)

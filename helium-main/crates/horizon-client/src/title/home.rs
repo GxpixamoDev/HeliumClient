@@ -408,8 +408,15 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
             let extra = if b.id == 2 { 0.0 } else { 28.0 * s };
             let start = x + (bw - text_w - extra) * 0.5;
             if b.id == PROFILE {
-                ui.batch.sprite_scaled(atlas, crate::mark_sprite::SPRITE, start / k,
-                    b.y + (b.h - 19.0 * u) * 0.5, 19.0 * u, 19.0 * u, u32::MAX);
+                ui.batch.sprite_scaled(
+                    atlas,
+                    crate::mark_sprite::SPRITE,
+                    start / k,
+                    b.y + (b.h - 19.0 * u) * 0.5,
+                    19.0 * u,
+                    19.0 * u,
+                    u32::MAX,
+                );
             } else if b.id != 2 {
                 glyph(
                     ui.batch,

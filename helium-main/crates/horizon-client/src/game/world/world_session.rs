@@ -71,7 +71,7 @@ impl Game<'_> {
             Action::DataPacks { dir, selected } => {
                 self.keys.clear();
                 self.set_screen(Screen::Options);
-                self.options_from_title = true;
+                self.options_skip_pause = true;
                 let resources = self.vanilla_root();
                 let additional = self
                     .discover_mod_packs(mod_api::PackType::ServerData)

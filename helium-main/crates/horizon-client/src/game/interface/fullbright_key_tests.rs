@@ -116,3 +116,26 @@ fn a_mouse_bound_fullbright_press_toggles_the_extra_and_keeps_the_buttons_mappin
         );
     });
 }
+
+#[test]
+fn helium_shortcut_opens_settings_only_in_game_and_can_be_rebound() {
+    with_playing_game(|game, _| {
+        assert!(!game.helium_settings_press("key.keyboard.left.shift"));
+        game.screen = Screen::Chat;
+        assert!(!game.helium_settings_press("key.keyboard.right.shift"));
+        game.screen = Screen::Playing;
+        assert!(game.helium_settings_press("key.keyboard.right.shift"));
+        assert_eq!(game.screen, Screen::Options);
+        assert_eq!(
+            game.ui.options.page(),
+            horizon_client::options_ui::Page::Horizon
+        );
+        assert!(game.options_skip_pause);
+        game.screen = Screen::Playing;
+        game.settings
+            .keys
+            .set("key.helium.settings", "key.keyboard.f8");
+        assert!(!game.helium_settings_press("key.keyboard.right.shift"));
+        assert!(game.helium_settings_press("key.keyboard.f8"));
+    });
+}

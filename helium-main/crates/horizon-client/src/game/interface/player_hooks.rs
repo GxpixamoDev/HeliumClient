@@ -24,9 +24,10 @@ pub(crate) fn register() {
         log::error!("Cosmetics: their hooks came too late: {e}");
     }
     // Client shortcuts also appear in the Controls screen.
-    static SHORTCUTS: &horizon_hooks::actions::Mappings =
-        &[("key.fullbright", "key.keyboard.unknown", "misc"),
-          ("key.helium.settings", "key.keyboard.right.shift", "misc")];
+    static SHORTCUTS: &horizon_hooks::actions::Mappings = &[
+        ("key.fullbright", "key.keyboard.unknown", "misc"),
+        ("key.helium.settings", "key.keyboard.right.shift", "misc"),
+    ];
     if let Err(e) = horizon_hooks::actions::register(SHORTCUTS) {
         log::error!("Client shortcuts registered too late: {e}");
     }
@@ -585,7 +586,10 @@ impl Game<'_> {
             self.serving.is_none(),
             "a server thread calls no client hook"
         );
-        let mut marks = super::names::Marks { helium: own, top: None };
+        let mut marks = super::names::Marks {
+            helium: own,
+            top: None,
+        };
         if !engine::any() {
             return marks;
         }

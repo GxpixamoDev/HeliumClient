@@ -1220,7 +1220,13 @@ impl SubtitleOverlay {
     }
 
     /// Color offscreen sound cues by direction while preserving the age fade and arrows.
-    pub fn extract_with_directions(&mut self, frame: &SubtitleFrame, font: &Font, now: i64, color_directions: bool) -> Vec<GuiDraw> {
+    pub fn extract_with_directions(
+        &mut self,
+        frame: &SubtitleFrame,
+        font: &Font,
+        now: i64,
+        color_directions: bool,
+    ) -> Vec<GuiDraw> {
         let mut out = Vec::new();
         if self.listening != frame.show {
             self.listening = frame.show;

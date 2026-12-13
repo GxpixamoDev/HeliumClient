@@ -91,7 +91,7 @@ async function installCompanion() {
   if (installed?.isSymbolicLink()) return;
   if (installed) {
     const old = await digest(file);
-    if (old === expected) return;
+    if (old === expected) return true;
     const previous = (await info(marker)) ? (await readFile(marker, "utf8")).trim() :
       "eb47a96e7025eba5eacec4719776d800fb6d34acfe71e89a45c35b9aea378aa3";
     if (old !== previous) return;
@@ -104,6 +104,7 @@ async function installCompanion() {
     await rename(temp, file);
     await rename(tempMarker, marker);
   } finally { await Promise.all([temp, tempMarker].map(p => rm(p, { force: true }))); }
+  return true;
 }
 async function native(program, argv) {
   const child = spawn(program, argv, { stdio: "inherit", windowsHide: true });
@@ -135,7 +136,11 @@ if (["--network-server", "--friend-directory"].includes(args[0])) {
     await access(join(env.HORIZON_RESOURCES, "horizon-resources.json"));
     await register(resolve(env.HORIZON_RESOURCES), resources, "directory");
   }
-  await installCompanion();
+  if (await installCompanion()) {
+    // Only seed a fresh mod list. An existing profile can explicitly enable Companion in Mods.
+    try { await writeFile(join(game, "horizon-mods.txt"), "mod.helium_companion:true\n", { flag: "wx" }); }
+    catch (e) { if (e.code !== "EEXIST") throw e; }
+  }
   await mkdir(join(game, "shaderpacks"), { recursive: true });
   await register(join(root, "helium/shaders/Helium-Optics"), join(game, "shaderpacks/Helium-Optics"), "directory");
   if (!(await info(join(game, "options.txt"))) && !(await info(join(game, "horizon-graphics.txt")))) {

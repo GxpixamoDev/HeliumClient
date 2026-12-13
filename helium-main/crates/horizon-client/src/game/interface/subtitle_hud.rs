@@ -48,11 +48,12 @@ impl Game<'_> {
             height: batch.height as i32,
         };
         let atlas = &self.gui.atlas;
-        let draws = self
-            .subtitles
-            .overlay
-            .borrow_mut()
-            .extract_with_directions(&frame, &atlas.font, now_ms(), self.settings.extras.directional_subtitles);
+        let draws = self.subtitles.overlay.borrow_mut().extract_with_directions(
+            &frame,
+            &atlas.font,
+            now_ms(),
+            self.settings.extras.directional_subtitles,
+        );
         hud_layout::paint(batch, atlas, &draws);
     }
 }

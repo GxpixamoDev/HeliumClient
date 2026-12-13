@@ -7,6 +7,7 @@
   "helium_companion.zoom_toggle": "Toggle zoom on key press",
   "helium_companion.zoom_wheel": "Adjust zoom with the scroll wheel",
   "helium_companion.zoom_smooth": "Smooth zoom transitions",
+  "helium_companion.attack_charge": "Show attack recharge percentage",
   "helium_companion.zoom_factor": "Zoom factor",
   "helium_companion.direction": "Compass heading",
   "helium_companion.saturation": "Food saturation",

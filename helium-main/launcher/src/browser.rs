@@ -280,6 +280,14 @@ pub trait Source: Send + Sync {
     fn project(&self, id: &str) -> Result<Project, String>;
     /// Versions, newest first.
     fn versions(&self, project: &Project) -> Result<Vec<Version>, String>;
+    /// Ask for the game's subset at the source when the service supports it.
+    fn versions_for_game(
+        &self,
+        project: &Project,
+        _minecraft: &str,
+    ) -> Result<Vec<Version>, String> {
+        self.versions(project)
+    }
     /// The project's page: description, gallery, links, authors.
     fn details(&self, project: &Project) -> Result<details::Details, String> {
         Ok(details::Details {

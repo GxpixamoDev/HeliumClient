@@ -29,13 +29,17 @@ Client mods adds display and gameplay options for compact health, armour points,
 
 Each tool can also be opened with `./helium-launcher --client-mods`, `--party`, `--friends`, `--skins` or `--connections`. Closing its browser tab disconnects the party and releases the microphone.
 
+## Feather module coverage
+
+The staged module list maps Feather's public module names to Helium controls and identifies work still pending. This release adds directional sound-caption colors under **Client mods** and an optional attack recharge percentage under **Helium Companion → Config**. [Module coverage](FEATHER-MODULES.md)
+
 ## Fabric instances
 
 On the first launch of a clean Fabric instance, the launcher installs the official Zoomify mod and its Fabric dependencies from Modrinth if a compatible version exists. Once installed, the instance works offline and remembers removal or disabling. Existing modpacks can add Zoomify through **Mods → Add mods**. Native Helium uses the Companion zoom controls below. [Zoomify for Minecraft 26.4](https://modrinth.com/mod/zoomify/version/4zz5dAAC)
 
 ## In-game Helium Companion
 
-The release installs the optional Rust mod for the default Helium instance. Enable **Helium Companion** under **Options → Mods** and apply the change when the game prompts you. Its **Config** page controls target information, light levels, compass, world clock, saturation, player model, tab ping, recipe and tutorial notifications, mount perspective, zoom strength and the last-death marker. The optional terrain minimap uses Horizon’s cached chunk tiles. Adjust its size, scale, corner, rotation and shape in the mod’s Config page. The player model and minimap are off by default. Under **Client mods → Vanilla PvP tiers**, look up a Minecraft username to save its Vanilla ranking and lookup date from MCTiers. Enable **Show saved Vanilla PvP tiers in tab** in Helium Companion to display matching UUIDs. Refresh a saved ranking by looking it up again. The game reads the saved entries locally. [MCTiers public API](https://mctiers.net/docs/v2)
+A fresh desktop installation enables Helium Companion. Existing profiles keep their mod choices. Use **Options → Mods → Helium Companion** to enable it, then apply the change when prompted. Its **Config** page controls target information, light levels, compass, world clock, saturation, player model, tab ping, recipe and tutorial notifications, mount perspective, zoom strength and the last-death marker. The optional terrain minimap uses Horizon’s cached chunk tiles. Adjust its size, scale, corner, rotation and shape in the mod’s Config page. The player model and minimap are off by default. Under **Client mods → Vanilla PvP tiers**, look up a Minecraft username to save its Vanilla ranking and lookup date from MCTiers. Enable **Show saved Vanilla PvP tiers in tab** in Helium Companion to display matching UUIDs. Refresh a saved ranking by looking it up again. The game reads the saved entries locally. [MCTiers public API](https://mctiers.net/docs/v2)
 
 | Control | Effect |
 | --- | --- |

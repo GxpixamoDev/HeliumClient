@@ -423,14 +423,15 @@ impl Game<'_> {
                     shown = self.player_text(&name, uuid);
                 }
                 let shown = shown.resolve_legacy();
-                let mut shown = text
+                let shown = text
                     .map(|text| Text::untrusted(text).resolve_legacy())
                     .unwrap_or(shown);
-                if player {
-                    for span in &mut shown.spans {
-                        span.style.underlined = None;
-                    }
-                }
+                let shown =
+                    if player && shown.spans.iter().any(|s| s.style.underlined == Some(true)) {
+                        shown.map_styles(|style| style.underlined = None)
+                    } else {
+                        shown
+                    };
                 let mut lines = Vec::new();
                 // EntityRenderer.extractNameTags: the score shows within the
                 // per-entity below-name distance (10 by default), under the name.
@@ -821,8 +822,15 @@ impl Game<'_> {
             };
             if marks.helium && n == last {
                 let x = -self.gui.atlas.font.width_text(text) / 2.0 - 10.0;
-                batch.sprite_scaled(&self.gui.atlas, horizon_client::mark_sprite::SPRITE,
-                    x, y0, 8.0, 8.0, text_alpha << 24 | 0xff_ffff);
+                batch.sprite_scaled(
+                    &self.gui.atlas,
+                    horizon_client::mark_sprite::SPRITE,
+                    x,
+                    y0,
+                    8.0,
+                    8.0,
+                    text_alpha << 24 | 0xff_ffff,
+                );
             }
 
             for (i, quad) in batch.vertices.as_chunks::<6>().0.iter().enumerate() {

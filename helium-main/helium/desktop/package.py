@@ -76,6 +76,10 @@ def verify_bundle(app):
                           Path(home) / "game/horizon-mods/helium_companion.hmod"]:
             if not installed.is_file():
                 raise RuntimeError(f"First launch did not register {installed.name}")
+        mod_list = Path(home) / "game/horizon-mods.txt"
+        if "mod.helium_companion:true" not in mod_list.read_text().splitlines():
+            raise RuntimeError("Zoom is unavailable in a fresh Helium profile")
+        mod_list.write_text("mod.helium_companion:false\n")
         # The native runtime holds the marker beside the canonical game path while playing.
         registered = Path(home) / f"launcher/versions/helium-{VERSION}"
         for name in ["horizon-client", "horizon-server"]:
@@ -83,6 +87,8 @@ def verify_bundle(app):
             if executable.resolve().parent != registered.resolve() or not (executable.resolve().parent / ".installed").is_file():
                 raise RuntimeError(f"{name} cannot find the registered installation marker")
         listed = subprocess.check_output([str(entry), "--json", "versions", "--installed"], cwd=home, env=env, timeout=60)
+        if mod_list.read_text() != "mod.helium_companion:false\n":
+            raise RuntimeError("Restarting changed an existing mod preference")
         versions = json.loads(listed)
         if versions["installed"] != ["helium-" + VERSION] or versions["selected"] != "helium-" + VERSION:
             raise RuntimeError(f"Unexpected installed catalog: {versions}")

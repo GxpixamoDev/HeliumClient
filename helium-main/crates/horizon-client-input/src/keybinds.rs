@@ -772,7 +772,13 @@ mod tests {
         let mut keys = KeyBinds::default();
         let saved = keys.horizon_saved();
         assert_eq!(saved.len(), 2);
-        assert_eq!(saved[0], ("key.helium.settings", "key.keyboard.right.shift".to_string()));
+        assert_eq!(
+            saved[0],
+            (
+                "key.helium.settings",
+                "key.keyboard.right.shift".to_string()
+            )
+        );
         assert_eq!(
             saved[1],
             ("key.fullbright", "key.keyboard.unknown".to_string())

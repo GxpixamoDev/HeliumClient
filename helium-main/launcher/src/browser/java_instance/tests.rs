@@ -377,8 +377,20 @@ fn fabric_default_installs_only_compatible_dependencies_and_respects_removal() {
     let home = tempfile::tempdir().unwrap();
     let mut source = Fake::default();
     source.release("yacl", Kind::Mod, "1", &["26.4"], &["fabric"], &[]);
-    source.release(ZOOMIFY, Kind::Mod, "1", &["26.4"], &["fabric", "neoforge"], &["1vrSzlao", "yacl"]);
-    source.projects.get_mut(ZOOMIFY).unwrap().game_versions.push("26.4".into());
+    source.release(
+        ZOOMIFY,
+        Kind::Mod,
+        "1",
+        &["26.4"],
+        &["fabric", "neoforge"],
+        &["1vrSzlao", "yacl"],
+    );
+    source
+        .projects
+        .get_mut(ZOOMIFY)
+        .unwrap()
+        .game_versions
+        .push("26.4".into());
     let fabric = target("26.4", Some("fabric"));
     prepare_zoomify(&source, &fabric, home.path(), &|_, _| {}).unwrap();
     let installed = Installed::load(home.path());
@@ -399,6 +411,12 @@ fn fabric_defaults_leave_existing_packs_and_other_loaders_alone() {
     prepare_zoomify(&source, &target("26.4", None), home.path(), &|_, _| {}).unwrap();
     fs::create_dir(home.path().join("mods")).unwrap();
     fs::write(home.path().join("mods/mine.jar.disabled"), b"owned").unwrap();
-    prepare_zoomify(&source, &target("26.4", Some("fabric")), home.path(), &|_, _| {}).unwrap();
+    prepare_zoomify(
+        &source,
+        &target("26.4", Some("fabric")),
+        home.path(),
+        &|_, _| {},
+    )
+    .unwrap();
     assert!(!home.path().join(".helium-zoomify").exists());
 }
