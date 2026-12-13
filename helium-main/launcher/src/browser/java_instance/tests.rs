@@ -392,15 +392,15 @@ fn fabric_default_installs_only_compatible_dependencies_and_respects_removal() {
         .game_versions
         .push("26.4".into());
     let fabric = target("26.4", Some("fabric"));
-    prepare_zoomify(&source, &fabric, home.path(), &|_, _| {}).unwrap();
+    prepare_zoomify(&source, &fabric, "0.20.1", home.path(), &|_, _| {}).unwrap();
     let installed = Installed::load(home.path());
     assert_eq!(installed.entries.len(), 2);
     let zoom = installed.lookup(ZOOMIFY).unwrap();
     set_on(home.path(), zoom, false).unwrap();
-    prepare_zoomify(&Fake::default(), &fabric, home.path(), &|_, _| {}).unwrap();
+    prepare_zoomify(&Fake::default(), &fabric, "0.20.1", home.path(), &|_, _| {}).unwrap();
     assert!(!is_on(home.path(), zoom));
     remove(home.path(), ZOOMIFY).unwrap();
-    prepare_zoomify(&Fake::default(), &fabric, home.path(), &|_, _| {}).unwrap();
+    prepare_zoomify(&Fake::default(), &fabric, "0.20.1", home.path(), &|_, _| {}).unwrap();
     assert!(Installed::load(home.path()).lookup(ZOOMIFY).is_none());
 }
 
@@ -408,12 +408,21 @@ fn fabric_default_installs_only_compatible_dependencies_and_respects_removal() {
 fn fabric_defaults_leave_existing_packs_and_other_loaders_alone() {
     let home = tempfile::tempdir().unwrap();
     let source = Fake::default();
-    prepare_zoomify(&source, &target("26.4", None), home.path(), &|_, _| {}).unwrap();
+    prepare_zoomify(&source, &target("26.4", None), "", home.path(), &|_, _| {}).unwrap();
+    prepare_zoomify(
+        &source,
+        &target("26.4", Some("fabric")),
+        "0.19.5",
+        home.path(),
+        &|_, _| {},
+    )
+    .unwrap();
     fs::create_dir(home.path().join("mods")).unwrap();
     fs::write(home.path().join("mods/mine.jar.disabled"), b"owned").unwrap();
     prepare_zoomify(
         &source,
         &target("26.4", Some("fabric")),
+        "0.20.1",
         home.path(),
         &|_, _| {},
     )

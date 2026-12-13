@@ -166,10 +166,18 @@ fn add(
 pub fn prepare_zoomify(
     source: &dyn Source,
     target: &Target,
+    loader_version: &str,
     home: &Path,
     progress: &dyn Fn(&str, f32),
 ) -> Result<(), String> {
     if target.loader.as_deref() != Some("fabric") {
+        return Ok(());
+    }
+    // The 26.4 Fabric API requires 0.20.0. Keep instances pinned to older loaders playable.
+    if target.minecraft == "26.4"
+        && semver::Version::parse(loader_version)
+            .map_or(true, |v| v < semver::Version::new(0, 20, 0))
+    {
         return Ok(());
     }
     let marker = home.join(".helium-zoomify");

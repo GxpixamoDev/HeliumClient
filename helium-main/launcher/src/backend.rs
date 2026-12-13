@@ -2301,6 +2301,9 @@ pub fn java_game(
     if let Err(error) = crate::browser::java_instance::prepare_zoomify(
         &crate::browser::modrinth::Modrinth,
         &game.target(),
+        game.loader
+            .as_ref()
+            .map_or("", |loader| loader.version.as_str()),
         &instance.home,
         &|name, _| log(format!("Zoomify · {name}")),
     ) {

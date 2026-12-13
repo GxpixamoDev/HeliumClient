@@ -426,12 +426,6 @@ impl Game<'_> {
                 let shown = text
                     .map(|text| Text::untrusted(text).resolve_legacy())
                     .unwrap_or(shown);
-                let shown =
-                    if player && shown.spans.iter().any(|s| s.style.underlined == Some(true)) {
-                        shown.map_styles(|style| style.underlined = None)
-                    } else {
-                        shown
-                    };
                 let mut lines = Vec::new();
                 // EntityRenderer.extractNameTags: the score shows within the
                 // per-entity below-name distance (10 by default), under the name.
@@ -448,6 +442,11 @@ impl Game<'_> {
                     lift = f64::from(9.0f32 * 1.15 * 0.025);
                 }
                 lines.push((shown, lift));
+                if player {
+                    for (line, _) in &mut lines {
+                        remove_tag_underline(line);
+                    }
+                }
                 let l = self.world.light(
                     m.position.x.floor() as i32,
                     (m.position.y + f64::from(m.height())).floor() as i32,
@@ -800,6 +799,15 @@ impl Game<'_> {
             } else {
                 0.0
             };
+            // Include the transparent mark in the font layout so the whole name bar
+            // stays centered and the same background covers both icon and text.
+            let decorated;
+            let text = if marks.helium && n == last {
+                decorated = helium_name(text);
+                &decorated
+            } else {
+                text
+            };
             batch.vertices.clear();
             // Font.prepareText, as any text: bold, italic, fonts and each
             // glyph's own box (accented.png's are 12 pixels tall).
@@ -820,19 +828,6 @@ impl Game<'_> {
                     if background { BACKGROUND } else { 0 },
                 ),
             };
-            if marks.helium && n == last {
-                let x = -self.gui.atlas.font.width_text(text) / 2.0 - 10.0;
-                batch.sprite_scaled(
-                    &self.gui.atlas,
-                    horizon_client::mark_sprite::SPRITE,
-                    x,
-                    y0,
-                    8.0,
-                    8.0,
-                    text_alpha << 24 | 0xff_ffff,
-                );
-            }
-
             for (i, quad) in batch.vertices.as_chunks::<6>().0.iter().enumerate() {
                 let shift = if i * 6 < behind {
                     away
@@ -955,6 +950,31 @@ pub(super) fn cosmetic_lift(top: f32, scale: f32) -> f64 {
     let unit = f64::from(NAME_TAG_UNIT);
     let bottom = 1.8 + 0.5 - 10.0 * unit;
     (item + unit - bottom).max(0.0)
+}
+
+fn remove_tag_underline(text: &mut Text) {
+    if text
+        .spans
+        .iter()
+        .any(|span| span.style.underlined == Some(true))
+    {
+        *text = text.map_styles(|style| style.underlined = None);
+    }
+}
+
+fn helium_name(name: &Text) -> Text {
+    use horizon_client::text::{InlineObject, Style};
+    let mark = Style {
+        inline_object: Some(InlineObject::Atlas {
+            atlas: "minecraft:gui".into(),
+            sprite: horizon_client::mark_sprite::SPRITE.into(),
+            fallback: "H".into(),
+        }),
+        ..Style::default()
+    };
+    Text::styled("\u{fffc}", mark)
+        .append(" ")
+        .append(name.clone())
 }
 
 /// A name tag: where it hangs, its lines (text, lift), the packed light at
@@ -1080,6 +1100,39 @@ mod tests {
         let bytes: &[u8] = bytemuck::cast_slice(&batch.vertices);
         assert_eq!(bytes, bytemuck::cast_slice::<_, u8>(&fresh.vertices));
         bytes.to_vec()
+    }
+
+    #[test]
+    fn helium_logo_is_inside_the_name_background_and_name_formatting_is_preserved() {
+        use horizon_client::hud::Rect;
+        let mut atlas = tag_font();
+        let rect = Rect {
+            u0: 0.11,
+            v0: 0.12,
+            u1: 0.13,
+            v1: 0.14,
+            w: 8,
+            h: 8,
+        };
+        atlas
+            .sprites
+            .insert(horizon_client::mark_sprite::SPRITE.into(), rect);
+        let mut name = Text::literal("§n§la").resolve_legacy();
+        assert!(name.spans.iter().any(|s| s.style.underlined == Some(true)));
+        remove_tag_underline(&mut name);
+        assert!(name.spans.iter().all(|s| s.style.underlined != Some(true)));
+        assert!(name.spans.iter().any(|s| s.style.is_bold()));
+        let mut batch = HudBatch::scratch([1, 1]);
+        let behind = batch.name_tag(&atlas, &helium_name(&name), 0.0, u32::MAX, 0x3f00_0000);
+        let left = batch.vertices[..behind]
+            .iter()
+            .map(|v| v.pos[0])
+            .fold(f32::INFINITY, f32::min);
+        let icon = batch.vertices[behind..]
+            .iter()
+            .find(|v| v.uv == [rect.u0, rect.v0])
+            .unwrap();
+        assert!(icon.pos[0] >= left && icon.pos[0] < 0.0);
     }
 
     #[test]
