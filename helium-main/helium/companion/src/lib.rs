@@ -10,6 +10,7 @@ mod quick_text;
 mod screens;
 mod tiers;
 mod tracker;
+mod zoom;
 
 use markers::Markers;
 use mod_api::client::widgets::{Outcome, Widgets};
@@ -52,6 +53,7 @@ struct State {
     last_settings: Option<u64>,
     enabled: BTreeSet<&'static str>,
     camera: camera::Perspective,
+    zoom: zoom::Session,
     map: Option<Minimap>,
     hotbar: hotbar::Hotbar,
     quick_text: quick_text::QuickText,
@@ -240,7 +242,7 @@ impl Companion {
 impl Hooks for Companion {
     fn register(&self, reg: &mut dyn Registrar, _: &RegistrationContext) {
         for (name, default) in [
-            ("zoom", "key.keyboard.z"),
+            ("zoom", "key.keyboard.c"),
             ("party", "key.keyboard.unknown"),
             ("keys", "key.keyboard.unknown"),
             ("snap", "key.keyboard.unknown"),
@@ -264,6 +266,7 @@ impl Hooks for Companion {
             4.,
         ));
         for (key, min, max, step, default) in [
+            ("zoom_sensitivity", 0.1, 1.0, 0.1, 1.0),
             ("map_size", 64., 128., 32., 64.),
             ("map_scale", 0.5, 4., 0.5, 2.),
         ] {
@@ -282,6 +285,9 @@ impl Hooks for Companion {
             ["top_left", "top_right", "bottom_left", "bottom_right"].map(|s| format!("{ID}.{s}")),
             1,
         ));
+        for (key, default) in [("zoom_toggle", false), ("zoom_wheel", true), ("zoom_smooth", true)] {
+            let _ = reg.register_setting(SettingSpec::toggle(key, format!("{ID}.{key}"), default));
+        }
         for &(key, default) in SETTINGS {
             let _ = reg.register_setting(SettingSpec::toggle(key, format!("{ID}.{key}"), default));
         }
@@ -292,15 +298,30 @@ impl Hooks for Companion {
     }
 
     fn zoom(&self, host: &dyn ClientHost, _: &mut ZoomEvent) -> Option<Zoom> {
-        if !host.is_down(ID, "zoom") {
+        let mut state = self.0.lock().unwrap();
+        if !host.playing() {
+            state.zoom = zoom::Session::default();
             return None;
         }
-        let factor = host.setting_f64("zoom_factor").unwrap_or(4.) as f32;
+        if !state.zoom.active(host.setting_bool("zoom_toggle").unwrap_or(false), host.is_down(ID, "zoom")) {
+            return None;
+        }
+        let factor = state.zoom.factor(host.setting_f64("zoom_factor").unwrap_or(4.) as f32);
         Some(Zoom {
             factor,
-            smooth: true,
-            turn: 1. / factor,
+            smooth: host.setting_bool("zoom_smooth").unwrap_or(true),
+            turn: host.setting_f64("zoom_sensitivity").unwrap_or(1.) as f32 / factor,
         })
+    }
+
+    fn mouse_scrolling(&self, host: &mut dyn ClientHost, event: &mut MouseScrollingEvent) -> Flow {
+        let mut state = self.0.lock().unwrap();
+        if event.scroll[1] == 0.0 || !host.playing() || !host.setting_bool("zoom_wheel").unwrap_or(true)
+            || !state.zoom.active(host.setting_bool("zoom_toggle").unwrap_or(false), host.is_down(ID, "zoom")) {
+            return Flow::Continue;
+        }
+        state.zoom.scroll(event.accumulated[1], host.setting_f64("zoom_factor").unwrap_or(4.) as f32);
+        Flow::Cancel
     }
 
     fn register_client_commands(
@@ -420,6 +441,12 @@ impl Hooks for Companion {
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
         let mut state = self.0.lock().unwrap();
+        let pressed = host.consume_click(ID, "zoom");
+        if host.playing() {
+            state.zoom.tick(host.setting_bool("zoom_toggle").unwrap_or(false), pressed, host.is_down(ID, "zoom"));
+        } else {
+            state.zoom = zoom::Session::default();
+        }
         if !host.playing() && host.mod_screen() != Some(ID) {
             return;
         }
@@ -485,6 +512,7 @@ impl Hooks for Companion {
     fn client_level_unload(&self, host: &mut dyn ClientHost, _: &mut ClientLevelUnloadEvent<'_>) {
         let mut state = self.0.lock().unwrap();
         state.camera.reset(host);
+        state.zoom = zoom::Session::default();
         state.open_page = None;
         state.markers = Markers::default();
         state.location = location::Location::default();

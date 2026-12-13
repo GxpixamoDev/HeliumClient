@@ -66,12 +66,6 @@ pub fn register() {
     horizon_game::set_icon_png(include_bytes!("../../../helium/brand/icon-64.png"));
     horizon_game::set_launcher_download("https://github.com/GxpixamoDev/HeliumClient/releases");
     horizon_game::give_menu_look();
-    let store = if std::env::var_os("HELIUM_BUNDLED_CLIENT").is_some() {
-        std::env::var("HELIUM_STORE_URL").unwrap_or_else(|_| "https://network.client.playhelium.click/shop".into())
-    } else {
-        horizon_addresses::SHOP.to_string()
-    };
-    horizon_game::set_home_store(store.leak());
     let late = PARTS.into_iter().map(hooks::register);
     let late = late.chain(STORES.into_iter().map(settings::register));
     let late = late.chain(MOD_LINKS.iter().map(mod_links::register));

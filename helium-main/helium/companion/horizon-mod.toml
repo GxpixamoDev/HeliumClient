@@ -1,6 +1,6 @@
 id = "helium_companion"
 name = "Helium Companion"
-version = "0.2.0"
+version = "0.3.0"
 description = "Private party chat, target information, compass, saturation, numeric ping, stopwatch and world markers."
 api = "0.2"
 side = "client"

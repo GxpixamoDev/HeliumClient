@@ -423,9 +423,14 @@ impl Game<'_> {
                     shown = self.player_text(&name, uuid);
                 }
                 let shown = shown.resolve_legacy();
-                let shown = text
+                let mut shown = text
                     .map(|text| Text::untrusted(text).resolve_legacy())
                     .unwrap_or(shown);
+                if player {
+                    for span in &mut shown.spans {
+                        span.style.underlined = None;
+                    }
+                }
                 let mut lines = Vec::new();
                 // EntityRenderer.extractNameTags: the score shows within the
                 // per-entity below-name distance (10 by default), under the name.
@@ -814,37 +819,10 @@ impl Game<'_> {
                     if background { BACKGROUND } else { 0 },
                 ),
             };
-            if let Some(mark) = marks.mark.filter(|_| n == last) {
+            if marks.helium && n == last {
                 let x = -self.gui.atlas.font.width_text(text) / 2.0 - 10.0;
-                // 8 text pixels square, a pixel left of the background.
-                for &(mx, my, w, h, argb) in mark {
-                    let a = text_alpha * (argb >> 24) / 255;
-                    batch.fill(
-                        &self.gui.atlas,
-                        x + f32::from(mx),
-                        y0 + f32::from(my),
-                        f32::from(w),
-                        f32::from(h),
-                        horizon_client::hud_layout::abgr(a << 24 | argb & 0xFF_FFFF),
-                    );
-                }
-            }
-            if let Some(style) = marks.style.filter(|_| n == last) {
-                let width = self.gui.atlas.font.width_text(text);
-                let x = -width / 2.0;
-                let alpha = text_alpha << 24;
-                // The badge, 8 text pixels square, a pixel right of the background.
-                batch.rect_uv(x + width + 2.0, y0, 8.0, 8.0, style.mark, alpha | 0xFF_FFFF);
-                // The line, a pixel tall, under the background (which runs from -1 to 9).
-                batch.fill(
-                    &self.gui.atlas,
-                    x - 1.0,
-                    y0 + 9.0,
-                    width + 1.0,
-                    1.0,
-                    // The batch takes RGBA: the line as ARGB, swapped.
-                    horizon_client::hud_layout::abgr(alpha | style.line),
-                );
+                batch.sprite_scaled(&self.gui.atlas, horizon_client::mark_sprite::SPRITE,
+                    x, y0, 8.0, 8.0, text_alpha << 24 | 0xff_ffff);
             }
 
             for (i, quad) in batch.vertices.as_chunks::<6>().0.iter().enumerate() {
@@ -981,24 +959,13 @@ struct NameTag {
     marks: Marks,
 }
 
-/// What a hook draws by a player's name (`horizon_hooks::players::NameDecoration`): a mark
-/// before it (Horizon's: they play Horizon) and a name tag style.
+/// The local player's Helium mark and the model's name anchor adjustment.
 #[derive(Clone, Copy, Default)]
 pub(super) struct Marks {
-    pub mark: Option<horizon_hooks::players::Mark>,
-    pub style: Option<TagStyle>,
+    pub helium: bool,
     /// How high the cosmetics drawn on their body get above the neck, in model pixels: the tag
     /// goes up over a tall one (`cosmetic_lift`).
     pub top: Option<f32>,
-}
-
-/// A cosmetic name tag style: a badge after the name and a line under it.
-#[derive(Clone, Copy)]
-pub(super) struct TagStyle {
-    /// The mark's place in the GUI atlas.
-    pub mark: horizon_client::hud::Rect,
-    /// The line's colour, `0xrrggbb`.
-    pub line: u32,
 }
 
 /// `Entity.DATA_CUSTOM_NAME` of a mob named `name`: its component with its style (a name

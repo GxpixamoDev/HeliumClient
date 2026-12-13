@@ -30,7 +30,7 @@ for (const key of ["HORIZON_MSA_CLIENT_ID", "HORIZON_RELAY_URL", "HORIZON_FRIEND
   if (savedEnv[key]) env[key] = savedEnv[key];
 }
 const game = env.HELIUM_GAME_DIR;
-const version = join(env.HORIZON_LAUNCHER_HOME, "versions", "helium-26.4");
+const version = join(env.HORIZON_LAUNCHER_HOME, "versions", "helium-26.4.1");
 const resources = join(version, ".local/horizon-client/26.4");
 const args = process.argv.slice(2);
 

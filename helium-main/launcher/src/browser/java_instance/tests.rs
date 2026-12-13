@@ -371,3 +371,34 @@ fn a_planted_list_never_reaches_outside_the_instance() {
     assert_eq!(fs::read(&secret).unwrap(), b"key");
     fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn fabric_default_installs_only_compatible_dependencies_and_respects_removal() {
+    let home = tempfile::tempdir().unwrap();
+    let mut source = Fake::default();
+    source.release("yacl", Kind::Mod, "1", &["26.4"], &["fabric"], &[]);
+    source.release(ZOOMIFY, Kind::Mod, "1", &["26.4"], &["fabric", "neoforge"], &["1vrSzlao", "yacl"]);
+    source.projects.get_mut(ZOOMIFY).unwrap().game_versions.push("26.4".into());
+    let fabric = target("26.4", Some("fabric"));
+    prepare_zoomify(&source, &fabric, home.path(), &|_, _| {}).unwrap();
+    let installed = Installed::load(home.path());
+    assert_eq!(installed.entries.len(), 2);
+    let zoom = installed.lookup(ZOOMIFY).unwrap();
+    set_on(home.path(), zoom, false).unwrap();
+    prepare_zoomify(&Fake::default(), &fabric, home.path(), &|_, _| {}).unwrap();
+    assert!(!is_on(home.path(), zoom));
+    remove(home.path(), ZOOMIFY).unwrap();
+    prepare_zoomify(&Fake::default(), &fabric, home.path(), &|_, _| {}).unwrap();
+    assert!(Installed::load(home.path()).lookup(ZOOMIFY).is_none());
+}
+
+#[test]
+fn fabric_defaults_leave_existing_packs_and_other_loaders_alone() {
+    let home = tempfile::tempdir().unwrap();
+    let source = Fake::default();
+    prepare_zoomify(&source, &target("26.4", None), home.path(), &|_, _| {}).unwrap();
+    fs::create_dir(home.path().join("mods")).unwrap();
+    fs::write(home.path().join("mods/mine.jar.disabled"), b"owned").unwrap();
+    prepare_zoomify(&source, &target("26.4", Some("fabric")), home.path(), &|_, _| {}).unwrap();
+    assert!(!home.path().join(".helium-zoomify").exists());
+}

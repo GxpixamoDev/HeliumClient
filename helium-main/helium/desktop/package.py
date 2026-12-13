@@ -15,7 +15,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "26.4"
+VERSION = "26.4.1"
 NODE = "24.24.0"
 RUNTIMES = {
     ("Linux", "x86_64"): ("linux-x64.tar.xz", "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"),
@@ -64,20 +64,20 @@ def verify_bundle(app):
 
         if os.name != "nt":
             # Upgrade a preview-1 install, which registered the game as a symlink.
-            previous = Path(home) / "launcher/versions/helium-26.4/horizon-client"
+            previous = Path(home) / f"launcher/versions/helium-{VERSION}/horizon-client"
             previous.parent.mkdir(parents=True, exist_ok=True)
             previous.symlink_to(bindir / "horizon-official")
 
         registration = subprocess.check_output([str(entry), "--helium-feature-list"], cwd=home, env=env, timeout=60)
         keys = {item["key"] for item in json.loads(registration)}
-        if not {"hudArmour", "systemRam", "compactHearts"}.issubset(keys):
+        if not {"hudArmour", "systemRam", "compactHearts", "directionalSubtitles"}.issubset(keys):
             raise RuntimeError("The packaged native launcher is missing Helium settings from this release")
-        for installed in [Path(home) / "launcher/versions/helium-26.4" / ("horizon-client" + ext),
+        for installed in [Path(home) / f"launcher/versions/helium-{VERSION}" / ("horizon-client" + ext),
                           Path(home) / "game/horizon-mods/helium_companion.hmod"]:
             if not installed.is_file():
                 raise RuntimeError(f"First launch did not register {installed.name}")
         # The native runtime holds the marker beside the canonical game path while playing.
-        registered = Path(home) / "launcher/versions/helium-26.4"
+        registered = Path(home) / f"launcher/versions/helium-{VERSION}"
         for name in ["horizon-client", "horizon-server"]:
             executable = registered / (name + ext)
             if executable.resolve().parent != registered.resolve() or not (executable.resolve().parent / ".installed").is_file():
@@ -92,7 +92,7 @@ def verify_bundle(app):
 
 def game_archive(root, temp, system, ext):
     # The launcher installs a single top-level folder next to each version's prepared resources.
-    game = temp / "Helium-26.4"
+    game = temp / f"Helium-{VERSION}"
     game.mkdir()
     for source, target in [("horizon-official", "horizon-client"), ("horizon-prepare", "horizon-prepare"),
                            ("horizon-server", "horizon-server")]:

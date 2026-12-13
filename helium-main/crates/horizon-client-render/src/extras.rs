@@ -113,6 +113,7 @@ pub struct Extras {
     /// Positional sounds leave a few static sound channels free for UI sounds
     /// and others played to the listener (`sound_engine::HEARD_RESERVE`).
     pub ui_sound_reserve: bool,
+    pub directional_subtitles: bool,
     pub clear_subtitles: bool,
     pub stable_fov: bool,
     pub lavender_fog: bool,
@@ -233,6 +234,7 @@ impl Default for Extras {
             minimap_rotate: false,
             auto_reconnect: false,
             ui_sound_reserve: false,
+            directional_subtitles: false,
             clear_subtitles: false,
             stable_fov: false,
             lavender_fog: false,
@@ -446,6 +448,7 @@ impl Extras {
                 "hideSidebar" => e.hide_sidebar = flag(e.hide_sidebar),
                 "lavenderFog" => e.lavender_fog = flag(e.lavender_fog),
                 "stableFov" => e.stable_fov = flag(e.stable_fov),
+                "directionalSubtitles" => e.directional_subtitles = flag(e.directional_subtitles),
                 "clearSubtitles" => e.clear_subtitles = flag(e.clear_subtitles),
                 "uiSoundReserve" => e.ui_sound_reserve = flag(e.ui_sound_reserve),
                 "skipModdedSplashesIfVanillaModified" => {
@@ -554,6 +557,7 @@ impl Extras {
             ("hideSidebar",self.hide_sidebar),
             ("lavenderFog",self.lavender_fog),
             ("stableFov",self.stable_fov),
+            ("directionalSubtitles", self.directional_subtitles),
             ("clearSubtitles",self.clear_subtitles),
             ("displayPacks",self.display_packs),
             ("systemRam",self.system_ram),

@@ -133,8 +133,7 @@ pub enum RadialAction {
 #[cfg(test)]
 const HORIZON: &str = "horizon:";
 /// Ids a slot was saved under before, and the action each is now.
-const ALIASES: [(&str, RadialAction); 3] = [
-    ("key.emote", RadialAction::Emote),
+const ALIASES: [(&str, RadialAction); 2] = [
     (
         crate::gamepad::HOTBAR_PREVIOUS,
         RadialAction::HotbarPrevious,
@@ -143,7 +142,7 @@ const ALIASES: [(&str, RadialAction); 3] = [
 ];
 impl RadialAction {
     /// Every action a slot can hold.
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 17] = [
         Self::Inventory,
         Self::Chat,
         Self::Command,
@@ -156,7 +155,6 @@ impl RadialAction {
         Self::ToggleGui,
         Self::SmoothCamera,
         Self::SocialInteractions,
-        Self::Emote,
         Self::HotbarPrevious,
         Self::HotbarNext,
         Self::Fullscreen,

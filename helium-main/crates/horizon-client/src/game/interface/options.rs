@@ -858,6 +858,17 @@ impl Game<'_> {
             r.fullbright = self.settings.extras.fullbright && !held;
         }
     }
+    pub(super) fn helium_settings_press(&mut self, name: &str) -> bool {
+        if self.screen != Screen::Playing || self.title.is_some() || self.screen_over_playing()
+            || self.replay.playing() || self.sleeping.is_some()
+            || name == "key.keyboard.unknown" || self.settings.keys.get("key.helium.settings") != name {
+            return false;
+        }
+        self.capture(false);
+        self.open_options_at(false, Page::Horizon);
+        true
+    }
+
     /// The fullbright key (`key.fullbright`), from the game: it toggles the extra the Video
     /// settings' switch does, and the next tick's `hold_fullbright` draws it. Reported handled
     /// where the server holds fullbright off too, so the key does nothing else there (the

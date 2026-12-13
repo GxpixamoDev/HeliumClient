@@ -911,6 +911,11 @@ impl Game<'_> {
                     }
                 }
                 let action = arg(2)?;
+                if matches!(action, "tap" | "down")
+                    && horizon_client::keybinds::key_name(key).is_some_and(|name| self.helium_settings_press(name)) {
+                    if action == "tap" { self.physical_keys.remove(&physical); self.press_modifier_key(physical, false); }
+                    return ok();
+                }
                 if let Some(editor) = self.active_editor_overlay() {
                     if action == "up" {
                         self.screen_key_released(key);

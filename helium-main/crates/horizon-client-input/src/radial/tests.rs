@@ -566,12 +566,12 @@ fn the_default_pages_hold_only_actions_without_a_button_on_the_straight_directio
             None,
         ]
     );
-    // Emote runs only with cosmetics on: the picker has it, the defaults don't.
+    // Retired cosmetic slots are absent from both the picker and defaults.
     assert!(
         (0..pages.len()).all(|i| !actions(i).contains(&Some(A::Emote))),
         "a default slot that may not run"
     );
-    assert!(RadialAction::ALL.contains(&A::Emote));
+    assert!(!RadialAction::ALL.contains(&A::Emote));
 }
 
 #[test]
@@ -593,7 +593,7 @@ fn every_action_reaches_the_game_and_has_one_id_in_its_namespace() {
         .into_iter()
         .filter(|action| action.is_horizons())
         .collect();
-    assert_eq!(horizons, [A::Emote, A::HotbarPrevious, A::HotbarNext]);
+    assert_eq!(horizons, [A::HotbarPrevious, A::HotbarNext]);
     // Held actions, the opener itself and anything else aren't slot actions.
     for id in [
         "key.attack",
@@ -619,12 +619,12 @@ fn ids_saved_before_the_namespaces_read_as_their_actions() {
     let actions = read.page(0).slots().map(Slot::action);
     assert_eq!(
         actions[..3],
-        [Some(A::Emote), Some(A::HotbarPrevious), Some(A::HotbarNext)]
+        [None, Some(A::HotbarPrevious), Some(A::HotbarNext)]
     );
     // Written back under their new ids, which read the same.
     let text = read.serialize();
     assert!(
-        text.contains("horizon:emote,horizon:hotbar_previous,horizon:hotbar_next"),
+        text.contains(",horizon:hotbar_previous,horizon:hotbar_next"),
         "{text}"
     );
     assert_eq!(Pages::parse(lines(&text)), Some(read));

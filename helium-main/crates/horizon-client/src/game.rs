@@ -10676,6 +10676,7 @@ impl Game<'_> {
                             // vanilla mapping translates it: its press is taken here as the key's
                             // is. It is not swallowed: the mappings on this button still run below.
                             if pressed {
+                                if self.helium_settings_press(&input) { return Ok(()); }
                                 self.fullbright_key_press(&input);
                             }
                             for mapped in self.settings.keys.translate_mouse_all(button) {
@@ -11115,6 +11116,7 @@ impl Game<'_> {
                         && !event.repeat
                         && let Some(name) = horizon_client::keybinds::key_name(key)
                     {
+                        if self.helium_settings_press(name) { return Ok(()); }
                         self.fullbright_key_press(name);
                     }
                     // ScreenEvent.KeyPressed.Post / KeyReleased.Post: no screen arm

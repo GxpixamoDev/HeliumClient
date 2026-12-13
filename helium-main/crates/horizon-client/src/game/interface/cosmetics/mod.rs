@@ -327,11 +327,9 @@ fn body_top(
         .reduce(f32::max)
 }
 
-/// Whether cosmetics, emotes and the "Horizon player" presence run at all: the `horizon-extras`
-/// feature's gate for all three (docs/forking.md), then `horizon_cosmetics::enabled()`. The game
-/// asks this, never `horizon_cosmetics::enabled()` itself.
+/// Helium ships without the cosmetic service, emotes or wardrobe.
 pub(super) fn enabled() -> bool {
-    cfg!(feature = "horizon-extras") && horizon_cosmetics::enabled()
+    false
 }
 
 /// What the cosmetics' hooks keep for one splitscreen player (`horizon_hooks::seat`): the
@@ -434,15 +432,15 @@ static MAPPINGS: &horizon_hooks::actions::Mappings = &[
     ("key.emote", "key.keyboard.b", "multiplayer"),
 ];
 
-/// Registers the cosmetics' settings lines, key mappings, and while they are [`enabled`] their hooks and their
-/// rows on the Extras page. The lines and mappings always: a game without cosmetics keeps the Wardrobe's and emoteKey.
+/// Keep all registrations behind the product gate, including controls and settings.
 pub(super) fn register() -> Result<(), horizon_hooks::TooLate> {
+    if !enabled() {
+        return Ok(());
+    }
     horizon_hooks::settings::register(&settings::STORE)?;
     horizon_hooks::actions::register(MAPPINGS)?;
-    if enabled() {
-        horizon_hooks::register(&HOOKS)?;
-        horizon_hooks::pages::register(&settings::SECTION)?;
-    }
+    horizon_hooks::register(&HOOKS)?;
+    horizon_hooks::pages::register(&settings::SECTION)?;
     Ok(())
 }
 

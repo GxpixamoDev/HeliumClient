@@ -52,7 +52,7 @@ impl Game<'_> {
             .subtitles
             .overlay
             .borrow_mut()
-            .extract(&frame, &atlas.font, now_ms());
+            .extract_with_directions(&frame, &atlas.font, now_ms(), self.settings.extras.directional_subtitles);
         hud_layout::paint(batch, atlas, &draws);
     }
 }

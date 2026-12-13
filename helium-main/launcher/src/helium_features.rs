@@ -70,6 +70,7 @@ const GROUPS: &[Group] = &[
             ("hideSidebar", "Hide scoreboard sidebar"),
             ("lavenderFog", "Lavender atmospheric fog"),
             ("stableFov", "Steady movement FOV"),
+            ("directionalSubtitles", "Color left and right sound captions"),
             ("clearSubtitles", "Enlarge sound captions"),
         ],
     },
