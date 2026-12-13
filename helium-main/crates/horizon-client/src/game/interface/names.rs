@@ -959,10 +959,10 @@ pub(super) fn cosmetic_lift(top: f32, scale: f32) -> f64 {
 const PLAYER_TAG_SHADOW: u32 = 0xff303030;
 
 fn style_player_tag(text: &mut Text) {
-    for span in &mut text.spans {
-        span.style.underlined = None;
-        span.style.shadow_color = Some(PLAYER_TAG_SHADOW);
-    }
+    *text = text.map_styles(|style| {
+        style.underlined = None;
+        style.shadow_color = Some(PLAYER_TAG_SHADOW);
+    });
 }
 
 fn helium_name(name: &Text) -> Text {
