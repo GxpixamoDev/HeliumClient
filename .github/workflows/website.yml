@@ -1,0 +1,47 @@
+name: Publish Helium website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'helium-main/helium/site/**'
+      - 'helium-main/helium/brand/**'
+      - 'helium-main/crates/horizon-theme/fonts/**'
+      - '.github/workflows/website.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helium-website
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            helium-main/helium/site
+            helium-main/helium/brand
+            helium-main/crates/horizon-theme/fonts
+      - run: npm run build --prefix helium-main/helium/site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: helium-main/helium/site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -4,28 +4,15 @@ import { stat } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, extname } from "node:path";
+import { paths } from "./assets.mjs";
+
 const site = dirname(fileURLToPath(import.meta.url)),
   root = join(site, "../..");
-const paths = new Map(
-  Object.entries({
-    "/": "index.html",
-    "/site.css": "site.css",
-    "/home.png": "home.png",
-    "/graphics.png": "graphics.png",
-    "/village.jpg": "village.jpg",
-    "/sunset.jpg": "sunset.jpg",
-    "/night.webp": "night.webp",
-    "/underwater.webp": "underwater.webp",
-    "/mark.png": "../../brand/mark-256.png",
-    "/icon.png": "../../brand/helium-icon.png",
-    "/display.ttf":
-      "../../../crates/horizon-theme/fonts/BricolageGrotesqueDisplay-Bold.ttf",
-    "/geist.ttf": "../../../crates/horizon-theme/fonts/Geist-Regular.ttf",
-  }),
-);
 const archive = join(root, "target/local-linux/helium-linux-x86_64.tar.gz");
 const types = {
   ".css": "text/css",
+  ".txt": "text/plain",
+  ".js": "text/javascript",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
