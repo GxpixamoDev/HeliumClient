@@ -366,28 +366,24 @@ test(engine + " website journeys", async (t) => {
       viewport: { width: 412, height: 824 },
       reducedMotion: "reduce",
     });
-    let releaseScript;
-    const held = new Promise((resolve) => {
-      releaseScript = resolve;
-    });
     try {
-      await coldPage.route("**/site.js", async (route) => {
-        await held;
-        await route.continue();
-      });
-      await coldPage.goto(url, { waitUntil: "commit" });
-      const features = coldPage.locator("#features");
-      await features.waitFor();
-      await coldPage.waitForFunction(
-        () => getComputedStyle(document.querySelector(".hero-layout")).display === "grid",
+      const script = new URL("site.js", url);
+      // Finish the initial page load before enabling the real module. Some
+      // engines defer font readiness until every initial module has settled.
+      await coldPage.route(
+        script.href,
+        (route) => route.fulfill({ contentType: "text/javascript", body: "" }),
+        { times: 1 },
       );
+      await coldPage.goto(url);
       await coldPage.evaluate(() => document.fonts.ready);
+      const features = coldPage.locator("#features");
       const before = (await features.boundingBox()).y;
-      releaseScript();
+      script.searchParams.set("layout-check", "1");
+      await coldPage.addScriptTag({ type: "module", url: script.href });
       await coldPage.locator("html.js").waitFor();
       assert(Math.abs((await features.boundingBox()).y - before) <= 1);
     } finally {
-      releaseScript();
       await coldPage.close();
     }
   });
