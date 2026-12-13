@@ -560,7 +560,7 @@ impl<'a> Split<'a> {
                             }
                         }
                     }
-                    .with_title("Horizon")
+                    .with_title("Helium Client")
                 }
             };
             let made = event_loop

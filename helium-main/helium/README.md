@@ -37,6 +37,10 @@ The staged module list maps Feather's public module names to Helium controls and
 
 Discord Rich Presence is available when `HELIUM_DISCORD_APPLICATION_ID` contains the public ID for Helium’s Discord application.
 
+Open **Right Shift → PvP & HUD → General → Interface color** to choose a rainbow accent. The PvP & HUD sidebar and search work like Video Settings. Player nametags have a transparent background and a shadow on their text and Helium mark.
+
+Hold **C** and scroll to adjust zoom. For the default 2×–10× magnification, sensitivity, smooth transitions or toggle mode, open **Mods → Helium Companion → Config**. The **Zoom settings** shortcut in Extras opens the same screen.
+
 In **Controls**, bind **Hold to look around** to turn the camera while keeping your player's aim fixed. It works in first and third person. Companion Config includes a configurable target outline and separate switches to soften storms, explosions, portal sounds and cave ambience. On Hypixel, **Show Hypixel location** and `/helium_location` display the game, map and server reported by Hypixel.
 
 On the first launch of a clean Fabric instance, the launcher installs the official Zoomify mod and its Fabric dependencies from Modrinth if a compatible version exists. Once installed, the instance works offline and remembers removal or disabling. Existing modpacks can add Zoomify through **Mods → Add mods**. Native Helium uses the Companion zoom controls below. [Zoomify for Minecraft 26.4](https://modrinth.com/mod/zoomify/version/4zz5dAAC)

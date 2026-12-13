@@ -396,6 +396,7 @@ impl Game<'_> {
                             lines: vec![(text, 0.0)],
                             light: l,
                             discrete,
+                            player: false,
                             marks: Marks::default(),
                         });
                     }
@@ -444,7 +445,7 @@ impl Game<'_> {
                 lines.push((shown, lift));
                 if player {
                     for (line, _) in &mut lines {
-                        remove_tag_underline(line);
+                        style_player_tag(line);
                     }
                 }
                 let l = self.world.light(
@@ -457,6 +458,7 @@ impl Game<'_> {
                     lines,
                     light: l,
                     discrete,
+                    player,
                     marks,
                 });
             }
@@ -545,6 +547,7 @@ impl Game<'_> {
                     lines,
                     light: l,
                     discrete: false,
+                    player: false,
                     marks: Marks::default(),
                 });
             }
@@ -612,6 +615,7 @@ impl Game<'_> {
                             center.z.floor() as i32,
                         ),
                         discrete: false,
+                        player: false,
                         marks: Marks::default(),
                     });
                 }
@@ -659,7 +663,7 @@ impl Game<'_> {
                     o,
                     &tag.lines,
                     FADED,
-                    true,
+                    !tag.player,
                     0,
                     light,
                     NAME_TAG_UNIT,
@@ -690,7 +694,7 @@ impl Game<'_> {
                 o,
                 &tag.lines,
                 FADED,
-                true,
+                !tag.player,
                 2,
                 0,
                 NAME_TAG_UNIT,
@@ -800,7 +804,7 @@ impl Game<'_> {
                 0.0
             };
             // Include the transparent mark in the font layout so the whole name bar
-            // stays centered and the same background covers both icon and text.
+            // stays centered across both icon and text.
             let decorated;
             let text = if marks.helium && n == last {
                 decorated = helium_name(text);
@@ -952,19 +956,19 @@ pub(super) fn cosmetic_lift(top: f32, scale: f32) -> f64 {
     (item + unit - bottom).max(0.0)
 }
 
-fn remove_tag_underline(text: &mut Text) {
-    if text
-        .spans
-        .iter()
-        .any(|span| span.style.underlined == Some(true))
-    {
-        *text = text.map_styles(|style| style.underlined = None);
-    }
+const PLAYER_TAG_SHADOW: u32 = 0xff303030;
+
+fn style_player_tag(text: &mut Text) {
+    *text = text.map_styles(|style| {
+        style.underlined = None;
+        style.shadow_color = Some(PLAYER_TAG_SHADOW);
+    });
 }
 
 fn helium_name(name: &Text) -> Text {
     use horizon_client::text::{InlineObject, Style};
     let mark = Style {
+        shadow_color: Some(PLAYER_TAG_SHADOW),
         inline_object: Some(InlineObject::Atlas {
             atlas: "minecraft:gui".into(),
             sprite: horizon_client::mark_sprite::SPRITE.into(),
@@ -984,6 +988,7 @@ struct NameTag {
     lines: Vec<(Text, f64)>,
     light: u8,
     discrete: bool,
+    player: bool,
     marks: Marks,
 }
 
@@ -1103,7 +1108,7 @@ mod tests {
     }
 
     #[test]
-    fn helium_logo_is_inside_the_name_background_and_name_formatting_is_preserved() {
+    fn helium_player_tag_has_no_plate_and_both_icon_and_name_cast_shadows() {
         use horizon_client::hud::Rect;
         let mut atlas = tag_font();
         let rect = Rect {
@@ -1119,20 +1124,26 @@ mod tests {
             .insert(horizon_client::mark_sprite::SPRITE.into(), rect);
         let mut name = Text::literal("§n§la").resolve_legacy();
         assert!(name.spans.iter().any(|s| s.style.underlined == Some(true)));
-        remove_tag_underline(&mut name);
+        style_player_tag(&mut name);
         assert!(name.spans.iter().all(|s| s.style.underlined != Some(true)));
         assert!(name.spans.iter().any(|s| s.style.is_bold()));
         let mut batch = HudBatch::scratch([1, 1]);
-        let behind = batch.name_tag(&atlas, &helium_name(&name), 0.0, u32::MAX, 0x3f00_0000);
-        let left = batch.vertices[..behind]
-            .iter()
-            .map(|v| v.pos[0])
-            .fold(f32::INFINITY, f32::min);
-        let icon = batch.vertices[behind..]
-            .iter()
-            .find(|v| v.uv == [rect.u0, rect.v0])
-            .unwrap();
-        assert!(icon.pos[0] >= left && icon.pos[0] < 0.0);
+        let behind = batch.name_tag(&atlas, &helium_name(&name), 0.0, u32::MAX, 0);
+        assert_eq!(behind, 0);
+        let icons: Vec<_> = batch
+            .vertices
+            .chunks_exact(6)
+            .filter(|quad| quad[0].uv == [rect.u0, rect.v0])
+            .collect();
+        assert_eq!(icons.len(), 2);
+        assert!(icons[0][0].pos[0] > icons[1][0].pos[0]);
+        assert!(icons[0][0].pos[1] > icons[1][0].pos[1]);
+        assert_ne!(icons[0][0].color, icons[1][0].color);
+        assert!(
+            name.spans
+                .iter()
+                .all(|s| s.style.shadow_color == Some(PLAYER_TAG_SHADOW))
+        );
     }
 
     #[test]

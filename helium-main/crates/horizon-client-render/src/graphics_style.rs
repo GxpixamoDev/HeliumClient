@@ -104,12 +104,50 @@ fn track_fill() -> u32 {
 fn handle_fill() -> u32 {
     hex(b().ink, 255)
 }
+/// Seven swatches are always visible. The handle shares the slider's keyboard and pointer positions.
+pub(crate) fn rainbow_slider(
+    batch: &mut HudBatch,
+    atlas: &HudAtlas,
+    [x, y, w, h]: [f32; 4],
+    value: &Text,
+    position: f32,
+) {
+    scrolling_label(batch, atlas, value, [x, y, w], (y - 2., h), WHITE);
+    let left = x + 5.;
+    let width = w - 10.;
+    let line = y + h - 3.;
+    for (i, preset) in crate::ui_accent::UiAccent::ALL.into_iter().enumerate() {
+        let start = if i == 0 {
+            left
+        } else {
+            left + ((i as f32 - 0.5) * width / 6.).round()
+        };
+        let end = if i == 6 {
+            left + width
+        } else {
+            left + ((i as f32 + 0.5) * width / 6.).round()
+        };
+        fill(
+            batch,
+            atlas,
+            [start, line, end - start, 3.],
+            hex(preset.rgb(), 255),
+        );
+    }
+    let center = left + (position * width).round();
+    ring(batch, atlas, [center - 2., line - 1., 5., 5.], WHITE);
+    fill(batch, atlas, [center, line, 1., 3.], hex(0x121212, 255));
+}
+
 /// The one main button.
 pub fn face() -> u32 {
-    hex(b().face, 255)
+    hex(crate::ui_accent::current().rgb(), 255)
 }
 fn face_hover() -> u32 {
-    hex(b().face_hover, 255)
+    hex(
+        (crate::ui_accent::current().rgb() >> 1 & 0x7f7f7f) + 0x808080,
+        255,
+    )
 }
 /// A tick box's edge when off.
 fn box_edge() -> u32 {
@@ -119,7 +157,7 @@ fn outline() -> u32 {
     hex(b().outline, 255)
 }
 pub fn accent() -> u32 {
-    hex(b().accent, 255)
+    hex(crate::ui_accent::current().rgb(), 255)
 }
 /// The palette's warning colour: a note about the current choice, not an error.
 pub fn warn() -> u32 {
@@ -348,7 +386,13 @@ pub fn button_with_room(
     if hover && live {
         ring(batch, atlas, rect, WHITE);
     }
-    let color = if live { WHITE } else { muted() };
+    let color = if !live {
+        muted()
+    } else if primary {
+        outline()
+    } else {
+        WHITE
+    };
     let ty = y + ((h - 8.0) / 2.0).floor();
     let left = x + 2.0 + room;
     scrolling_label(

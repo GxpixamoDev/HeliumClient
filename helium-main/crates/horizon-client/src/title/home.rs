@@ -285,7 +285,7 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
         PACKS => (0x41374f, 0x685a83),
         _ => (0x101316, 0x20262b),
     };
-    if b.id != CREDITS {
+    if b.id != CREDITS && b.id != PROFILE {
         ui.rounded(
             x,
             y,
@@ -300,7 +300,14 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
             bw,
             bh,
             6.0 * s,
-            hex(if hover { 0xd9dde1 } else { outline }, 255),
+            hex(
+                if hover {
+                    horizon_client_render::ui_accent::current().rgb()
+                } else {
+                    outline
+                },
+                255,
+            ),
         );
     }
     if is_card {
@@ -408,14 +415,27 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
             let extra = if b.id == 2 { 0.0 } else { 28.0 * s };
             let start = x + (bw - text_w - extra) * 0.5;
             if b.id == PROFILE {
-                ui.batch.sprite_scaled(
-                    atlas,
-                    crate::mark_sprite::SPRITE,
-                    start / k,
-                    b.y + (b.h - 19.0 * u) * 0.5,
-                    19.0 * u,
-                    19.0 * u,
-                    u32::MAX,
+                let side = 19.0 * u;
+                let top = b.y + (b.h - side) * 0.5;
+                for (offset, tint) in [(u, hex(0x181818, 220)), (0., u32::MAX)] {
+                    ui.batch.sprite_scaled(
+                        atlas,
+                        crate::mark_sprite::SPRITE,
+                        start / k + offset,
+                        top + offset,
+                        side,
+                        side,
+                        tint,
+                    );
+                }
+                ui.text_line(
+                    Face::SemiBold,
+                    size,
+                    bh,
+                    start + extra + s,
+                    y + s,
+                    hex(0x181818, 220),
+                    &label,
                 );
             } else if b.id != 2 {
                 glyph(
@@ -434,7 +454,13 @@ pub(super) fn paint(atlas: &HudAtlas, batch: &mut HudBatch, b: &Button, hover: b
                 bh,
                 start + extra,
                 y,
-                if b.id == 2 { hex(0xff515a, 255) } else { white },
+                if b.id == 2 {
+                    hex(0xff515a, 255)
+                } else if b.id == PROFILE && hover {
+                    hex(horizon_client_render::ui_accent::current().rgb(), 255)
+                } else {
+                    white
+                },
                 &label,
             );
         }

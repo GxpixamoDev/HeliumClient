@@ -684,6 +684,14 @@ pub fn recent_lines() -> Vec<String> {
     })
 }
 
+/// Display the game brand in boot diagnostics while keeping the original log on disk.
+pub fn boot_lines() -> Vec<String> {
+    recent_lines()
+        .into_iter()
+        .map(|line| line.replace("Horizon:", "Helium:"))
+        .collect()
+}
+
 /// Flushes the log file (before the process exits).
 pub fn flush() {
     if let Some(logger) = LOGGER.get() {

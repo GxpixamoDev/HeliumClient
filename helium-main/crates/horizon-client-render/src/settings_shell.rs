@@ -239,8 +239,8 @@ pub(crate) fn backdrop(batch: &mut HudBatch, atlas: &HudAtlas, in_world: bool) {
 pub(crate) fn mark(batch: &mut HudBatch, atlas: &HudAtlas, cols: &Columns, title: &str) {
     let (x, y) = (cols.side_x, cols.side_y);
     style::fill(batch, atlas, [x, y + 2.0, 6.0, 6.0], style::accent());
-    let horizon = Text::literal("Horizon");
-    batch.text_styled(atlas, &horizon, x + 10.0, y, style::WHITE, true);
+    let brand = Text::literal(lang::get_or("helium.settings.brand", "Helium"));
+    batch.text_styled(atlas, &brand, x + 10.0, y, style::WHITE, true);
     let title = Text::literal(title);
     batch.text_styled(atlas, &title, x, y + 10.0, style::muted(), true);
 }
@@ -461,6 +461,7 @@ pub(crate) struct RowView<'a> {
     pub(crate) value: Option<&'a str>,
     pub(crate) switch: Option<bool>,
     pub(crate) slider: Option<f32>,
+    pub(crate) rainbow: bool,
     /// Can be used now.
     pub(crate) live: bool,
     pub(crate) hover: bool,
@@ -483,6 +484,7 @@ pub(crate) fn row(batch: &mut HudBatch, atlas: &HudAtlas, cols: &Columns, y: f32
         value,
         switch,
         slider,
+        rainbow,
         live,
         hover,
         focused,
@@ -549,7 +551,7 @@ pub(crate) fn row(batch: &mut HudBatch, atlas: &HudAtlas, cols: &Columns, y: f32
         // Where the control starts, and the value's text for a slider at rest.
         let start = match (switch, slider) {
             (Some(_), _) => right - style::CONTROL_H,
-            (None, Some(_)) if active || style::vanilla_surfaces() => tx,
+            (None, Some(_)) if active || rainbow || style::vanilla_surfaces() => tx,
             (None, Some(_)) => right - vw,
             (None, None) => right - style::value_w(atlas, value),
         };
@@ -558,7 +560,9 @@ pub(crate) fn row(batch: &mut HudBatch, atlas: &HudAtlas, cols: &Columns, y: f32
             // A slider shows its track, the value on it, while it is pointed at, focused or held.
             (None, Some(position)) => {
                 let value = Text::literal(value);
-                if active || style::vanilla_surfaces() {
+                if rainbow {
+                    style::rainbow_slider(batch, atlas, control, &value, position);
+                } else if active || style::vanilla_surfaces() {
                     style::slider(batch, atlas, control, &value, position, (lit, live));
                 } else {
                     batch.text_styled(atlas, &value, start, ty, soft, true);
@@ -1230,6 +1234,7 @@ pub(crate) struct Row<R> {
     pub(crate) agent_id: Option<&'static str>,
     pub(crate) name: String,
     pub(crate) value: Value,
+    pub(crate) rainbow: bool,
     /// What it does: found by the search, and shown in the strip.
     pub(crate) about: String,
     /// What the chosen value does, for a row whose values each do something different: shown in
@@ -1253,6 +1258,7 @@ impl<R> Row<R> {
         Self {
             id,
             agent_id: None,
+            rainbow: false,
             name,
             value,
             about: String::new(),
@@ -2288,6 +2294,7 @@ impl<S: Screen> Shell<S> {
                 Value::Slider { position, .. } => Some(position),
                 _ => None,
             },
+            rainbow: row.rainbow,
             live: row.live,
             hover,
             focused,
