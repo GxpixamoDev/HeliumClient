@@ -3,6 +3,7 @@ root.classList.add("js");
 
 const navLinks = document.querySelector(".nav-links");
 const menu = document.querySelector(".menu-toggle");
+const header = document.querySelector(".site-head");
 const sections = [...navLinks.querySelectorAll("a")].map((link) => ({
   link,
   target: document.querySelector(link.hash),
@@ -20,7 +21,20 @@ function setMenu(open) {
 menu.addEventListener("click", () =>
   setMenu(!navLinks.classList.contains("open")),
 );
-navLinks.addEventListener("click", () => setMenu(false));
+navLinks.addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest("a");
+  if (link && navLinks.classList.contains("open")) {
+    const target = document.querySelector(link.hash);
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    setMenu(false);
+  }
+});
+header.addEventListener("focusout", (event) => {
+  if (!navLinks.contains(event.relatedTarget) && event.relatedTarget !== menu)
+    setMenu(false);
+});
 document.addEventListener("click", (event) => {
   if (!event.target.closest(".nav")) setMenu(false);
 });
@@ -36,11 +50,13 @@ matchMedia("(max-width:650px)").addEventListener("change", () =>
 
 let navFrame = 0;
 function updateLocation() {
-  const marker = document.querySelector(".site-head").offsetHeight + 48;
-  const active =
-    sections.findLast(
-      (section) => section.target.getBoundingClientRect().top <= marker,
-    ) ?? sections[0];
+  const marker = header.offsetHeight + 48;
+  const atEnd = window.scrollY + window.innerHeight >= root.scrollHeight - 2;
+  const active = atEnd
+    ? sections.at(-1)
+    : (sections.findLast(
+        (section) => section.target.getBoundingClientRect().top <= marker,
+      ) ?? sections[0]);
   for (const section of sections) {
     if (section === active)
       section.link.setAttribute("aria-current", "location");
@@ -76,8 +92,29 @@ for (const trigger of document.querySelectorAll("[data-download]")) {
 dialog
   .querySelector(".dialog-close")
   .addEventListener("click", () => dialog.close());
+const installHelp = dialog.querySelector(".requirements");
+const helpTitle = installHelp.querySelector("strong");
+const helpBody = installHelp.querySelector("span");
+const firstTitle = helpTitle.textContent;
+const firstBody = helpBody.textContent;
 dialog.addEventListener("click", (event) => {
   if (event.target === dialog) dialog.close();
+  const installer = event.target.closest("[data-instruction]");
+  if (
+    !installer ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  helpTitle.textContent =
+    installer.querySelector("strong").textContent + " setup";
+  helpBody.textContent = installer.dataset.instruction;
+});
+dialog.addEventListener("close", () => {
+  helpTitle.textContent = firstTitle;
+  helpBody.textContent = firstBody;
 });
 
 const motion = document.querySelector(".motion-toggle");
@@ -155,11 +192,29 @@ fillBars(
 const track = document.querySelector(".feature-track");
 const prev = document.querySelector("#features-prev");
 const next = document.querySelector("#features-next");
+const featurePosition = document.querySelector("#feature-position");
 function syncFeatureControls() {
-  prev.disabled = track.scrollLeft < 2;
-  next.disabled = track.scrollLeft >= track.scrollWidth - track.clientWidth - 2;
+  const cards = track.querySelectorAll(".feature-card");
+  const stride = cards[1].offsetLeft - cards[0].offsetLeft;
+  const end = track.scrollWidth - track.clientWidth;
+  prev.setAttribute("aria-disabled", String(track.scrollLeft < 2));
+  next.setAttribute("aria-disabled", String(track.scrollLeft >= end - 2));
+  const first = Math.min(
+    cards.length,
+    1 + Math.round(track.scrollLeft / stride),
+  );
+  const last = Math.min(
+    cards.length,
+    first + Math.max(1, Math.round(track.clientWidth / stride)) - 1,
+  );
+  const position =
+    (first === last ? first : first + "–" + last) + " of " + cards.length;
+  if (featurePosition.textContent !== position)
+    featurePosition.textContent = position;
 }
 function moveFeatures(direction) {
+  if ((direction < 0 ? prev : next).getAttribute("aria-disabled") === "true")
+    return;
   const cards = track.querySelectorAll(".feature-card");
   const distance = cards[1].offsetLeft - cards[0].offsetLeft;
   track.scrollBy({
@@ -169,6 +224,12 @@ function moveFeatures(direction) {
 }
 prev.addEventListener("click", () => moveFeatures(-1));
 next.addEventListener("click", () => moveFeatures(1));
+track.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    event.preventDefault();
+    moveFeatures(event.key === "ArrowRight" ? 1 : -1);
+  }
+});
 track.addEventListener("scroll", syncFeatureControls, { passive: true });
 new ResizeObserver(syncFeatureControls).observe(track);
 syncFeatureControls();
@@ -177,12 +238,14 @@ const thumbnails = [...document.querySelectorAll(".thumbnails a")];
 const galleryImage = document.querySelector("#gallery-image");
 const galleryStage = document.querySelector(".gallery-stage");
 const sceneName = document.querySelector("#scene-name");
+const originalScreenshot = document.querySelector(".full-image");
 const galleryStatus = document.querySelector("#gallery-status");
 let sceneIndex = 0;
 function showScene(index) {
   sceneIndex = (index + thumbnails.length) % thumbnails.length;
   const selected = thumbnails[sceneIndex];
   galleryImage.src = selected.href;
+  originalScreenshot.href = selected.href;
   galleryImage.alt = selected.dataset.description;
   sceneName.textContent = selected.textContent.trim();
   document.querySelector(".gallery-count").textContent =
@@ -218,12 +281,14 @@ document
 document
   .querySelector("#gallery-next")
   .addEventListener("click", () => showScene(sceneIndex + 1));
-document.querySelector(".gallery").addEventListener("keydown", (event) => {
-  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-  event.preventDefault();
-  showScene(sceneIndex + (event.key === "ArrowRight" ? 1 : -1));
-  if (event.target.closest(".thumbnails")) thumbnails[sceneIndex].focus();
-});
+document
+  .querySelector(".gallery-preview")
+  .addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    showScene(sceneIndex + (event.key === "ArrowRight" ? 1 : -1));
+    if (event.target.closest(".thumbnails")) thumbnails[sceneIndex].focus();
+  });
 
 const reveal = new IntersectionObserver(
   (entries) => {

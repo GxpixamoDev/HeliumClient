@@ -27,6 +27,12 @@ jobs:
             helium-main/helium/site
             helium-main/helium/brand
             helium-main/crates/horizon-theme/fonts
+      - name: Test the desktop and mobile website
+        working-directory: helium-main/helium/site
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          npm test
       - run: npm run build --prefix helium-main/helium/site
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -8,13 +8,25 @@
       name="description"
       content="Explore Helium, the native Rust client for Minecraft Java Edition. Customize your HUD, capture replays, and download the desktop preview."
     />
+    <link rel="canonical" href="https://heliumclient.playhelium.click/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Helium Client — Minecraft, elevated." />
+    <meta
+      property="og:description"
+      content="A native Rust client for Minecraft Java Edition. Explore the HUD, preview the client, and choose your desktop download."
+    />
+    <meta
+      property="og:image"
+      content="https://heliumclient.playhelium.click/helium-mark.png"
+    />
+    <meta property="og:image:alt" content="Helium Client logo" />
     <title>Helium Client — Minecraft, elevated.</title>
-    <link rel="icon" href="./icon.png" />
+    <link rel="icon" href="./favicon.png" />
     <link
       rel="preload"
-      href="./display.ttf"
+      href="./display.woff2"
       as="font"
-      type="font/ttf"
+      type="font/woff2"
       crossorigin
     />
     <link rel="stylesheet" href="./site.css" />
@@ -85,6 +97,12 @@
       <symbol id="plus" viewBox="0 0 24 24">
         <path d="M12 5v14M5 12h14" />
       </symbol>
+      <symbol id="sliders" viewBox="0 0 24 24">
+        <path d="M3 6h8m4 0h6M3 12h2m4 0h12M3 18h11m4 0h3" />
+        <circle cx="13" cy="6" r="2" />
+        <circle cx="7" cy="12" r="2" />
+        <circle cx="16" cy="18" r="2" />
+      </symbol>
       <symbol id="camera" viewBox="0 0 24 24">
         <rect x="2" y="6" width="20" height="15" rx="3" />
         <path d="m7 6 2-3h6l2 3" />
@@ -94,10 +112,18 @@
     <header class="site-head">
       <nav class="wrap nav" aria-label="Main navigation">
         <a class="brand" href="#overview" aria-label="Helium Client home"
-          ><img src="./mark.png" alt="" /><span
+          ><img src="./nav-mark.webp" width="84" height="84" alt="" /><span
             >Helium<small>CLIENT</small></span
           ></a
         >
+        <button
+          class="menu-toggle icon-button js-only"
+          aria-label="Open navigation"
+          aria-expanded="false"
+          aria-controls="navigation"
+        >
+          <svg class="ic" aria-hidden="true"><use href="#menu" /></svg>
+        </button>
         <div class="nav-links" id="navigation">
           <a href="#overview" aria-current="location">Overview</a
           ><a href="#features">Features</a><a href="#gallery">Gallery</a
@@ -108,69 +134,76 @@
             class="repo"
             href="https://github.com/GxpixamoDev/HeliumClient"
             aria-label="Helium on GitHub"
-            ><svg class="ic"><use href="#github" /></svg
+            ><svg class="ic" aria-hidden="true"><use href="#github" /></svg
           ></a>
           <a
             class="btn nav-download"
             data-download
-            href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4-preview.2"
-            ><svg class="ic"><use href="#down" /></svg>Download</a
+            href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4.1-preview.1"
+            ><svg class="ic" aria-hidden="true"><use href="#down" /></svg
+            >Download</a
           >
-          <button
-            class="menu-toggle icon-button js-only"
-            aria-label="Open navigation"
-            aria-expanded="false"
-            aria-controls="navigation"
-          >
-            <svg class="ic"><use href="#menu" /></svg>
-          </button>
         </div>
       </nav>
     </header>
-    <main id="main">
+    <main id="main" tabindex="-1">
       <section class="hero" id="overview" aria-labelledby="hero-heading">
         <div class="wrap hero-layout">
           <div class="hero-content">
             <a
               class="release-pill"
-              href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4-preview.2"
-              ><i></i>HELIUM 26.4 PREVIEW
-              <svg class="ic"><use href="#right" /></svg
+              aria-label="Release notes for Helium 26.4.1 preview"
+              href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4.1-preview.1"
+              ><i></i>26.4.1 PREVIEW <span>Release notes</span>
+              <svg class="ic" aria-hidden="true"><use href="#right" /></svg
             ></a>
             <h1 id="hero-heading">Minecraft,<br /><em>elevated.</em></h1>
             <p>
-              A native Minecraft client built for smoother play. Shape your HUD,
-              tune your world, and capture every moment.
+              A native Rust client for Minecraft Java Edition. Set up your HUD,
+              tune your graphics, and turn a session into a replay.
             </p>
             <div class="hero-actions">
               <a
                 class="btn primary"
                 data-download
-                href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4-preview.2"
-                ><svg class="ic"><use href="#down" /></svg>Download Helium</a
+                href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4.1-preview.1"
+                ><svg class="ic" aria-hidden="true"><use href="#down" /></svg
+                >Download Helium</a
               >
               <a class="btn secondary" href="#features"
-                >Explore features <svg class="ic"><use href="#arrow" /></svg
+                >Explore features
+                <svg class="ic" aria-hidden="true"><use href="#arrow" /></svg
               ></a>
             </div>
             <div class="platforms">
               <span
-                ><svg class="ic"><use href="#windows" /></svg>Windows</span
+                ><svg class="ic" aria-hidden="true"><use href="#windows" /></svg
+                >Windows</span
               ><i></i
               ><span
-                ><svg class="ic"><use href="#apple" /></svg>macOS</span
+                ><svg class="ic" aria-hidden="true"><use href="#apple" /></svg
+                >macOS</span
               ><i></i
               ><span
-                ><svg class="ic"><use href="#linux" /></svg>Linux</span
+                ><svg class="ic" aria-hidden="true"><use href="#linux" /></svg
+                >Linux</span
               >
             </div>
           </div>
-          <div class="hero-mark">
-            <img src="./helium-mark.png" alt="" width="1327" height="1186" fetchpriority="high" />
+          <div class="hero-mark" aria-hidden="true">
+            <div class="orbit"></div>
+            <img
+              src="./hero-mark.webp"
+              alt=""
+              width="820"
+              height="678"
+              fetchpriority="high"
+            />
           </div>
           <div class="hero-foot">
             <a class="scroll-link" href="#features"
-              ><svg class="ic"><use href="#mouse" /></svg>Scroll to explore</a
+              ><svg class="ic" aria-hidden="true"><use href="#mouse" /></svg
+              >Scroll to explore</a
             >
             <button
               type="button"
@@ -178,7 +211,7 @@
               aria-label="Pause site animations"
               title="Pause site animations"
             >
-              <svg class="ic"><use href="#pause" /></svg>
+              <svg class="ic" aria-hidden="true"><use href="#pause" /></svg>
             </button>
           </div>
         </div>
@@ -194,25 +227,36 @@
             <div class="eyebrow">Client features</div>
             <h2 id="features-title">Inside Helium<span>.</span></h2>
           </div>
-          <div class="arrows js-only" aria-label="Browse features">
+          <div class="arrows js-only" role="group" aria-label="Browse features">
+            <span
+              id="feature-position"
+              class="feature-position"
+              aria-live="polite"
+            ></span>
             <button
               class="icon-button"
+              aria-controls="feature-cards"
               id="features-prev"
               aria-label="Previous features"
-              disabled
+              aria-disabled="true"
             >
-              <svg class="ic"><use href="#left" /></svg></button
+              <svg class="ic" aria-hidden="true">
+                <use href="#left" />
+              </svg></button
             ><button
               class="icon-button"
+              aria-controls="feature-cards"
               id="features-next"
               aria-label="Next features"
             >
-              <svg class="ic"><use href="#right" /></svg>
+              <svg class="ic" aria-hidden="true"><use href="#right" /></svg>
             </button>
           </div>
         </div>
         <div
+          id="feature-cards"
           class="feature-track"
+          role="region"
           tabindex="0"
           aria-label="Client feature cards"
         >
@@ -277,7 +321,7 @@
           <article class="feature-card">
             <div class="card-art world-art" aria-hidden="true">
               <div class="world-frame">
-                <svg class="ic"><use href="#world" /></svg>
+                <svg class="ic" aria-hidden="true"><use href="#world" /></svg>
               </div>
             </div>
             <div class="card-copy">
@@ -300,70 +344,124 @@
           <div class="section-head">
             <div>
               <div class="eyebrow">In-game gallery</div>
-              <h2 id="gallery-title">Through the lens<span>.</span></h2>
+              <h2 id="gallery-title">Preview your HUD<span>.</span></h2>
             </div>
           </div>
           <div class="gallery">
-            <figure class="gallery-stage">
-              <img
-                id="gallery-image"
-                src="./sunset.jpg"
-                alt="The square sun setting above a savanna village and winding river."
-                loading="lazy"
-                width="1920"
-                height="1080"
-              />
-              <figcaption>
-                <span class="gallery-count">01 / 04</span>
-                <h3 id="scene-name">Golden hour</h3>
-              </figcaption>
-              <div class="gallery-arrows arrows js-only">
-                <button
-                  class="icon-button"
-                  id="gallery-prev"
-                  aria-label="Previous screenshot"
+            <div class="gallery-preview">
+              <figure class="gallery-stage">
+                <img
+                  id="gallery-image"
+                  src="./sunset.jpg"
+                  alt="The square sun setting above a savanna village and winding river."
+                  loading="lazy"
+                  width="1600"
+                  height="900"
+                />
+                <div class="demo-hud" aria-hidden="true">
+                  <span class="hud-coordinate">XYZ &nbsp;128 / 72 / −64</span>
+                  <span class="hud-crosshair"></span>
+                  <span class="hud-keys"><b>W</b><b>A</b><b>S</b><b>D</b></span>
+                </div>
+                <figcaption>
+                  <span class="gallery-count">01 / 04</span>
+                  <h3 id="scene-name">Golden hour</h3>
+                </figcaption>
+                <div class="gallery-arrows arrows js-only">
+                  <button
+                    class="icon-button"
+                    id="gallery-prev"
+                    aria-label="Previous screenshot"
+                  >
+                    <svg class="ic" aria-hidden="true">
+                      <use href="#left" />
+                    </svg></button
+                  ><button
+                    class="icon-button"
+                    id="gallery-next"
+                    aria-label="Next screenshot"
+                  >
+                    <svg class="ic" aria-hidden="true">
+                      <use href="#right" />
+                    </svg>
+                  </button>
+                </div>
+              </figure>
+              <div
+                class="thumbnails"
+                role="group"
+                aria-label="Select a screenshot"
+              >
+                <a
+                  href="./sunset.jpg"
+                  aria-current="true"
+                  data-description="The square sun setting above a savanna village and winding river."
+                  ><img
+                    src="./sunset.jpg"
+                    alt=""
+                    width="1600"
+                    height="900"
+                    loading="lazy"
+                  /><span>Golden hour</span></a
                 >
-                  <svg class="ic"><use href="#left" /></svg></button
-                ><button
-                  class="icon-button"
-                  id="gallery-next"
-                  aria-label="Next screenshot"
+                <a
+                  href="./village.jpg"
+                  data-description="A hillside village with terraced farmland and acacia trees."
+                  ><img
+                    src="./village.jpg"
+                    alt=""
+                    width="1600"
+                    height="900"
+                    loading="lazy"
+                  /><span>Savanna village</span></a
                 >
-                  <svg class="ic"><use href="#right" /></svg>
-                </button>
+                <a
+                  href="./underwater.webp"
+                  data-description="A pufferfish swimming over a colorful coral reef."
+                  ><img
+                    src="./underwater.webp"
+                    alt=""
+                    width="1600"
+                    height="900"
+                    loading="lazy"
+                  /><span>Coral reef</span></a
+                >
+                <a
+                  href="./night.webp"
+                  data-description="Lit windows beneath a square moon in a quiet village."
+                  ><img
+                    src="./night.webp"
+                    alt=""
+                    width="1600"
+                    height="900"
+                    loading="lazy"
+                  /><span>After dark</span></a
+                >
               </div>
-            </figure>
-            <div class="thumbnails" aria-label="Select a screenshot">
-              <a
-                href="./sunset.jpg"
-                aria-current="true"
-                data-description="The square sun setting above a savanna village and winding river."
-                ><img src="./sunset.jpg" alt="" loading="lazy" /><span
-                  >Golden hour</span
-                ></a
-              >
-              <a
-                href="./village.jpg"
-                data-description="A hillside village with terraced farmland and acacia trees."
-                ><img src="./village.jpg" alt="" loading="lazy" /><span
-                  >Savanna village</span
-                ></a
-              >
-              <a
-                href="./underwater.webp"
-                data-description="A pufferfish swimming over a colorful coral reef."
-                ><img src="./underwater.webp" alt="" loading="lazy" /><span
-                  >Coral reef</span
-                ></a
-              >
-              <a
-                href="./night.webp"
-                data-description="Lit windows beneath a square moon in a quiet village."
-                ><img src="./night.webp" alt="" loading="lazy" /><span
-                  >After dark</span
-                ></a
-              >
             </div>
+            <aside class="hud-panel" aria-labelledby="hud-title">
+              <div class="hud-intro">
+                <svg class="ic" aria-hidden="true"><use href="#sliders" /></svg>
+                <h3 id="hud-title">HUD layers</h3>
+              </div>
+              <p>Toggle overlays on the in-game screenshot.</p>
+              <fieldset class="hud-controls">
+                <legend class="sr-only">Preview overlays</legend>
+                <label
+                  >Crosshair<input type="checkbox" name="crosshair" checked
+                /></label>
+                <label
+                  >Coordinates<input type="checkbox" name="coordinates"
+                /></label>
+                <label
+                  >Keystrokes<input type="checkbox" name="keystrokes"
+                /></label>
+              </fieldset>
+              <a class="full-image" href="./sunset.jpg"
+                >Open original screenshot
+                <svg class="ic" aria-hidden="true"><use href="#out" /></svg
+              ></a>
+            </aside>
             <p class="sr-only" aria-live="polite" id="gallery-status"></p>
           </div>
         </div>
@@ -371,13 +469,14 @@
 
       <section class="wrap section faq" id="faq" aria-labelledby="faq-title">
         <div>
-          <div class="eyebrow">Player guide</div>
-          <h2 id="faq-title">Questions<span>?</span></h2>
+          <h2 id="faq-title">Player FAQ<span>.</span></h2>
         </div>
         <div class="questions">
           <details open>
             <summary>
-              What do I need to play?<svg class="ic"><use href="#plus" /></svg>
+              What do I need to play?<svg class="ic" aria-hidden="true">
+                <use href="#plus" />
+              </svg>
             </summary>
             <p>
               You’ll need your own Minecraft Java Edition 26.4 installation and
@@ -387,7 +486,10 @@
           </details>
           <details>
             <summary>
-              Which platforms does Helium support?<svg class="ic">
+              Which platforms does Helium support?<svg
+                class="ic"
+                aria-hidden="true"
+              >
                 <use href="#plus" />
               </svg>
             </summary>
@@ -399,7 +501,7 @@
           </details>
           <details>
             <summary>
-              Can I use an existing world?<svg class="ic">
+              Can I use an existing world?<svg class="ic" aria-hidden="true">
                 <use href="#plus" />
               </svg>
             </summary>
@@ -411,7 +513,7 @@
           </details>
           <details>
             <summary>
-              How do I record a replay?<svg class="ic">
+              How do I record a replay?<svg class="ic" aria-hidden="true">
                 <use href="#plus" />
               </svg>
             </summary>
@@ -424,7 +526,7 @@
           </details>
           <details>
             <summary>
-              Where can I find the source?<svg class="ic">
+              Where can I find the source?<svg class="ic" aria-hidden="true">
                 <use href="#plus" />
               </svg>
             </summary>
@@ -445,15 +547,16 @@
           <a
             class="btn primary"
             data-download
-            href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4-preview.2"
-            ><svg class="ic"><use href="#down" /></svg>Download Helium</a
+            href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4.1-preview.1"
+            ><svg class="ic" aria-hidden="true"><use href="#down" /></svg
+            >Download Helium</a
           >
         </div>
       </section>
     </main>
     <footer class="wrap">
       <a class="brand" href="#overview"
-        ><img src="./mark.png" alt="" /><span
+        ><img src="./nav-mark.webp" width="84" height="84" alt="" /><span
           >Helium<small>CLIENT</small></span
         ></a
       >
@@ -461,7 +564,7 @@
         Independent Minecraft client. Unaffiliated with Mojang or Microsoft.
       </p>
       <a class="source-link" href="https://github.com/GxpixamoDev/HeliumClient"
-        >GitHub <svg class="ic"><use href="#out" /></svg
+        >GitHub <svg class="ic" aria-hidden="true"><use href="#out" /></svg
       ></a>
     </footer>
     <dialog id="download-dialog" aria-labelledby="download-title">
@@ -471,47 +574,63 @@
           aria-label="Close downloads"
           autofocus
         >
-          <svg class="ic"><use href="#close" /></svg>
+          <svg class="ic" aria-hidden="true"><use href="#close" /></svg>
         </button>
-        <div class="eyebrow">Helium 26.4 preview</div>
+        <div class="eyebrow">Helium 26.4.1 preview</div>
         <h2 id="download-title">Download Helium<span>.</span></h2>
-        <p>Choose the launcher for your desktop.</p>
+        <p>
+          Choose your installer. First-time setup requires your own Minecraft
+          Java Edition 26.4 installation and a Java 25 JDK.
+        </p>
         <div class="installers">
           <a
-            href="https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4-preview.2/HeliumClient-windows-x64-setup.exe"
-            ><svg class="ic"><use href="#windows" /></svg
+            href="https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.1-preview.1/HeliumClient-windows-x64-setup.exe"
+            data-instruction="Run the downloaded setup file. Open Helium Client from the Start menu."
+            ><svg class="ic" aria-hidden="true"><use href="#windows" /></svg
             ><span
-              ><strong>Windows</strong><small>x64 · .exe · 101 MB</small></span
-            ><svg class="ic"><use href="#down" /></svg
+              ><strong>Windows</strong
+              ><small>x64 · .exe · 101&nbsp;MB</small></span
+            ><svg class="ic" aria-hidden="true"><use href="#down" /></svg
           ></a>
           <a
-            href="https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4-preview.2/HeliumClient-macos-arm64.pkg"
-            ><svg class="ic"><use href="#apple" /></svg
+            href="https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.1-preview.1/HeliumClient-macos-arm64.pkg"
+            data-instruction="Open the downloaded package and follow Installer. Launch Helium Client from Applications."
+            ><svg class="ic" aria-hidden="true"><use href="#apple" /></svg
             ><span
               ><strong>macOS</strong
-              ><small>Apple Silicon · .pkg · 142 MB</small></span
-            ><svg class="ic"><use href="#down" /></svg
+              ><small>Apple Silicon · .pkg · 142&nbsp;MB</small></span
+            ><svg class="ic" aria-hidden="true"><use href="#down" /></svg
           ></a>
           <a
-            href="https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4-preview.2/HeliumClient-linux-x64.tar.gz"
-            ><svg class="ic"><use href="#linux" /></svg
+            href="https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.1-preview.1/HeliumClient-linux-x64.tar.gz"
+            data-instruction="Extract the complete archive, open the extracted folder, and run ./HeliumClient."
+            ><svg class="ic" aria-hidden="true"><use href="#linux" /></svg
             ><span
               ><strong>Linux</strong
-              ><small>x86-64 · .tar.gz · 171 MB</small></span
-            ><svg class="ic"><use href="#down" /></svg
+              ><small>x86-64 · .tar.gz · 171&nbsp;MB</small></span
+            ><svg class="ic" aria-hidden="true"><use href="#down" /></svg
           ></a>
         </div>
-        <p class="requirements">
-          First launch requires your own Minecraft Java Edition 26.4 resources
-          and a Java 25 JDK.
+        <p class="requirements" role="status">
+          <strong>First launch</strong>
+          <span
+            >Choose the Helium instance in the launcher and press Play.</span
+          >
         </p>
         <div class="dialog-links">
           <a
-            href="https://github.com/GxpixamoDev/HeliumClient/blob/helium-desktop/helium-main/helium/desktop/README.md"
-            >Setup guide <svg class="ic"><use href="#out" /></svg></a
+            href="https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.1-preview.1/SHA256SUMS"
+            >Checksums
+            <svg class="ic" aria-hidden="true"><use href="#down" /></svg
+          ></a>
+          <a
+            href="https://github.com/GxpixamoDev/HeliumClient/blob/main/helium-main/helium/desktop/README.md"
+            >Setup guide
+            <svg class="ic" aria-hidden="true"><use href="#out" /></svg></a
           ><a
-            href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4-preview.2"
-            >Release notes <svg class="ic"><use href="#out" /></svg
+            href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4.1-preview.1"
+            >Release notes
+            <svg class="ic" aria-hidden="true"><use href="#out" /></svg
           ></a>
         </div>
       </div>
