@@ -227,9 +227,13 @@ test(engine + " website journeys", async (t) => {
         i < 5 && (await next.getAttribute("aria-disabled")) !== "true";
         i++
       ) {
+        const before = await page.locator("#feature-position").textContent();
         await next.click();
         await page.waitForFunction(
-          () => document.querySelector(".feature-track").scrollLeft > 0,
+          (previous) =>
+            document.querySelector("#feature-position").textContent !==
+            previous,
+          before,
         );
       }
       assert.equal(await next.getAttribute("aria-disabled"), "true");
@@ -257,10 +261,15 @@ test(engine + " website journeys", async (t) => {
       await page.locator(".full-image").evaluate((el) => el.href),
       new URL(path, url).href,
     );
-    await page.waitForFunction((expected) => {
+    const preview = await thumb.getAttribute("data-preview");
+    await page.waitForFunction((sources) => {
       const image = document.querySelector("#gallery-image");
-      return image.complete && image.naturalWidth > 0 && image.src === expected;
-    }, new URL(path, url).href);
+      return (
+        image.complete &&
+        image.naturalWidth > 0 &&
+        sources.includes(image.currentSrc)
+      );
+    }, [new URL(path, url).href, new URL(preview, url).href]);
   }
   for (let i = 0; i < 4; i++) {
     await t.test("gallery thumbnail " + (i + 1), async () => {

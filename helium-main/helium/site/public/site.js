@@ -49,21 +49,39 @@ matchMedia("(max-width:650px)").addEventListener("change", () =>
 );
 
 let navFrame = 0;
+let markerOffset = 0;
+let endOfPage = 0;
+let currentSection;
 function updateLocation() {
-  const marker = header.offsetHeight + 48;
-  const atEnd = window.scrollY + window.innerHeight >= root.scrollHeight - 2;
-  const active = atEnd
-    ? sections.at(-1)
-    : (sections.findLast(
-        (section) => section.target.getBoundingClientRect().top <= marker,
-      ) ?? sections[0]);
+  navFrame = 0;
+  const position = window.scrollY;
+  const active =
+    position >= endOfPage
+      ? sections.at(-1)
+      : (sections.findLast(
+          (section) => section.top <= position + markerOffset,
+        ) ?? sections[0]);
+  if (active === currentSection) return;
   for (const section of sections) {
     if (section === active)
       section.link.setAttribute("aria-current", "location");
     else section.link.removeAttribute("aria-current");
   }
-  navFrame = 0;
+  currentSection = active;
 }
+function measureSections() {
+  markerOffset = header.offsetHeight + 48;
+  endOfPage = root.scrollHeight - window.innerHeight - 2;
+  for (const section of sections) {
+    section.top = section.target.getBoundingClientRect().top + window.scrollY;
+  }
+  updateLocation();
+}
+const pageSize = new ResizeObserver(measureSections);
+pageSize.observe(header);
+pageSize.observe(document.body);
+for (const section of sections) pageSize.observe(section.target);
+window.addEventListener("resize", measureSections);
 window.addEventListener(
   "scroll",
   () => {
@@ -71,7 +89,6 @@ window.addEventListener(
   },
   { passive: true },
 );
-updateLocation();
 
 const dialog = document.querySelector("#download-dialog");
 for (const trigger of document.querySelectorAll("[data-download]")) {
@@ -221,6 +238,7 @@ function moveFeatures(direction) {
     left: direction * distance,
     behavior: animationsEnabled ? "smooth" : "instant",
   });
+  if (!animationsEnabled) syncFeatureControls();
 }
 prev.addEventListener("click", () => moveFeatures(-1));
 next.addEventListener("click", () => moveFeatures(1));
@@ -244,6 +262,8 @@ let sceneIndex = 0;
 function showScene(index) {
   sceneIndex = (index + thumbnails.length) % thumbnails.length;
   const selected = thumbnails[sceneIndex];
+  galleryImage.srcset =
+    selected.dataset.preview + " 800w, " + selected.href + " 1600w";
   galleryImage.src = selected.href;
   originalScreenshot.href = selected.href;
   galleryImage.alt = selected.dataset.description;

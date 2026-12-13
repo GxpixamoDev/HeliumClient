@@ -111,9 +111,9 @@
     </svg>
     <header class="site-head">
       <nav class="wrap nav" aria-label="Main navigation">
-        <a class="brand" href="#overview" aria-label="Helium Client home"
+        <a class="brand" href="#overview"
           ><img src="./nav-mark.webp" width="84" height="84" alt="" /><span
-            >Helium<small>CLIENT</small></span
+            >Helium <small>CLIENT</small></span
           ></a
         >
         <button
@@ -152,7 +152,7 @@
           <div class="hero-content">
             <a
               class="release-pill"
-              aria-label="Release notes for Helium 26.4.1 preview"
+              aria-label="26.4.1 preview release notes"
               href="https://github.com/GxpixamoDev/HeliumClient/releases/tag/v26.4.1-preview.1"
               ><i></i>26.4.1 PREVIEW <span>Release notes</span>
               <svg class="ic" aria-hidden="true"><use href="#right" /></svg
@@ -194,6 +194,8 @@
             <div class="orbit"></div>
             <img
               src="./hero-mark.webp"
+              srcset="./hero-mark-small.webp 256w, ./hero-mark.webp 820w"
+              sizes="(max-width: 650px) 16vw, (min-width: 1440px) 304px, 24vw"
               alt=""
               width="820"
               height="678"
@@ -352,6 +354,8 @@
               <figure class="gallery-stage">
                 <img
                   id="gallery-image"
+                  srcset="./sunset-preview.webp 800w, ./sunset.jpg 1600w"
+                  sizes="(max-width: 800px) 90vw, (min-width: 1600px) 1010px, 64vw"
                   src="./sunset.jpg"
                   alt="The square sun setting above a savanna village and winding river."
                   loading="lazy"
@@ -394,46 +398,50 @@
               >
                 <a
                   href="./sunset.jpg"
+                  data-preview="./sunset-preview.webp"
                   aria-current="true"
                   data-description="The square sun setting above a savanna village and winding river."
                   ><img
-                    src="./sunset.jpg"
+                    src="./sunset-thumb.webp"
                     alt=""
-                    width="1600"
-                    height="900"
+                    width="320"
+                    height="180"
                     loading="lazy"
                   /><span>Golden hour</span></a
                 >
                 <a
                   href="./village.jpg"
+                  data-preview="./village-preview.webp"
                   data-description="A hillside village with terraced farmland and acacia trees."
                   ><img
-                    src="./village.jpg"
+                    src="./village-thumb.webp"
                     alt=""
-                    width="1600"
-                    height="900"
+                    width="320"
+                    height="180"
                     loading="lazy"
                   /><span>Savanna village</span></a
                 >
                 <a
                   href="./underwater.webp"
+                  data-preview="./underwater-preview.webp"
                   data-description="A pufferfish swimming over a colorful coral reef."
                   ><img
-                    src="./underwater.webp"
+                    src="./underwater-thumb.webp"
                     alt=""
-                    width="1600"
-                    height="900"
+                    width="320"
+                    height="180"
                     loading="lazy"
                   /><span>Coral reef</span></a
                 >
                 <a
                   href="./night.webp"
+                  data-preview="./night-preview.webp"
                   data-description="Lit windows beneath a square moon in a quiet village."
                   ><img
-                    src="./night.webp"
+                    src="./night-thumb.webp"
                     alt=""
-                    width="1600"
-                    height="900"
+                    width="320"
+                    height="180"
                     loading="lazy"
                   /><span>After dark</span></a
                 >
@@ -557,7 +565,7 @@
     <footer class="wrap">
       <a class="brand" href="#overview"
         ><img src="./nav-mark.webp" width="84" height="84" alt="" /><span
-          >Helium<small>CLIENT</small></span
+          >Helium <small>CLIENT</small></span
         ></a
       >
       <p>
