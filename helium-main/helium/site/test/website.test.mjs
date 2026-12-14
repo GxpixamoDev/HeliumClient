@@ -68,6 +68,34 @@ test(engine + " website journeys", async (t) => {
     assert.deepEqual(violations, []);
   }
   await goHome();
+  await t.test(
+    "tab icons preserve the transparent logo and its inner cutout",
+    async () => {
+      const icons = page.locator('link[rel="icon"]');
+      assert.equal(await icons.count(), 2);
+      for (const icon of await icons.all()) {
+        const alpha = await icon.evaluate(async (link) => {
+          const image = new Image();
+          image.src = link.href;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 32;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(image, 0, 0, 32, 32);
+          const pixels = ctx.getImageData(0, 0, 32, 32).data;
+          const at = (x, y) => pixels[(y * 32 + x) * 4 + 3];
+          return [at(0, 0), at(31, 31), at(15, 19), at(8, 21)];
+        });
+        assert.deepEqual(alpha, [0, 0, 0, 255]);
+      }
+      const fallback = await page.request.get(new URL("favicon.ico", url).href);
+      assert.equal(fallback.status(), 200);
+      const ico = await fallback.body();
+      assert.equal(ico.readUInt16LE(2), 1);
+      assert.equal(ico.readUInt16LE(4), 3);
+      assert.deepEqual([ico[6], ico[22], ico[38]], [16, 32, 48]);
+    },
+  );
   await t.test("skip link moves keyboard focus into main", async () => {
     await page.keyboard.press("Tab");
     assert(await focused(page.locator(".skip")));
@@ -262,14 +290,17 @@ test(engine + " website journeys", async (t) => {
       new URL(path, url).href,
     );
     const preview = await thumb.getAttribute("data-preview");
-    await page.waitForFunction((sources) => {
-      const image = document.querySelector("#gallery-image");
-      return (
-        image.complete &&
-        image.naturalWidth > 0 &&
-        sources.includes(image.currentSrc)
-      );
-    }, [new URL(path, url).href, new URL(preview, url).href]);
+    await page.waitForFunction(
+      (sources) => {
+        const image = document.querySelector("#gallery-image");
+        return (
+          image.complete &&
+          image.naturalWidth > 0 &&
+          sources.includes(image.currentSrc)
+        );
+      },
+      [new URL(path, url).href, new URL(preview, url).href],
+    );
   }
   for (let i = 0; i < 4; i++) {
     await t.test("gallery thumbnail " + (i + 1), async () => {
@@ -308,6 +339,38 @@ test(engine + " website journeys", async (t) => {
       assert.equal(await page.locator(overlay).isVisible(), initial);
     });
   }
+  await t.test(
+    "all seven interface accents change the HUD preview by keyboard",
+    async () => {
+      const radios = page
+        .getByRole("group", { name: "Interface accent" })
+        .getByRole("radio");
+      assert.equal(await radios.count(), 7);
+      await radios.last().focus();
+      for (const radio of await radios.all()) {
+        await page.keyboard.press("ArrowRight");
+        assert(await radio.isChecked());
+        const swatch = await radio.evaluate(
+          (el) => getComputedStyle(el).backgroundColor,
+        );
+        const toggle = page.locator(".hud-controls input:checked").first();
+        assert.equal(
+          await toggle.evaluate((el) => getComputedStyle(el).backgroundColor),
+          swatch,
+        );
+        assert(
+          await radio.evaluate((el) => {
+            const name = el.nextElementSibling;
+            return (
+              getComputedStyle(name).clipPath === "none" &&
+              name.getBoundingClientRect().bottom <=
+                el.getBoundingClientRect().top
+            );
+          }),
+        );
+      }
+    },
+  );
   const questions = page.locator(".questions details");
   for (let i = 0; i < (await questions.count()); i++) {
     await t.test("FAQ disclosure " + (i + 1), async () => {
@@ -361,32 +424,36 @@ test(engine + " website journeys", async (t) => {
       );
     });
   }
-  await t.test("mobile hero stays in place while the script loads", async () => {
-    const coldPage = await browser.newPage({
-      viewport: { width: 412, height: 824 },
-      reducedMotion: "reduce",
-    });
-    try {
-      const script = new URL("site.js", url);
-      // Finish the initial page load before enabling the real module. Some
-      // engines defer font readiness until every initial module has settled.
-      await coldPage.route(
-        script.href,
-        (route) => route.fulfill({ contentType: "text/javascript", body: "" }),
-        { times: 1 },
-      );
-      await coldPage.goto(url);
-      await coldPage.evaluate(() => document.fonts.ready);
-      const features = coldPage.locator("#features");
-      const before = (await features.boundingBox()).y;
-      script.searchParams.set("layout-check", "1");
-      await coldPage.addScriptTag({ type: "module", url: script.href });
-      await coldPage.locator("html.js").waitFor();
-      assert(Math.abs((await features.boundingBox()).y - before) <= 1);
-    } finally {
-      await coldPage.close();
-    }
-  });
+  await t.test(
+    "mobile hero stays in place while the script loads",
+    async () => {
+      const coldPage = await browser.newPage({
+        viewport: { width: 412, height: 824 },
+        reducedMotion: "reduce",
+      });
+      try {
+        const script = new URL("site.js", url);
+        // Finish the initial page load before enabling the real module. Some
+        // engines defer font readiness until every initial module has settled.
+        await coldPage.route(
+          script.href,
+          (route) =>
+            route.fulfill({ contentType: "text/javascript", body: "" }),
+          { times: 1 },
+        );
+        await coldPage.goto(url);
+        await coldPage.evaluate(() => document.fonts.ready);
+        const features = coldPage.locator("#features");
+        const before = (await features.boundingBox()).y;
+        script.searchParams.set("layout-check", "1");
+        await coldPage.addScriptTag({ type: "module", url: script.href });
+        await coldPage.locator("html.js").waitFor();
+        assert(Math.abs((await features.boundingBox()).y - before) <= 1);
+      } finally {
+        await coldPage.close();
+      }
+    },
+  );
   await t.test("mobile menu keyboard order, dismissal and focus", async () => {
     await page.setViewportSize(mobile);
     await goHome();

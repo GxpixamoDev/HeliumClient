@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Helium Client</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .top { stop-color: #f6f4ff; }
+      .bottom { stop-color: #b3a8fc; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="mark" x1="35%" y1="100%" x2="65%" y2="0%">
+      <stop class="top" stop-color="#8266cc"/>
+      <stop class="bottom" offset="1" stop-color="#54339d"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#mark)" transform="translate(0 256) scale(.1 -.1)"
+    d="M1273 2238 c-41 -36 -494 -445 -720 -651 -166 -152 -152 -126 -243 -432 -39 -132 -107 -360 -151 -506 -88 -298 -90 -309 -52 -339 38 -30 1084 -27 1143 3 68 35 1237 1203 1224 1224 -10 16 -29 18 -170 21 -168 3 -194 10 -194 54 0 11 36 149 80 307 44 158 80 297 80 308 0 30 -26 48 -54 37 -37 -14 -891 -804 -894 -827 -7 -41 20 -47 228 -47 205 0 220 -3 220 -45 0 -42 -189 -640 -206 -652 -32 -23 -566 -18 -587 5 -24 26 -24 23 47 273 126 440 345 1214 351 1240 15 60 -45 76 -102 27z"/>
+</svg>
