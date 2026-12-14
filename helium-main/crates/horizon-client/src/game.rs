@@ -8954,6 +8954,19 @@ impl Game<'_> {
         pr.lap("pr_camera");
         self.audio
             .set_listener([camera.x, camera.y, camera.z], view_yaw, view_pitch);
+        let audio_scene = self
+            .server_address()
+            .filter(|_| self.remote.as_ref().is_some_and(|r| r.external_server))
+            .zip(self.player.as_ref())
+            .map(|(server, player)| horizon_hooks::AudioScene {
+                server,
+                dimension: self.dim.id(),
+                avatar: [player.position.x, player.position.y, player.position.z],
+                aim: [self.yaw, self.pitch],
+                camera: camera.to_array(),
+                look: [view_yaw, view_pitch],
+            });
+        horizon_hooks::engine::positional_audio(audio_scene.as_ref());
         pr.lap("pr_listener");
         let block = [
             camera.x.floor() as i32,

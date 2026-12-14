@@ -7,6 +7,7 @@
 //! client predicts its own movement; the server stays authoritative for
 //! everything else.
 mod selector_metadata;
+mod worldedit;
 use selector_metadata::hurt_sound_for;
 mod attack_target;
 mod break_prediction;
@@ -488,6 +489,8 @@ pub(super) struct Remote {
     pub session: Session,
     /// A network session, not the integrated server's memory connection or a replay.
     pub(super) external_server: bool,
+    cui: horizon_client_render::worldedit_cui::Selections,
+    cui_announced: bool,
     pub brand: String,
     /// A `Brand` event arrived: vanilla's `serverBrand` is non-null from then on, even when the
     /// server sent an empty brand. The `"unknown"` placeholder in `brand` before that is internal

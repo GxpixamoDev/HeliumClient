@@ -79,7 +79,7 @@ jobs:
         if: runner.os == 'Linux' && matrix.part == 'game'
         run: |
           set -euo pipefail
-          cargo test --locked --profile fast -p horizon-client-input -p horizon-discord --lib
+          cargo test --locked --profile fast -p horizon-client-input -p horizon-discord -p helium-mumble --lib
           cargo test --locked --profile fast -p horizon-client-render --lib helium_
           cargo test --locked --profile fast -p horizon-protocol --lib
           cargo test --locked --profile fast -p horizon-client-lib --test generation_saves a_5023_world_is_upgraded_to_26_4 -- --exact

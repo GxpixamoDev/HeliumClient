@@ -31,4 +31,6 @@ Helium's original software is under MIT. The native game and launcher incorporat
 
 The installed app uses rounded Helium icons on Windows, Apple Silicon macOS and Linux x64. Lower **Video Settings → Resolution Scale** to reduce world rendering cost. Player names, shadows and the Helium mark use the display resolution.
 
-In launcher **Client mods → Display mods**, Nick Hider can mask your own profile, other players, or both. In **Resource Packs**, nested folders appear in pack names. In **Helium Companion → Config**, enable world day, yaw and pitch, velocity, the build-height grid or the healing inventory counter.
+In **PvP & HUD → General** or launcher **Client mods → Display mods**, Nick Hider can mask your own profile, other players, or both. In **Resource Packs**, nested folders appear in pack names. In **Helium Companion → Config**, enable world day, yaw and pitch, velocity, the build-height grid or the healing inventory counter.
+
+Enable **Mumble positional audio** for voice with other Helium players using Mumble Link on the same server and dimension. Enable **WorldEdit selection outlines** in Client mods to see selections sent by a WorldEdit server.

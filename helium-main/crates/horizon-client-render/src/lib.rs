@@ -25,6 +25,7 @@ pub mod brewing;
 pub mod camera;
 pub mod carrier_fences;
 pub mod chat;
+pub mod nicknames;
 pub mod chunk;
 pub mod chunk_map;
 pub mod cit;
@@ -216,3 +217,5 @@ pub mod render_views;
 
 #[cfg(test)]
 mod test_log;
+
+pub mod worldedit_cui;

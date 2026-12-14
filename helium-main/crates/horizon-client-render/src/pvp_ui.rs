@@ -16,6 +16,9 @@ pub(crate) enum PvpRow {
     Accent,
     Preset,
     Editor,
+    HideOwnIdentity,
+    HideOtherIdentities,
+    WorldEdit,
     Option(pvp::Opt),
 }
 
@@ -31,7 +34,14 @@ impl Screen for PvpScreen {
         TITLE
     }
     fn stamp(&self, s: &Settings) -> u64 {
-        shell::stamp_of(&(&s.extras.pvp, s.extras.ui_accent, self.in_world))
+        shell::stamp_of(&(
+            &s.extras.pvp,
+            s.extras.ui_accent,
+            s.extras.hide_own_identity,
+            s.extras.hide_other_identities,
+            s.extras.worldedit_cui,
+            self.in_world,
+        ))
     }
     fn sheets(&self, s: &Settings) -> Vec<Sheet<Self::Page, PvpRow>> {
         let accent = s.extras.ui_accent;
@@ -63,6 +73,21 @@ impl Screen for PvpScreen {
                 )
                 .about(lang::get("horizon.pvp.editor.tooltip"))
                 .live(self.in_world),
+                Row::new(
+                    PvpRow::HideOwnIdentity,
+                    lang::get("helium.nick.own"),
+                    Value::Switch(s.extras.hide_own_identity),
+                ),
+                Row::new(
+                    PvpRow::HideOtherIdentities,
+                    lang::get("helium.nick.others"),
+                    Value::Switch(s.extras.hide_other_identities),
+                ),
+                Row::new(
+                    PvpRow::WorldEdit,
+                    lang::get("helium.worldedit"),
+                    Value::Switch(s.extras.worldedit_cui),
+                ),
             ],
         };
         let mut sheets = vec![Sheet::new(
@@ -135,6 +160,11 @@ impl Screen for PvpScreen {
                 };
             }
             PvpRow::Preset => pvp::apply_preset(s),
+            PvpRow::HideOwnIdentity => s.extras.hide_own_identity = !s.extras.hide_own_identity,
+            PvpRow::HideOtherIdentities => {
+                s.extras.hide_other_identities = !s.extras.hide_other_identities
+            }
+            PvpRow::WorldEdit => s.extras.worldedit_cui = !s.extras.worldedit_cui,
             PvpRow::Option(opt) => opt.cycle(&mut s.extras.pvp, back),
         }
         vec![Output::Event(Event::Changed)]
@@ -158,6 +188,9 @@ impl Screen for PvpScreen {
     }
     fn undo(&mut self, s: &mut Settings, before: &Settings) -> Vec<Output> {
         s.extras.pvp = before.extras.pvp.clone();
+        s.extras.hide_own_identity = before.extras.hide_own_identity;
+        s.extras.hide_other_identities = before.extras.hide_other_identities;
+        s.extras.worldedit_cui = before.extras.worldedit_cui;
         s.extras.ui_accent = before.extras.ui_accent;
         s.extras.ui_accent.activate();
         s.toggle_sprint = before.toggle_sprint;

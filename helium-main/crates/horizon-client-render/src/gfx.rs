@@ -725,6 +725,7 @@ mod pack_sky;
 mod pack_textures;
 pub mod pack_timing;
 pub mod pack_uniforms;
+mod player_labels;
 mod pack_visibility;
 mod pack_weather;
 mod pass_timing_api;
@@ -5963,6 +5964,7 @@ impl Renderer {
     /// culling's binding of it too, so the two are never held together. Without the room for it
     /// (#13624) there is none, and window frames are skipped until a try finds room.
     fn remake_depth(&mut self) -> bool {
+        self.player_labels.forget_depth();
         self.depth = None;
         if let Some(cull) = &mut self.cull {
             cull.forget_depth();
@@ -10916,9 +10918,11 @@ impl Renderer {
         if self
             .world_post
             .will_replace_target(world_window, world_always, pack_post)
-            && let Some(cull) = &mut self.cull
         {
-            cull.forget_depth();
+            self.player_labels.forget_depth();
+            if let Some(cull) = &mut self.cull {
+                cull.forget_depth();
+            }
         }
         let scaled = self
             .world_post

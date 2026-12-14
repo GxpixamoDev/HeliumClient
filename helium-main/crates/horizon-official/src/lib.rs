@@ -12,7 +12,8 @@ use horizon_platform::hooks::{self, Hooks};
 use horizon_platform::{mod_links, pages, settings};
 
 /// Every Horizon part in the game, in the order its hooks run.
-const PARTS: [&dyn Hooks; 7] = [
+const PARTS: [&dyn Hooks; 8] = [
+    &helium_mumble::MUMBLE,
     // The anonymous "I'm playing" ping.
     &horizon_heartbeat::HOOKS,
     // Play with Friends: `friend:` addresses join through its tunnel.
@@ -29,13 +30,15 @@ const PARTS: [&dyn Hooks; 7] = [
     &horizon_perf_share::HOOKS,
 ];
 /// Their settings, in the player's settings files.
-const STORES: [&dyn settings::Store; 3] = [
+const STORES: [&dyn settings::Store; 4] = [
+    &helium_mumble::MUMBLE,
     &horizon_discord::SETTING,
     &horizon_name_tag::SETTING,
     &horizon_pregen::SETTING,
 ];
 /// Their rows and pages in the options screens.
-const PAGES: [&dyn pages::Page; 3] = [
+const PAGES: [&dyn pages::Page; 4] = [
+    &helium_mumble::MUMBLE,
     &horizon_discord::SECTION,
     &horizon_name_tag::SECTION,
     &horizon_pregen::SECTION,

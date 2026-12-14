@@ -99,6 +99,10 @@ impl PlayerLabels {
         }
     }
 
+    pub fn forget_depth(&mut self) {
+        self.binding = None;
+    }
+
     pub fn prepare(
         &mut self,
         device: &wgpu::Device,

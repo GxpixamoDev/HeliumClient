@@ -37,4 +37,6 @@ The controls above also cover Lunar's public HUD, zoom, freelook, replay, waypoi
 | Height Limit | Build height limit shows the highest placeable Y and distance from it. A depth-tested grid marks the ceiling when the player is within eight blocks. The radius is adjustable. Custom server game-mode ceilings require server data. |
 | Potion Counter | Healing potions / mushroom soups counts drinkable, splash and lingering healing potions, plus mushroom stew in the inventory and offhand. |
 | Nick Hider and Pack Organizer | See the controls in the Feather table above. |
-| Additional integrations | WorldEdit CUI, Mumble positional audio, radio, Hypixel game-specific tools and configurable kill sounds still need individual implementation and verification. |
+| WorldEdit CUI | Enable WorldEdit selection outlines in Client mods before joining a WorldEdit server. The client displays cuboids, polygons, ellipsoids, cylinders and polyhedra from its CUI channel. |
+| Mumble Link | On desktop, enable Mumble positional audio in Multiplayer settings and enable the Link plugin in Mumble. Helium supplies avatar and camera positions while connected to a server. |
+| Additional integrations | Radio, Hypixel game-specific tools and configurable kill sounds still need individual implementation and verification. |

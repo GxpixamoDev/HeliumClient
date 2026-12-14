@@ -66,6 +66,8 @@ const GROUPS: &[Group] = &[
                 "hideOtherIdentities",
                 "Nick Hider: mask other players’ names and skins",
             ),
+            ("worldeditCui", "WorldEdit selection outlines"),
+            ("mumbleLink", "Mumble positional audio"),
             ("noPlayerTags", "Hide player nametags"),
             ("darkContainers", "Dark inventory and container panels"),
             ("cullLogs", "Clear archived game logs older than 30 days"),
