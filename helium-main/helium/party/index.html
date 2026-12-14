@@ -14,7 +14,7 @@
         <button id="featuresTab">Client mods</button
         ><button id="partyTab">Party</button
         ><button id="friendsTab">Friends</button
-        ><button id="skinsTab">Skins</button
+        ><button id="skinsTab">Wardrove</button
         ><button id="connectionsTab">Connections</button
         ><button id="radioTab">Radio</button>
       </nav>
@@ -186,26 +186,26 @@
         </div>
       </section>
       <section id="skins" hidden>
-        <h1>Skin library</h1>
+        <h1>Wardrove</h1>
         <p id="account">
           Select a Minecraft account in the native launcher to wear a skin.
         </p>
         <div class="grid">
           <form id="import">
-            <h2>Import skin</h2>
+            <h2>Import skin or cape</h2>
             <label
-              >Skin PNG<input id="file" type="file" required accept="image/png"
+              >Texture PNG<input id="file" type="file" required accept="image/png"
             /></label>
             <label>Name<input id="skinName" maxlength="64" required /></label
             ><label
-              >Arm model<select id="model">
+              >Texture type<select id="model">
                 <option value="classic">Classic</option>
-                <option value="slim">Slim</option>
+                <option value="slim">Slim skin</option><option value="cape">Custom cape (64×32)</option>
               </select></label
             ><button>Save to library</button>
           </form>
           <div>
-            <h2>Saved skins</h2>
+            <h2>Saved textures</h2>
             <label>Skin<select id="saved"></select></label>
             <div class="skin-stage">
               <canvas
@@ -215,9 +215,14 @@
                 aria-label="Character skin preview"
               ></canvas>
             </div>
+            <button id="clearSkin">Reset Helium skin</button>
+            <button id="clearCape">Reset Helium cape</button>
+            <div id="officialCapeArea" hidden><h2>Minecraft capes</h2>
+            <button id="loadCapes">Load my capes</button>
+            <label>Owned cape<select id="ownedCapes"></select></label><button id="officialCape" disabled>Set official cape</button></div>
             <button id="rotate" disabled>Show back</button>
             <div class="row">
-              <button id="wear">Wear on account</button
+              <button id="localWear">Wear in Helium</button><button id="wear">Set official Minecraft skin</button
               ><button id="remove">Remove</button>
             </div>
           </div>

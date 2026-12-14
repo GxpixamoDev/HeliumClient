@@ -468,7 +468,7 @@ impl Render for Setup {
         self.scene
             .update(cx, |scene, cx| scene.set_look(tint, t.look.blur, cx));
         let sky = if t.dark {
-            self.scene.clone().into_any_element()
+            crate::window_root::observatory().into_any_element()
         } else {
             crate::sky::frost(&t.night, (viewport.width.into(), viewport.height.into()));
             // The setup has no rail or top bar to keep particles off ([`crate::frame::keep_clear`]

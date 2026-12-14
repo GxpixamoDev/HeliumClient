@@ -30,6 +30,15 @@ impl Launcher {
         while let Ok(msg) = self.rx.try_recv() {
             changed = true;
             match msg {
+                Msg::DesktopUpdate(result) => {
+                    self.desktop_updating=false;
+                    match result {
+                        Ok(true) if !self.desktop_busy() => Self::restart_launcher(cx),
+                        Ok(true) => crate::glass_toast::say(tr("Launcher updated. It will open on your next start.").to_string()),
+                        Ok(false) => crate::glass_toast::say(tr("Your launcher is up to date.").to_string()),
+                        Err(e) => crate::glass_toast::say(e),
+                    }
+                }
                 Msg::Releases(r) => {
                     if let (Ok(_), Some(checked)) = (&r, self.checked) {
                         self.perf.record_since("launcher.release_list_ms", checked);

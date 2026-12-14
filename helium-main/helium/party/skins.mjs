@@ -37,7 +37,7 @@ export class Skins {
       typeof name !== "string" ||
       !name.trim() ||
       name.length > 64 ||
-      !["classic", "slim"].includes(model)
+      !["classic", "slim", "cape"].includes(model)
     )
       throw Error("Enter a skin name and model.");
     if (typeof png !== "string" || png.length > 90000)
@@ -48,7 +48,7 @@ export class Skins {
       bytes.length > 65536 ||
       bytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" ||
       bytes.readUInt32BE(16) !== 64 ||
-      ![32, 64].includes(bytes.readUInt32BE(20))
+      !(model === "cape" ? [32] : [32, 64]).includes(bytes.readUInt32BE(20))
     )
       throw Error("Choose a 64×32 or 64×64 PNG.");
     const id = createHash("sha256").update(model).update(bytes).digest("hex");
@@ -64,6 +64,26 @@ export class Skins {
       await unlink(temp).catch(() => {});
     }
     return id;
+  }
+  async local(slot, id, expected) {
+    const {uuid} = await this.account();
+    if (uuid !== expected || !(uuid === "local" || /^[a-f0-9]{32}$/.test(uuid))) throw Error("Player changed. Open Wardrove again.");
+    if (!["skin", "cape"].includes(slot)) throw Error("Unknown slot.");
+    const dir = join(this.dir, "wearing", uuid);
+    await mkdir(dir,{recursive:true,mode:0o700});
+    if (id === null) {
+      await unlink(join(dir,slot)).catch(e=>{if(e.code !== "ENOENT") throw e;});
+      return;
+    }
+    const {model,png} = await this.read(id);
+    if ((model === "cape") !== (slot === "cape")) throw Error("Choose the matching texture type.");
+    const tmp = join(dir, randomUUID()+".tmp");
+    try {
+      await writeFile(tmp,Buffer.from(png,"base64"),{flag:"wx",mode:0o600});
+      await rename(tmp,join(this.dir,id+".png"));
+      await writeFile(tmp,JSON.stringify({id,model}),{flag:"wx",mode:0o600});
+      await rename(tmp,join(dir,slot));
+    } finally { await unlink(tmp).catch(()=>{}); }
   }
   async read(id) {
     return JSON.parse(await readFile(this.path(id), "utf8"));
@@ -102,6 +122,7 @@ export class Skins {
   }
   async apply(id, uuid) {
     const { model, png } = await this.read(id);
+    if (model === "cape") throw Error("Select a skin first.");
     await this.command(
       ["--helium-apply-skin", uuid, model],
       Buffer.from(png, "base64"),

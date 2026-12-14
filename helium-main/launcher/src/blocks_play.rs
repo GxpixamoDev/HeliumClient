@@ -4,6 +4,7 @@ use super::*;
 impl Launcher {
     pub(crate) fn play_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
+        let doll=self.player_doll();
         // A Java instance plays Mojang's game: no Horizon version, nothing of Horizon's to prepare.
         let java = self.selected_instance().and_then(|i| i.java.clone());
         let Some(tag) = self
@@ -99,6 +100,7 @@ impl Launcher {
                 .flex_col()
                 .gap(px(24.))
                 .pt(px(28.))
+                .child(doll)
                 .child(page_header(
                     "Play",
                     "Start the game, or run a server for others to join.",
@@ -321,7 +323,7 @@ impl Launcher {
                 .flex()
                 .flex_col()
                 .gap(px(24.))
-                .child(self.glass_home_head(&tag, prepared, cx))
+                .child(div().flex().items_center().gap(px(20.)).child(div().flex_1().min_w_0().child(self.glass_home_head(&tag, prepared, cx))).child(doll))
                 .children(steps)
                 .children(self.glass_build_notice(cx))
         } else {
@@ -402,6 +404,7 @@ impl Launcher {
                                 .children(steps),
                         )
                         // Notes and friends are Horizon's.
+                        .child(doll)
                         .children(java.is_none().then(|| self.home_card(&tag, cx))),
                 )
         };

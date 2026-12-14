@@ -214,6 +214,7 @@ impl Launcher {
                     .child(group("Account", "user").mt_0())
                     .child(accounts)
                     .child(group("Updates", "reload"))
+                    .when(std::env::var_os("HELIUM_LAUNCHER_ENTRY").is_some(), |d|d.child(self.uninstall_button(cx)))
                     .child(index_row(n + 1, "Helium", Some(plain(&horizon)), horizon_action, &t))
                     .child(index_row(
                         n + 1,

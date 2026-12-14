@@ -908,6 +908,10 @@ pub fn menu_background(
     h: f32,
     in_world: bool,
 ) {
+    if !in_world {
+        batch.fill(atlas, x, y, w, h, rgba(7, 13, 24, 88));
+        return;
+    }
     let sprite = if in_world {
         "gui/inworld_menu_background"
     } else {
@@ -966,6 +970,10 @@ pub fn list_background(
     bottom: f32,
     in_world: bool,
 ) {
+    if !in_world {
+        batch.fill(atlas, 0., top, batch.width, (bottom - top).max(0.), rgba(7, 13, 24, 75));
+        return;
+    }
     let sprite = if in_world {
         "gui/inworld_menu_list_background"
     } else {

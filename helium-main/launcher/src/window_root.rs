@@ -48,6 +48,13 @@ impl Backdrop {
     }
 }
 
+pub(crate) fn observatory() -> impl IntoElement {
+    static IMAGE: std::sync::LazyLock<std::sync::Arc<gpui::Image>> = std::sync::LazyLock::new(||
+        std::sync::Arc::new(gpui::Image::from_bytes(gpui::ImageFormat::Jpeg,
+            include_bytes!("../../helium/brand/observatory.jpg").to_vec())));
+    gpui::img(IMAGE.clone()).size_full().object_fit(gpui::ObjectFit::Cover)
+}
+
 impl Render for Backdrop {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let mut back = div().absolute().top_0().left_0().size_full();
@@ -56,7 +63,7 @@ impl Render for Backdrop {
         };
         back = back.bg(b.side);
         back = if b.sunset {
-            back.child(self.scene.clone())
+            back.child(observatory())
         } else {
             back.child(self.sky.clone())
         };

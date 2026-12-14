@@ -85,6 +85,8 @@ impl Launcher {
             checked: None,
             update_error: None,
             // The installer the last Update or close started could not put the new launcher in place.
+            doll: Default::default(),
+            desktop_updating:false,
             self_update: horizon_launcher::update_handoff::take_failure()
                 .map_or(SelfUpdate::Idle, |e| SelfUpdate::Stuck(Some(e))),
             self_update_hidden: false,

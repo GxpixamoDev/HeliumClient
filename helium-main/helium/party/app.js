@@ -64,6 +64,8 @@ function tab(page) {
   if (page === "connections") tell("connections");
   if (page === "skins") {
     who = undefined;
+    el("officialCapeArea").hidden = true;
+    el("localWear").disabled = true;
     el("wear").disabled = true;
     el("account").textContent =
       "Select a Minecraft account in the native launcher to wear a skin.";
@@ -228,14 +230,21 @@ ws.onmessage = (event) => {
   }
   if (m.type === "account") {
     who = m.account;
-    el("account").textContent = "Selected Minecraft account: " + who.name;
-    el("wear").disabled = !el("saved").value;
+    el("account").textContent = who.name + (who.online ? " · Minecraft account" : " · Helium appearance");
+    el("officialCapeArea").hidden = !who.online;
+    el("localWear").disabled = !el("saved").value;
+    el("wear").hidden = !who.online;
+    el("wear").disabled = !el("saved").value || !who.online;
   }
   if (m.type === "connections") {
     el("relay").value = m.value.relay;
     el("pathMode").value = m.value.mode;
     el("clientId").value = m.value.client;
     el("directory").value = m.value.directory || "";
+  }
+  if (m.type === "officialCapes" && who?.online) {
+    el("ownedCapes").replaceChildren(new Option("No official cape","none"),...(m.items || []).map(c=>new Option(c.alias || c.id,c.id,false,c.state==="ACTIVE")));
+    el("officialCape").disabled = false;
   }
   if (m.type === "skins") {
     const select = el("saved"),
@@ -245,7 +254,8 @@ ws.onmessage = (event) => {
     );
     if (m.items.some((s) => s.id === old)) select.value = old;
     el("remove").disabled = !select.value;
-    el("wear").disabled = !select.value || !who;
+    el("wear").disabled = !select.value || !who?.online;
+    el("localWear").disabled = !select.value || !who;
     clearPreview();
     if (select.value) tell("preview", { id: select.value });
   }
@@ -253,6 +263,8 @@ ws.onmessage = (event) => {
     const image = new Image();
     image.onload = () => {
       if (el("saved").value !== m.id) return;
+      if (m.id !== el("saved").value) return;
+      el("wear").disabled = !who?.online || m.skin.model === "cape";
       preview = { image, model: m.skin.model };
       el("rotate").disabled = false;
       drawSkin(el("preview"), image, m.skin.model, back);
@@ -347,6 +359,12 @@ el("import").onsubmit = async (e) => {
     status(error.message);
   }
 };
+el("localWear").onclick = () => {
+  if (who && preview) tell("localLook",{uuid:who.uuid,slot:preview.model === "cape" ? "cape" : "skin",id:el("saved").value});
+};
+for(const [button,slot] of [["clearSkin","skin"],["clearCape","cape"]]) el(button).onclick=()=>{if(who) tell("localLook",{uuid:who.uuid,slot,id:null});};
+el("loadCapes").onclick=()=>{if(who?.online) tell("officialCapes",{uuid:who.uuid});};
+el("officialCape").onclick=()=>{if(who?.online) tell("officialCapes",{uuid:who.uuid,id:el("ownedCapes").value});};
 el("wear").onclick = () => {
   if (who && confirm("Wear this skin on " + who.name + "?"))
     tell("wear", { id: el("saved").value, uuid: who.uuid });

@@ -23,6 +23,11 @@ env.HELIUM_BUNDLED_CLIENT = "1";
 env.HORIZON_LAUNCHER_DESKTOP_EXEC = env.HELIUM_LAUNCHER_ENTRY;
 env.HORIZON_LAUNCHER_DESKTOP_ENTRY = "1";
 
+const {active,update} = await import("./updates.mjs");
+const overlay=await active(env.HORIZON_LAUNCHER_HOME);
+if (overlay.root) env.HELIUM_NATIVE_LAUNCHER=join(overlay.root,"bin",process.platform==="win32"?"helium-launcher-native.exe":"helium-launcher-native");
+const {pathToFileURL}=await import("node:url");
+const tool = path => pathToFileURL(join(overlay.root || root,"helium",path)).href;
 const { binaryPath, exe } = await import("../platform.mjs");
 const { connectionEnv } = await import("../party/connections.mjs");
 const savedEnv = await connectionEnv();
@@ -30,7 +35,7 @@ for (const key of ["HORIZON_MSA_CLIENT_ID", "HORIZON_RELAY_URL", "HORIZON_FRIEND
   if (savedEnv[key]) env[key] = savedEnv[key];
 }
 const game = env.HELIUM_GAME_DIR;
-const version = join(env.HORIZON_LAUNCHER_HOME, "versions", "helium-26.4.8");
+const version = join(env.HORIZON_LAUNCHER_HOME, "versions", "helium-26.4.9");
 const resources = join(version, ".local/horizon-client/26.4");
 const args = process.argv.slice(2);
 
@@ -109,20 +114,35 @@ async function installCompanion() {
 async function native(program, argv, { windowsHide = false } = {}) {
   const child = spawn(program, argv, { stdio: "inherit", windowsHide });
   const [code] = await once(child, "exit");
-  process.exitCode = code ?? 1;
+  if (argv.length === 0 && code === 75) {
+    const next=await active(env.HORIZON_LAUNCHER_HOME);
+    if(next.root) {env.HELIUM_NATIVE_LAUNCHER=join(next.root,"bin",exe("helium-launcher-native")); await native(env.HELIUM_NATIVE_LAUNCHER,[]);}
+    else process.exitCode=1;
+  } else if (argv.length === 0 && code === 76) {
+    const {uninstall}=await import("./uninstall.mjs");
+    await uninstall(root,program,data,config);
+  } else process.exitCode = code ?? 1;
 }
-if (["--network-server", "--friend-directory"].includes(args[0])) {
-  await import("../party/directory.mjs");
+if (args[0] === "--helium-update-launcher") {
+  console.log(await update(env.HORIZON_LAUNCHER_HOME) ? "updated" : "current");
+} else if (["--network-server", "--friend-directory"].includes(args[0])) {
+  await import(tool("party/directory.mjs"));
 } else if (["--client-mods", "--friends", "--skins", "--connections", "--radio", "--party"].includes(args[0])) {
-  await import("../party/start.mjs");
+  await import(tool("party/start.mjs"));
 } else if (args[0] === "--share-server") {
   await native(binaryPath("helium-party-link"), ["share-server"], { windowsHide: true });
 } else if (args[0] === "--replays") {
   env.HORIZON_RESOURCES ||= resources;
-  await import("../launcher/start.mjs");
+  await import(tool("launcher/start.mjs"));
 } else if (args[0] === "--version" || args[0] === "--help") {
   await native(binaryPath("helium-launcher-native"), args);
 } else {
+  for(const owned of [env.HORIZON_LAUNCHER_HOME,game]) {
+    if(!(await info(owned))) {
+      await mkdir(owned,{recursive:true});
+      await writeFile(join(owned,".helium-owned-directory"),resolve(owned),{flag:"wx"}).catch(e=>{if(e.code!=="EEXIST")throw e;});
+    }
+  }
   await mkdir(dirname(resources), { recursive: true });
   for (const [source, target] of [["horizon-official", "horizon-client"], ["horizon-prepare", "horizon-prepare"], ["horizon-server", "horizon-server"]]) {
     await access(binaryPath(source), constants.X_OK);

@@ -1,5 +1,6 @@
 """Assemble the native desktop download on a runner of the matching OS."""
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -16,7 +17,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "26.4.8"
+VERSION = "26.4.9"
 NODE = "24.24.0"
 RUNTIMES = {
     ("Linux", "x86_64"): ("linux-x64.tar.xz", "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"),
@@ -218,6 +219,19 @@ def mac_installer(app, temp):
                     "--install-location", "/Applications", "--ownership", "recommended", str(dest)], check=True)
     return dest
 
+def launcher_package(root, temp, label, ext):
+    files = [root / "bin" / ("helium-launcher-native" + ext), root / "helium/platform.mjs"]
+    for group in ["party", "launcher", "brand"]:
+        files.extend(sorted(p for p in (root / "helium" / group).rglob("*") if p.is_file()))
+    header = {"version":VERSION,"platform":label,"files":[[p.relative_to(root).as_posix(),p.stat().st_size] for p in files]}
+    dest = temp / ("HeliumLauncher-" + label + ".gz")
+    with gzip.open(dest,"wb",compresslevel=6) as archive:
+        archive.write((json.dumps(header,separators=(",", ":")) + "\n").encode())
+        for path in files:
+            with path.open("rb") as src:
+                shutil.copyfileobj(src,archive)
+    return dest
+
 def package(native, output):
     system = platform.system()
     suffix, _ = RUNTIMES[system, platform.machine().lower()]
@@ -244,7 +258,7 @@ def package(native, output):
         for path in ["helium/brand", "helium/launcher", "helium/shaders", "helium/network", "helium/party", "LICENSES", "mods/horizon/src/test/java/dev/horizonlab/parity"]:
             shutil.copytree(ROOT / path, root / path, ignore=shutil.ignore_patterns("node_modules"))
         node_runtime(temp, root, suffix)
-        for path in ["helium/desktop/start.mjs", "helium/platform.mjs", "helium/site/public/village.jpg", "helium/LICENSE", "research-lock.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]:
+        for path in ["helium/desktop/start.mjs", "helium/desktop/updates.mjs", "helium/desktop/uninstall.mjs", "helium/platform.mjs", "helium/site/public/village.jpg", "helium/LICENSE", "research-lock.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]:
             copy(ROOT / path, root / path)
         copy(ROOT / "helium/README.md", root / "README.md")
         copy(ROOT / "helium/desktop/README.md", root / "START-HERE.md")
@@ -258,6 +272,9 @@ def package(native, output):
         if windows:
             rustc += ["-C", f"link-arg={windows_icon_resource(temp)}"]
         subprocess.run([*rustc, str(ROOT / "helium/desktop/main.rs"), "-o", str(entry)], check=True)
+        inventory = root / "helium/desktop/installed-files.json"
+        manifest = [p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()]
+        inventory.write_text(json.dumps({"product":"click.playhelium.client","files":sorted(manifest + ["helium/desktop/installed-files.json"])}))
         if mac:
             copy(ROOT / "helium/brand/helium.icns", root / "Helium.icns")
             with (app / "Contents/Info.plist").open("wb") as out:
@@ -277,7 +294,7 @@ def package(native, output):
             dest = temp / (stem + ".tar.gz")
             with tarfile.open(dest, "w:gz", compresslevel=6) as tar:
                 tar.add(app, arcname=app.name)
-        artifacts = [dest, game_archive(root, temp, system, ext)]
+        artifacts = [dest, game_archive(root, temp, system, ext), launcher_package(root, temp, label, ext)]
         if windows:
             artifacts.append(windows_installer(app, temp))
         if mac:

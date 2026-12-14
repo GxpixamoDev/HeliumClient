@@ -3,6 +3,7 @@ export function drawSkin(canvas, image, model, back) {
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
+  if (model === "cape") {ctx.drawImage(image,back ? 12 : 1,1,10,16,3,7,10,16); return;}
   const legacy = image.naturalHeight === 32;
   const arms = model === "slim" && !legacy ? 3 : 4;
   function face(u, v, w, h, depth, x, y, mirrored = false) {

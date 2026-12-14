@@ -672,6 +672,11 @@ impl Launcher {
             .pt(px(4.))
             .child(rule());
         // The launcher's own update: the card while open; a dot on Settings while narrow.
+        if std::env::var_os("HELIUM_LAUNCHER_ENTRY").is_some() {
+            let label=if self.desktop_updating {"Checking launcher…"} else {"Update launcher"};
+            foot=foot.child(button("helium-sidebar-update".into(),"download",tr(label).into(),false)
+                .on_click(cx.listener(|this,_:&ClickEvent,_,cx|this.launcher_check(cx))));
+        }
         let updating = match self.self_update {
             SelfUpdate::Downloading(..) | SelfUpdate::Ready(_) => true,
             SelfUpdate::Stuck(_) => !self.self_update_hidden,
@@ -983,6 +988,9 @@ impl Launcher {
                     cx.notify();
                 })),
             );
+        }
+        if std::env::var_os("HELIUM_LAUNCHER_ENTRY").is_some() {
+            tabs=tabs.child(ui::nav_tab("helium-wardrove",tr("Wardrove"),false,&t).on_click(cx.listener(|this,_:&ClickEvent,_,_|this.open_wardrove())));
         }
         let performance = self.settings.performance();
         let strip = self.nav_strip.render(tabs, &t, performance, window);

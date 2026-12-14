@@ -38,20 +38,7 @@ pub fn apply(expected: &str, variant: &str) -> Result<(), String> {
     }
     image::load_from_memory_with_format(&png, image::ImageFormat::Png)
         .map_err(|e| e.to_string())?;
-    let mut accounts = Accounts::load();
-    if accounts.selected().is_none_or(|a| a.uuid != expected) {
-        return Err("The selected account changed. Reopen the skin library.".into());
-    }
-    let ep = Endpoints::live();
-    let pass =
-        launch(&ep, client_id().as_deref(), store(), &mut accounts).map_err(|e| e.to_string())?;
-    accounts.save_renewed()?;
-    let (who, secret) = pass
-        .session
-        .ok_or("Sign in to the selected account again.")?;
-    if who.uuid != expected {
-        return Err("The selected account changed.".into());
-    }
+    let (ep, secret) = online(expected)?;
     let boundary = format!(
         "helium-{:x}",
         SystemTime::now()
@@ -76,4 +63,78 @@ pub fn apply(expected: &str, variant: &str) -> Result<(), String> {
         }
         _ => Err("Could not confirm the skin change with Minecraft.".into()),
     }
+}
+
+fn online(expected: &str) -> Result<(Endpoints, Secrets), String> {
+    let mut accounts = Accounts::load();
+    if accounts.offline_account().is_some() || accounts.selected().is_none_or(|a| a.uuid != expected) {
+        return Err("The selected account changed. Reopen the skin library.".into());
+    }
+    let ep = Endpoints::live();
+    let pass =
+        launch(&ep, client_id().as_deref(), store(), &mut accounts).map_err(|e| e.to_string())?;
+    accounts.save_renewed()?;
+    let (who, secret) = pass
+        .session
+        .ok_or("Sign in to the selected account again.")?;
+    if who.uuid != expected {
+        return Err("The selected account changed.".into());
+    }
+    Ok((ep, secret))
+}
+
+pub fn profile() -> serde_json::Value {
+    let accounts = Accounts::load();
+    match accounts.selected() {
+        Some(a) => serde_json::json!({"name":a.name,"uuid":a.uuid,
+            "online": accounts.offline_account().is_none() && secrets_in(store(), &a.uuid).is_some_and(|s| s.owns)}),
+        None => serde_json::json!({"name":"Local player","uuid":"local","online":false}),
+    }
+}
+
+pub fn capes(expected: &str, choice: Option<&str>) -> Result<serde_json::Value, String> {
+    let (ep, secrets) = online(expected)?;
+    let get = || -> Result<serde_json::Value,String> {
+        let url = format!("{}/minecraft/profile",ep.minecraft);
+        let profile: serde_json::Value = bearer(request_to("GET",&url),&secrets.minecraft_token)
+            .call().map_err(|_| "Could not load Minecraft capes.")?.into_json().map_err(|_| "Invalid Minecraft profile.")?;
+        if profile["id"].as_str().is_none_or(|id| id.replace('-', "") != expected) { return Err("Minecraft profile changed.".into()); }
+        Ok(profile["capes"].clone())
+    };
+    let owned = get()?;
+    if let Some(id) = choice {
+        let url = format!("{}/minecraft/profile/capes/active",ep.minecraft);
+        let response = if id == "none" {
+            bearer(request_to("DELETE",&url),&secrets.minecraft_token).call()
+        } else {
+            if !owned.as_array().is_some_and(|all| all.iter().any(|c| c["id"].as_str()==Some(id))) {
+                return Err("Choose a cape owned by this Minecraft account.".into());
+            }
+            bearer(request_to("PUT",&url),&secrets.minecraft_token).send_json(serde_json::json!({"capeId":id}))
+        };
+        response.map_err(|_| "Minecraft could not change the cape.")?;
+        return get();
+    }
+    Ok(owned)
+}
+
+pub fn look_path(uuid: &str, slot: &str) -> Option<(std::path::PathBuf,String)> {
+    if uuid != "local" && (uuid.len()!=32 || !uuid.bytes().all(|b| b.is_ascii_hexdigit())) { return None; }
+    let home = crate::backend::data_dir().join("helium-skins");
+    let choice: serde_json::Value = serde_json::from_slice(&std::fs::read(home.join("wearing").join(uuid).join(slot)).ok()?).ok()?;
+    let id = choice["id"].as_str()?;
+    if id.len()!=64 || !id.bytes().all(|b|b.is_ascii_hexdigit()) {return None;}
+    Some((home.join(format!("{id}.png")), choice["model"].as_str()?.into()))
+}
+
+pub fn launch_look(uuid: &str) -> Vec<(&'static str, String)> {
+    let mut env=Vec::new();
+    if let Some((path, model))=look_path(uuid,"skin") {
+        env.push(("HORIZON_OFFLINE_SKIN",path.to_string_lossy().into_owned()));
+        env.push(("HORIZON_OFFLINE_SKIN_MODEL",model));
+    }
+    if let Some((path,_))=look_path(uuid,"cape") {
+        env.push(("HORIZON_OFFLINE_CAPE",path.to_string_lossy().into_owned()));
+    }
+    env
 }

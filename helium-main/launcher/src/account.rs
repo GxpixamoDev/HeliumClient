@@ -2348,7 +2348,7 @@ pub fn session_for_game(game_home: &Path) -> Result<GameSession, NoOwner> {
         &mut accounts,
     )?;
     if let Some(player) = accounts.offline_account() {
-        let session = GameSession {
+        let mut session = GameSession {
             file: None,
             offline: Some(format!("{} selected offline play.", player.name)),
             env: vec![
@@ -2360,6 +2360,7 @@ pub fn session_for_game(game_home: &Path) -> Result<GameSession, NoOwner> {
         if let Err(e) = accounts.save_renewed() {
             eprintln!("Helium: the accounts are not saved: {e}");
         }
+        session.env.extend(helium_skin::launch_look(&player.uuid));
         return Ok(session);
     }
     let env = split_sessions(
@@ -2427,6 +2428,7 @@ fn session_file(game_home: &Path, pass: Launch, env: Vec<(&'static str, String)>
         ..GameSession::default()
     };
     if let Some((account, secrets)) = pass.session {
+        out.env.extend(helium_skin::launch_look(&account.uuid));
         match write_launch_session_file(&game_home.join("sessions"), &account, &secrets) {
             Ok(file) => out.file = Some(file),
             Err(e) => out.offline = Some(e),

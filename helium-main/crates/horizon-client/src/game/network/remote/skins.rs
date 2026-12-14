@@ -199,6 +199,11 @@ impl Game<'_> {
         let Some(r) = self.remote.as_mut() else {
             return;
         };
+        if !replay && !r.wardrove_hello {
+            r.wardrove_hello=true;
+            r.session.send(horizon_protocol::packets::play::Serverbound::CustomPayload(
+                horizon_protocol::packets::configuration::CustomPayload{channel:horizon_client_render::wardrove::CHANNEL.into(),data:Vec::new()}));
+        }
         let local = local.unwrap_or(r.profile);
         let mut entries = skin_entries(
             &r.level_players,
@@ -247,13 +252,14 @@ impl Game<'_> {
         // An offline name's skin from the launcher, where neither the server
         // nor an account gives the local player one.
         if !replay
-            && !resolved.iter().any(|(u, _)| *u == local)
             && let Some((rgba, is_slim)) = horizon_client::skins::offline_skin()
         {
             const OFFLINE: &str = "horizon/offline_skin";
             if !self.skin_slots.contains(OFFLINE) || !self.gui.atlas.sprites.contains_key(OFFLINE) {
                 self.store_skin(OFFLINE.into(), rgba.clone());
             }
+            resolved.retain(|(uuid, _)| *uuid != local);
+            slim.remove(&local);
             if *is_slim {
                 slim.insert(local);
             }
@@ -261,7 +267,6 @@ impl Game<'_> {
         }
         // An offline name's cape from the launcher, where the profile has none.
         if !replay
-            && !capes.contains_key(&local)
             && let Some(rgba) = horizon_client::skins::offline_cape()
         {
             const OFFLINE: &str = "capes/offline";
@@ -279,7 +284,27 @@ impl Game<'_> {
                 (skin.to_owned(), skin.contains("/slim/"))
             }
         };
-        let skins: HashMap<_, _> = resolved.into_iter().collect();
+        let mut skins: HashMap<_, _> = resolved.into_iter().collect();
+        if !replay {
+            use horizon_client_render::wardrove::{SKIN,CAPE};
+            let shown:Vec<_>=self.remote.as_ref().into_iter().flat_map(|r|r.level_players.values().filter_map(|id|r.looks.get(id).map(|(hash,data)|(*id,*hash,data.clone())))).collect();
+            for (uuid,hash,data) in shown {
+                let flags=data[0];
+                if flags&1!=0 {
+                    let key=format!("skins/helium-{hash:016x}");
+                    if !self.skin_slots.contains(&key) || !self.gui.atlas.sprites.contains_key(&key) {self.store_skin(key.clone(),data[1..1+SKIN].to_vec());}
+                    if flags&4!=0 {slim.insert(uuid);}else{slim.remove(&uuid);}
+                    skins.insert(uuid,key);
+                }
+                if flags&2!=0 {
+                    let key=format!("capes/helium-{hash:016x}");
+                    if !self.skin_slots.contains(&key) || !self.gui.atlas.sprites.contains_key(&key) {
+                        let mut rgba=data[data.len()-CAPE..].to_vec(); rgba.resize(SKIN,0);self.store_skin(key.clone(),rgba);
+                    }
+                    capes.insert(uuid,key);
+                }
+            }
+        }
         let Some((level, own)) = self.remote.as_ref().map(|r| {
             (
                 r.level_players

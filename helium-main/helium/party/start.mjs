@@ -190,6 +190,13 @@ local.on("connection", (ws) => {
             note: "Connections saved. Restart the native launcher to use these settings for the game or sign-in.",
           });
           break;
+        case "localLook":
+          await skins.local(item.slot,item.id,item.uuid);
+          emit("notice",{note:"Helium appearance saved. Your next game will use it."});
+          break;
+        case "officialCapes":
+          emit("officialCapes",{items:JSON.parse(await skins.command(["--helium-capes",item.uuid,...(typeof item.id === "string" ? [item.id] : [])]))});
+          break;
         case "list":
           emit("skins", { items: await skins.list() });
           break;
