@@ -22,6 +22,8 @@ use horizon_core::nbt::Tag;
 use horizon_protocol::packets::play::Clientbound;
 use std::collections::HashSet;
 
+mod hypixel;
+
 #[cfg(test)]
 mod tab_latency_tests;
 

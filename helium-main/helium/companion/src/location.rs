@@ -18,18 +18,7 @@ pub struct Location {
 
 impl Location {
     pub fn request(&mut self, host: &mut dyn ClientHost) -> Result<(), &'static str> {
-        let address = host
-            .client_session()
-            .client_server()
-            .and_then(|s| s.address)
-            .unwrap_or_default();
-        let domain = address
-            .split(':')
-            .next()
-            .unwrap_or("")
-            .trim_end_matches('.')
-            .to_ascii_lowercase();
-        if domain != "hypixel.net" && !domain.ends_with(".hypixel.net") {
+        if !crate::quickplay::on_hypixel(host) {
             return Err("helium_companion.only_hypixel");
         }
         let now = host.millis();

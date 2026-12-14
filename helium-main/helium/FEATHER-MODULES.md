@@ -1,6 +1,6 @@
 # Feather module coverage in Helium
 
-Feather publishes 92 common module names. Some names describe an entire settings page. The table identifies the behavior available in Helium 26.4.1. A shared name alone establishes no compatibility with Feather's player accounts, network or server API. [Feather module reference](https://docs.feathermc.com/server-api/mods/)
+Feather publishes 92 common module names. Some names describe an entire settings page. The table identifies the behavior available in Helium 26.4.6. [Feather module reference](https://docs.feathermc.com/server-api/mods/)
 
 | Feather modules | Helium controls and scope |
 | --- | --- |
@@ -19,7 +19,7 @@ Feather publishes 92 common module names. Some names describe an entire settings
 | Backups, Cull Logs, Custom Advancements Screen, Keybind Search, Pack Display, Reconnect | The launcher handles world backups. Client mods includes archived-log cleanup, remaining advancement criteria, active pack and reconnect. Controls has binding search. |
 | Death Info, Team Tracker, Tier Tagger, Toast Control, Voice, Waypoints | Companion includes last-death and manual markers, server locator data, saved vanilla tiers and recipe/tutorial notification switches. Helium Party offers voice and nearby voice for connected participants. |
 | Mob Overlay, Perspective, Sound Filters, Hypixel | Companion outlines the entity under the crosshair in violet, amber or white, preserving vanilla glow colors. Bind **Hold to look around** in Controls to move the camera independently of player aim, including in third person. Companion Config can soften storms, explosions, portals and cave ambience. On Hypixel, bind **Show Hypixel location** or run `/helium_location` to show the server-reported game, mode, map and lobby. |
-| Animations | Helium offers individual animation options, hit tint and hitboxes. More animation presets and per-species overlay controls are staged for later work. |
+| Animations | Companion Config offers short, sweeping and lowered-hand animations. PvP & HUD also offers the Legacy combat pose. To customize a target species, enable Target outline and use `/helium_outline zombie red`. The available colors are violet, amber, white, red, green and blue. Use `off` to suppress that species or `default` to restore its global setting. |
 | Discord | The local Discord integration is implemented. Set `HELIUM_DISCORD_APPLICATION_ID` to a Helium-owned application ID to enable the setting. A bundled default is pending. |
 | Nick Hider | In launcher Client mods, choose whether to mask your own identity, other players, or both. The native client uses local aliases on nametags, in chat, on the scoreboard and in the player list, and shows a default player skin. |
 | Pack Organizer | Put resource packs in folders under the resourcepacks directory. Resource Packs displays each folder path, distinguishes packs with the same filename and remembers selections across reloads. |
@@ -39,4 +39,17 @@ The controls above also cover Lunar's public HUD, zoom, freelook, replay, waypoi
 | Nick Hider and Pack Organizer | See the controls in the Feather table above. |
 | WorldEdit CUI | Enable WorldEdit selection outlines in Client mods before joining a WorldEdit server. The client displays cuboids, polygons, ellipsoids, cylinders and polyhedra from its CUI channel. |
 | Mumble Link | On desktop, enable Mumble positional audio in Multiplayer settings and enable the Link plugin in Mumble. Helium supplies avatar and camera positions while connected to a server. |
-| Additional integrations | Radio, Hypixel game-specific tools and configurable kill sounds still need individual implementation and verification. |
+| 2D Items, Item Customizer, Mob Size and Particle Changer | Under PvP & HUD, Items & combat offers camera-facing flat drops. Visuals & camera offers separate mob and player model sizes from 25–100% and particle sprite sizes from 0–200%. Server hitboxes and combat calculations use the server's dimensions. |
+| Scrollable Tooltips, Shiny Pots and Cooldowns | Items & combat offers wheel scrolling for oversized item tooltips, Shift + wheel for horizontal movement, full-slot glint behind potions and a readout of active cooldowns. |
+| Item Tracker | Companion Config → Item gains and losses shows stack count changes for a configurable duration. Inventory sorting and changes between hands or armor slots preserve the total. |
+| Kill Sounds and PvP Info | Companion Config lets you pick an arrow, bell or orb sound and set its volume. Kills / deaths / streak tracks server-announced player deaths for the current world. These features recognize Minecraft death messages with player identities. Servers with custom announcements can use a different format. |
+| Knockback Trainer | Turn on Jump timing after a hit in Client mods. PvP & HUD → Items & combat sets the target and tolerance in client ticks. The HUD shows the measured interval and whether the jump was early, late or on target. |
+| Quickplay | Bind Open Hypixel Quickplay in Controls, or run `/helium_quickplay` on Hypixel. Choose Bed Wars Solo, Doubles, 3v3v3v3, 4v4v4v4, or Solo/Teams Build Battle. Each selection requests one queue. [Queue command reference](https://hypixel.net/threads/all-play-commands-as-of-jan-1st-2026.6038287/) |
+| Hypixel Stats, Bed Wars and SkyBlock | Client mods offers match statistics from the current Hypixel sidebar, hidden food/armor rows in Bed Wars and hidden vanilla hearts in SkyBlock. Available stats depend on what the server currently displays. Historical account statistics require a separate integration. |
+| Radio | Open Radio from the launcher, save a station's name and HTTPS audio stream, and press Play station. The browser provides playback, mute and volume controls while Minecraft runs. Stations are saved locally. Lunar's licensed Styngr catalog is a separate service. |
+| Rewind and Replay Mod | Record a session in Replay Studio, then scrub the timeline and fly the camera to review it. |
+| 3D Skins, Chunk Borders, Lighting, Menu Blur and Hurt Cam | Skin Customization has 3D skin layers. Minecraft's chunk-border overlay, brightness, menu background blur and damage tilt remain available through their normal controls. |
+
+### Scope of compatibility
+
+Helium provides its own multiplayer and launcher services. Lunar and Feather accounts, third-party voice networks, proprietary radio catalogs, and server-specific statistical APIs each need their own service access. The public module names cover different options across Minecraft versions. Server-protocol compatibility requires a separate implementation and interoperability tests.

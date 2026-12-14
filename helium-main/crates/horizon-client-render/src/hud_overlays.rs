@@ -728,18 +728,11 @@ pub fn sidebar(
     })
 }
 
-pub fn sidebar_names(
-    w: i32,
-    h: i32,
+/// Rows that can appear on the client sidebar, in the same order as the HUD.
+pub fn visible_sidebar_entries(
     board: &crate::scoreboard::Scoreboard,
     objective: &crate::scoreboard::Objective,
-    font: &Font,
-    background: u32,
-    header: u32,
-    display: impl Fn(Text) -> Text,
-) -> Vec<GuiDraw> {
-    use crate::scoreboard::NumberFormat;
-    let format = objective.format_or_default(NumberFormat::sidebar_default());
+) -> Vec<crate::scoreboard::ScoreEntry> {
     let mut entries: Vec<_> = board
         .list_scores(&objective.name)
         .into_iter()
@@ -752,6 +745,22 @@ pub fn sidebar_names(
             .then_with(|| compare_ignore_case(&a.owner, &b.owner))
     });
     entries.truncate(15);
+    entries
+}
+
+pub fn sidebar_names(
+    w: i32,
+    h: i32,
+    board: &crate::scoreboard::Scoreboard,
+    objective: &crate::scoreboard::Objective,
+    font: &Font,
+    background: u32,
+    header: u32,
+    display: impl Fn(Text) -> Text,
+) -> Vec<GuiDraw> {
+    use crate::scoreboard::NumberFormat;
+    let format = objective.format_or_default(NumberFormat::sidebar_default());
+    let entries = visible_sidebar_entries(board, objective);
     // Font draws each literal through StringDecomposer.iterateFormatted:
     // legacy `§` codes style what follows and are not drawn.
     let rows: Vec<(Text, Text, i32)> = entries

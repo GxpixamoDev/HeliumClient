@@ -5211,6 +5211,7 @@ impl Game<'_> {
         batch
     }
     fn hud_layers_into(&mut self, size: [u32; 2], batch: &mut HudBatch) {
+        self.extras.tooltip_scroll.begin_frame();
         self.input_hud_begin();
         batch.reset(size, self.settings.gui_scale_inputs());
         batch.glint_colour = self.pvp_glint_texel();
@@ -5524,6 +5525,7 @@ impl Game<'_> {
                         draws.clear();
                         self.health_hud
                             .layout_health_rows(&inputs, wi, hi, blink, self.settings.extras.compact_hearts, &mut draws);
+                        self.hypixel_vitals(&mut draws);
                         draws.as_slice()
                     }
                 };
@@ -5988,6 +5990,18 @@ impl Game<'_> {
         self.mark_entity(out.len(), "minecraft:ominous_item_spawner");
         self.ominous_item_spawner_geometry(camera, alpha, &mut out);
         laps.lap("eg_items_misc");
+        let tweaks = &self.settings.extras.pvp.tweaks;
+        let scaled_models = tweaks.mob_model_size != 100 || tweaks.player_model_size != 100;
+        if scaled_models || self.extras.scaled_models {
+            for mob in &mut self.mobs {
+                mob.extra.display_size_percent = if mob.kind.id == "minecraft:player" {
+                    tweaks.player_model_size
+                } else {
+                    tweaks.mob_model_size
+                };
+            }
+            self.extras.scaled_models = scaled_models;
+        }
         // Mobs and their projectiles (a span each).
         self.mob_geometry(camera, alpha, &mut out);
         self.mark_motion(out.len(), 0);
@@ -6578,9 +6592,11 @@ impl Game<'_> {
         out: &mut Vec<Vertex>,
     ) {
         self.apply_mod_particle_clear();
-        if self.client_particle_count() == 0 {
+        let scale = self.settings.extras.pvp.tweaks.particle_scale;
+        if scale == 0 || self.client_particle_count() == 0 {
             return;
         }
+        self.particles.display_scale = f32::from(scale) / 100.;
         let first = out.len();
         let skin = self.skin_frame.borrow().mark();
         let outline_jobs = self.skin_frame.borrow().outline_jobs.len();
@@ -8956,11 +8972,15 @@ impl Game<'_> {
             .set_listener([camera.x, camera.y, camera.z], view_yaw, view_pitch);
         let audio_scene = self
             .server_address()
-            .filter(|_| self.remote.as_ref().is_some_and(|r| r.external_server))
+            .zip(self.remote.as_ref().filter(|r| r.external_server))
             .zip(self.player.as_ref())
-            .map(|(server, player)| horizon_hooks::AudioScene {
+            .map(|((server, remote), player)| horizon_hooks::AudioScene {
                 server,
-                dimension: self.dim.id(),
+                dimension: if remote.level.is_empty() {
+                    self.dim.id()
+                } else {
+                    remote.level.as_str()
+                },
                 avatar: [player.position.x, player.position.y, player.position.z],
                 aim: [self.yaw, self.pitch],
                 camera: camera.to_array(),
@@ -10428,6 +10448,18 @@ impl Game<'_> {
                         && self.container_mouse_input_pre(post)
                     {
                         mouse_post = None;
+                        return Ok(());
+                    }
+                    if self.settings.extras.pvp.tweaks.scroll_tooltips
+                        && !self.prompt_open()
+                        && self.screen != Screen::Playing
+                        && self.extras.tooltip_scroll.wheel(
+                            self.cursor,
+                            scaled(raw_x) as f32,
+                            d,
+                            self.modifiers.shift_key(),
+                        )
+                    {
                         return Ok(());
                     }
                     // A prompt is vanilla's `Minecraft.screen`, the only one MouseHandler.onScroll

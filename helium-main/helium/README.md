@@ -27,6 +27,8 @@ The **Connections** tab saves your relay address, connection mode and public Mic
 
 Client mods adds display and gameplay options for compact health, armour points, inventory themes, advancement requirements, targeted TNT and mob health, dropped-item physics, mouse motion, jump timing, memory usage and server tick estimates. Compact health draws large health pools on one row and reports actual HP. The TNT timer shows the fuse for the targeted entity within reach. Item expiry flashing uses single-player age. **Options → Mods → Helium Companion** includes inventory and totem counts, container tooltips, tracker distances from the server's locator, mount speed and a thunder/explosion volume filter. Under **Video Settings → Shaders**, select **Helium-Optics** to adjust saturation and camera motion blur. Motion blur defaults to zero. Backups remain available in the launcher's Worlds tab.
 
+Right Shift → PvP & HUD has model and particle sizing, 2D dropped items, shiny potion slots and scrollable item tooltips. Enable Jump timing after a hit in Client mods to use the jump target and tolerance. Companion Config has item gain/loss tracking, player kill sounds and hand animation presets. On Hypixel, `/helium_quickplay` opens the queue picker. The launcher's Radio tool plays a saved HTTPS stream in your browser during gameplay. [Module controls](FEATHER-MODULES.md)
+
 Each tool can also be opened with `./helium-launcher --client-mods`, `--party`, `--friends`, `--skins` or `--connections`. Closing its browser tab disconnects the party and releases the microphone.
 
 ## Feather module coverage

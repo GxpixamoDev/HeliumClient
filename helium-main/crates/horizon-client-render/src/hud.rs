@@ -2441,6 +2441,19 @@ impl HudBatch {
             });
         }
     }
+    /// An additive item glint across an entire GUI slot, including the empty corners.
+    pub fn slot_glint(&mut self, atlas: &HudAtlas, x: f32, y: f32, glint_uv: [[f32; 2]; 4]) {
+        let r = atlas.white;
+        let mask = [(r.u0 + r.u1) * 0.5 + 2.0, (r.v0 + r.v1) * 0.5];
+        let start = self.vertices.len();
+        self.quad_glint(
+            [[x, y], [x + 16., y], [x + 16., y + 16.], [x, y + 16.]],
+            [mask; 4],
+            glint_uv,
+            u32::MAX,
+        );
+        self.blend_since(start, Blend::Additive);
+    }
     /// A quad whose texture is the `GLINT_TEXTURING` sample at `glint_uv`;
     /// `uv` is the item's atlas UV, which the shader masks by.
     pub fn quad_glint(

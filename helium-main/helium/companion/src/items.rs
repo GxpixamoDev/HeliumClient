@@ -2,7 +2,7 @@
 use mod_api::*;
 use std::collections::BTreeMap;
 
-fn label(host: &dyn ClientHost, id: &str) -> String {
+pub(super) fn label(host: &dyn ClientHost, id: &str) -> String {
     let key = id.replace(':', ".");
     host.translate(&format!("item.{key}"))
         .or_else(|| host.translate(&format!("block.{key}")))

@@ -66,6 +66,12 @@ const GROUPS: &[Group] = &[
                 "hideOtherIdentities",
                 "Nick Hider: mask other players’ names and skins",
             ),
+            ("hypixelStats", "Hypixel match stats from the sidebar"),
+            (
+                "bedwarsVitals",
+                "Hide food and armour rows in Hypixel Bed Wars",
+            ),
+            ("skyblockVitals", "Hide vanilla hearts in Hypixel SkyBlock"),
             ("worldeditCui", "WorldEdit selection outlines"),
             ("mumbleLink", "Mumble positional audio"),
             ("noPlayerTags", "Hide player nametags"),

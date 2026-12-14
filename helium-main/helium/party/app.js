@@ -1,3 +1,4 @@
+import { setupRadio } from "./radio.js";
 import { Contacts } from "./contacts.js";
 import { Voice } from "./audio.js";
 import { drawSkin } from "./preview.js";
@@ -17,6 +18,7 @@ const tell = (type, fields = {}) => {
 const status = (note) => {
   el("status").textContent = note;
 };
+const radioStations = setupRadio(tell);
 const contacts = new Contacts(
   tell,
   status,
@@ -50,10 +52,11 @@ el("rotate").onclick = () => {
   el("rotate").textContent = back ? "Show front" : "Show back";
 };
 function tab(page) {
-  for (const key of ["features", "party", "friends", "skins", "connections"]) {
+  for (const key of ["features", "party", "friends", "skins", "connections", "radio"]) {
     el(key).hidden = key !== page;
     el(key + "Tab").setAttribute("aria-pressed", key === page);
   }
+  if (page === "radio") tell("radioStations");
   if (page === "features") {
     tell("features");
     tell("tierList");
@@ -135,7 +138,7 @@ function showPeople(people) {
 el("name").value = localStorage.heliumPartyName || "";
 ws.onopen = () =>
   tab(
-    ["skins", "features", "friends", "connections"].includes(initial)
+    ["skins", "features", "friends", "connections", "radio"].includes(initial)
       ? initial
       : "party",
   );
@@ -152,6 +155,7 @@ ws.onmessage = (event) => {
   }
   const m = JSON.parse(event.data);
   contacts.receive(m);
+  if (m.type === "radioStations") radioStations(m.items);
   if (m.type === "joined") {
     selfId = m.id;
     room(true);
@@ -257,7 +261,7 @@ ws.onmessage = (event) => {
     image.src = "data:image/png;base64," + m.skin.png;
   }
 };
-for (const key of ["features", "party", "friends", "skins", "connections"])
+for (const key of ["features", "party", "friends", "skins", "connections", "radio"])
   el(key + "Tab").onclick = () => tab(key);
 for (const action of ["host", "join"])
   el(action).onclick = () => {

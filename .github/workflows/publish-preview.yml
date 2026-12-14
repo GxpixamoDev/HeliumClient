@@ -45,6 +45,10 @@ jobs:
           cat > "$RUNNER_TEMP/preview-notes.md" <<'NOTES'
           On Windows x64, run the setup executable and open Helium Client from the Start menu. On an Apple Silicon Mac, open the installer package and launch Helium Client from Applications. On Linux x64, extract the archive and run ./HeliumClient.
 
+          Right Shift → PvP & HUD includes particle and model size, camera-facing dropped items, shiny potion slots, scrollable item tooltips and cooldowns. Client mods offers Hypixel sidebar stats and separate Bed Wars and SkyBlock HUD options. Bind Hypixel Quickplay in Controls to join one of six queues.
+
+          Helium Companion Config adds item gains and losses, kill sounds, session kills/deaths/streak and first-person hand animation presets. The launcher's Radio tool plays saved audio streams while the game runs.
+
           The app icon has rounded corners on Windows, macOS and Linux. Player nametags and their Helium marks are drawn at the display resolution when you lower the world's resolution scale.
 
           Mumble Link can position voice by player and camera. WorldEdit CUI can draw server-supplied selections. Both integrations are optional.
@@ -61,7 +65,7 @@ jobs:
 
           Right Shift opens Helium Settings in a world. The profile and local nametag use the transparent Helium logo. In-game cosmetics, their shop and the nametag underline have been removed. Helium Companion adds hold/toggle zoom on C, scroll magnification and sensitivity controls. Compatible clean Fabric instances install official Zoomify on first launch.
 
-          Helium 26.4.5 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
+          Helium 26.4.6 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
 
           Game packages and their signed checksums are distributed through [heliumversions](https://github.com/GxpixamoDev/heliumversions).
 

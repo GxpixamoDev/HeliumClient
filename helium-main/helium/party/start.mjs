@@ -1,3 +1,4 @@
+import { stations, editStation } from "./radio-settings.mjs";
 import http from "node:http";
 import { binaryPath, openExternal } from "../platform.mjs";
 import { randomBytes } from "node:crypto";
@@ -24,6 +25,7 @@ const token = randomBytes(32).toString("hex");
 const files = new Map([
   ["/", ["index.html", "text/html"]],
   ["/contacts.js", ["contacts.js", "text/javascript"]],
+  ["/radio.js", ["radio.js", "text/javascript"]],
   ["/app.js", ["app.js", "text/javascript"]],
   ["/preview.js", ["preview.js", "text/javascript"]],
   ["/audio.js", ["audio.js", "text/javascript"]],
@@ -53,7 +55,7 @@ const server = http.createServer(async (req, res) => {
         "Content-Security-Policy":
           "default-src 'self'; img-src 'self' data:; connect-src 'self' " +
           origin.replace("http:", "ws:") +
-          "; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+          "; media-src 'self' blob: https: http://localhost:* http://127.0.0.1:*; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
       })
       .end(contents);
   } catch {
@@ -172,6 +174,13 @@ local.on("connection", (ws) => {
           if (item.type === "tierRemove") await forgetTier(item.id);
           emit("tiers", { items: await tiers() });
           break;
+        case "radioStations":
+          emit("radioStations", {items: await stations()});
+          break;
+        case "radioSave":
+        case "radioRemove":
+          emit("radioStations", {items: await editStation(item.station,item.type === "radioRemove")});
+          break;
         case "connections":
           emit("connections", { value: await readConnections() });
           break;
@@ -218,7 +227,7 @@ local.on("connection", (ws) => {
 });
 server.listen(0, "127.0.0.1", () => {
   origin = "http://127.0.0.1:" + server.address().port;
-  const page = process.argv.includes("--connections")
+  const page = process.argv.includes("--radio") ? "radio" : process.argv.includes("--connections")
     ? "connections"
     : process.argv.includes("--friends")
       ? "friends"
