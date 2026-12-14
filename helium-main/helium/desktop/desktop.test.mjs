@@ -45,6 +45,10 @@ async function temp(t) {
 test("launcher payload excludes the game, checks its version and cannot escape staging", async (t) => {
   const files = [
     [native, Buffer.from("launcher")],
+    ...["runtime", "updates", "uninstall", "sessions"].map((n) => [
+      "helium/desktop/" + n + ".mjs",
+      Buffer.from("runtime"),
+    ]),
     ["helium/party/start.mjs", Buffer.from("sidecar")],
   ];
   assert.equal(
@@ -72,7 +76,11 @@ test("launcher payload excludes the game, checks its version and cannot escape s
     let dir = join(home, "launcher-updates", version, "bin");
     await mkdir(dir, { recursive: true });
     await writeFile(join(home, "launcher-updates", version, native), "native");
+    const scripts = join(home, "launcher-updates", version, "helium/desktop");
+    await mkdir(scripts, { recursive: true });
+    await writeFile(join(scripts, "runtime.mjs"), "runtime");
   }
+  await mkdir(join(home, "launcher-updates", "26.4.12"));
   assert.equal((await active(home)).v, "26.4.11");
   assert.equal(await readFile(join(data, ".installed"), "utf8"), "original");
 });

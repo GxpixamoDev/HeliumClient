@@ -98,15 +98,27 @@ export async function erasePackage(root, files) {
     }
   }
 }
-export async function uninstall(root, launcher, data, config) {
-  const manifest = JSON.parse(
-    await readFile(join(root, "helium/desktop/installed-files.json"), "utf8"),
-  );
+export async function uninstall(
+  root,
+  launcher,
+  data,
+  config,
+  sourceRun = false,
+) {
+  const manifest = sourceRun
+    ? null
+    : JSON.parse(
+        await readFile(
+          join(root, "helium/desktop/installed-files.json"),
+          "utf8",
+        ),
+      );
   if (
-    manifest.product !== "click.playhelium.client" ||
-    !Array.isArray(manifest.files) ||
-    !manifest.files.every(ownedFile) ||
-    !manifest.files.includes("helium/desktop/start.mjs")
+    !sourceRun &&
+    (manifest.product !== "click.playhelium.client" ||
+      !Array.isArray(manifest.files) ||
+      !manifest.files.every(ownedFile) ||
+      !manifest.files.includes("helium/desktop/start.mjs"))
   )
     throw Error("No Helium installation manifest.");
   const cache =
@@ -130,6 +142,7 @@ export async function uninstall(root, launcher, data, config) {
     cache,
     extra: [process.env.HORIZON_LAUNCHER_HOME, process.env.HELIUM_GAME_DIR],
   });
+  if (sourceRun) return;
   if (process.platform === "darwin") {
     const lib = join(homedir(), "Library");
     for (const [key, tree] of [
@@ -205,7 +218,7 @@ export async function uninstall(root, launcher, data, config) {
       "-e",
       "on run argv",
       "-e",
-      'do shell script "/bin/rm -rf " & quoted form of (item 1 of argv) & "; /usr/sbin/pkgutil --forget click.playhelium.client >/dev/null 2>&1 || true" with administrator privileges',
+      'do shell script "/bin/rm -rf " & quoted form of (item 1 of argv) & " && if /usr/sbin/pkgutil --pkg-info click.playhelium.client >/dev/null 2>&1; then /usr/sbin/pkgutil --forget click.playhelium.client; fi" with administrator privileges',
       "-e",
       "end run",
       app,

@@ -46,6 +46,9 @@ const platform = {
 }[process.platform];
 const native =
   "bin/helium-launcher-native" + (process.platform === "win32" ? ".exe" : "");
+const runtimeFiles = ["runtime", "updates", "uninstall", "sessions"].map(
+  (name) => "helium/desktop/" + name + ".mjs",
+);
 const limit = 160 * 1024 * 1024;
 const validVersion = (s) =>
   typeof s === "string" && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(s);
@@ -66,9 +69,18 @@ export async function active(home) {
       )
       .map((e) => e.name)
       .sort((a, b) => compare(b, a));
-    for (const v of versions)
-      if ((await stat(join(dir, v, native))).isFile())
-        return { v, root: join(dir, v) };
+    for (const v of versions) {
+      try {
+        const root = join(dir, v);
+        if (
+          (await stat(join(root, native))).isFile() &&
+          (await stat(join(root, runtimeFiles[0]))).isFile()
+        )
+          return { v, root };
+      } catch (e) {
+        if (e.code !== "ENOENT") throw e;
+      }
+    }
   } catch (e) {
     if (e.code !== "ENOENT") throw e;
   }
@@ -92,6 +104,7 @@ export function unpack(bytes, version) {
       typeof name !== "string" ||
       !(
         name === native ||
+        runtimeFiles.includes(name) ||
         /^helium\/(party|launcher|brand)\//.test(name) ||
         name === "helium/platform.mjs"
       ) ||
@@ -110,6 +123,7 @@ export function unpack(bytes, version) {
   if (
     pos !== raw.length ||
     !files.has(native) ||
+    !runtimeFiles.every((file) => files.has(file)) ||
     !files.has("helium/party/start.mjs")
   )
     throw Error("Incomplete launcher package.");

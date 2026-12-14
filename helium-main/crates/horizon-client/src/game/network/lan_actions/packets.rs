@@ -150,7 +150,7 @@ impl Game<'_> {
                 )
             };
             if p.data.is_empty() && guests[i].helium_look.is_none() {
-                guests[i].helium_look = Some(Vec::new());
+                guests.update(i, |g| g.helium_look = Some(Vec::new()));
                 guests[i].send(&packet(Vec::new()));
                 for other in guests.iter().filter(|g| g.conn != conn) {
                     if let Some(look) = other.helium_look.as_ref().filter(|a| !a.is_empty()) {
@@ -164,7 +164,7 @@ impl Game<'_> {
             {
                 let mut data = guests[i].uuid.to_be_bytes().to_vec();
                 data.extend_from_slice(&p.data);
-                guests[i].helium_look = Some(p.data.clone());
+                guests.update(i, |g| g.helium_look = Some(p.data.clone()));
                 let message = packet(data);
                 for other in guests
                     .iter()
