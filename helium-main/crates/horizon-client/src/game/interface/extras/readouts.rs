@@ -131,7 +131,8 @@ impl Game<'_> {
                     .into_iter()
                     .filter(|player| player.name != own && team.players.contains(&player.name))
                     .map(|player| {
-                        self.chat
+                        self.ui
+                            .chat
                             .nicknames
                             .alias(&player.name)
                             .unwrap_or(&player.name)
