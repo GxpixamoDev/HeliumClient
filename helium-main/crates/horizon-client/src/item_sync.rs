@@ -755,7 +755,7 @@ fn components_tag(s: &Stack, builtin: &Builtin, synced: &Dynamic) -> Option<Tag>
                 else {
                     continue;
                 };
-                if r.remaining() != 0 || nutrition < 0 || !saturation.is_finite() {
+                if r.remaining() != 0 || nutrition < 0 {
                     continue;
                 }
                 let mut fields = vec![

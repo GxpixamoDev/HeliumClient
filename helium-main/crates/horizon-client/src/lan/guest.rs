@@ -1652,15 +1652,10 @@ fn builtin_component(
         }
         "minecraft:tool" => write_tool(value, ids, &mut w)?,
         "minecraft:food" => {
-            use horizon_world::datafix::dynamic::{as_bool, as_float, as_int};
-            let nutrition = as_int(value.get("nutrition"), -1);
-            let saturation = as_float(value.get("saturation"), f32::NAN);
-            if nutrition < 0 || !saturation.is_finite() {
-                return None;
-            }
-            w.varint(nutrition);
-            w.f32(saturation);
-            w.bool(as_bool(value.get("can_always_eat"), false));
+            let food = crate::item_data::food_properties(value).ok()?;
+            w.varint(food.nutrition);
+            w.f32(food.saturation);
+            w.bool(food.can_always_eat);
         }
         "minecraft:consumable" => write_consumable(value, ids, &mut w)?,
         "minecraft:bees" => write_bees(value, ids, &mut w)?,
