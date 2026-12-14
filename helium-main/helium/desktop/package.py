@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import plistlib
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
@@ -15,7 +16,7 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "26.4.4"
+VERSION = "26.4.5"
 NODE = "24.24.0"
 RUNTIMES = {
     ("Linux", "x86_64"): ("linux-x64.tar.xz", "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"),
@@ -45,6 +46,51 @@ def node_runtime(temp, dest, suffix):
                 shutil.copyfileobj(src, out)
     (dest / "bin" / Path(binary).name).chmod(0o755)
 
+def verify_windows_icon(executable, icon):
+    import ctypes
+    from ctypes import wintypes
+    dll = ctypes.WinDLL("kernel32", use_last_error=True)
+    dll.LoadLibraryExW.argtypes = [wintypes.LPCWSTR, wintypes.HANDLE, wintypes.DWORD]
+    dll.LoadLibraryExW.restype = wintypes.HMODULE
+    dll.FindResourceW.argtypes = [wintypes.HMODULE, ctypes.c_void_p, ctypes.c_void_p]
+    dll.FindResourceW.restype = wintypes.HRSRC
+    dll.LoadResource.argtypes = [wintypes.HMODULE, wintypes.HRSRC]
+    dll.LoadResource.restype = wintypes.HGLOBAL
+    dll.LockResource.argtypes = [wintypes.HGLOBAL]
+    dll.LockResource.restype = ctypes.c_void_p
+    dll.SizeofResource.argtypes = [wintypes.HMODULE, wintypes.HRSRC]
+    dll.SizeofResource.restype = wintypes.DWORD
+    dll.FreeLibrary.argtypes = [wintypes.HMODULE]
+    module = dll.LoadLibraryExW(str(executable), None, 0x02)  # LOAD_LIBRARY_AS_DATAFILE
+    if not module:
+        raise ctypes.WinError(ctypes.get_last_error())
+    def resource(number, kind):
+        handle = dll.FindResourceW(module, number, kind)
+        if not handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+        size = dll.SizeofResource(module, handle)
+        data = dll.LockResource(dll.LoadResource(module, handle))
+        if not data or not size:
+            raise RuntimeError(f"Could not read icon from {executable.name}")
+        return ctypes.string_at(data, size)
+    try:
+        group = resource(1, 14)
+        count, = struct.unpack_from("<H", group, 4)
+        images = set()
+        for i in range(count):
+            image_id, = struct.unpack_from("<H", group, 6 + 14 * i + 12)
+            images.add(resource(image_id, 3))
+        expected = set()
+        count, = struct.unpack_from("<H", icon, 4)
+        for i in range(count):
+            length, offset = struct.unpack_from("<II", icon, 6 + 16 * i + 8)
+            expected.add(icon[offset:offset + length])
+        if images != expected:
+            raise RuntimeError(f"Unexpected embedded app icon in {executable.name}")
+    finally:
+        dll.FreeLibrary(module)
+
+
 def verify_bundle(app):
     mac = platform.system() == "Darwin"
     ext = ".exe" if os.name == "nt" else ""
@@ -54,6 +100,15 @@ def verify_bundle(app):
         env = dict(os.environ, HORIZON_LAUNCHER_HOME=str(Path(home) / "launcher"), HORIZON_HOME=str(Path(home) / "game"), XDG_DATA_HOME=home,
                    XDG_CONFIG_HOME=home, HORIZON_LAUNCHER_NO_SELF_UPDATE="1", HORIZON_NO_AUDIO="1",
                    HORIZON_LAUNCHER_DESKTOP=home, HORIZON_LAUNCHER_TRASH=home, HORIZON_LAUNCHER_CLIPBOARD=home)
+        brand = ROOT / "helium/brand"
+        if mac:
+            with (app / "Contents/Info.plist").open("rb") as info:
+                name = plistlib.load(info)["CFBundleIconFile"]
+            if (bindir.parent / name).read_bytes() != (brand / "helium.icns").read_bytes():
+                raise RuntimeError("macOS bundle references the wrong app icon")
+        elif os.name == "nt":
+            for binary in [entry, bindir / "helium-launcher-native.exe", bindir / "horizon-official.exe"]:
+                verify_windows_icon(binary, (brand / "helium.ico").read_bytes())
         version = subprocess.check_output([str(entry), "--version"], cwd=home, env=env, timeout=60, text=True)
         if "helium" not in version.lower() or VERSION not in version:
             raise RuntimeError(f"Unexpected launcher version: {version!r}")
@@ -95,6 +150,12 @@ def verify_bundle(app):
         api = json.loads(subprocess.check_output([str(bindir / ("horizon-official" + ext)), "--launch-api"], cwd=home, env=env, timeout=60))
         if (api["client"], api["minecraft"], api["client_version"]) != ("Helium", "26.4", VERSION):
             raise RuntimeError("The bundled game does not identify as the native Helium 26.4 release")
+        if platform.system() == "Linux":
+            subprocess.run([str(entry), "desktop-entry"], cwd=home, env=env, check=True, timeout=60)
+            for size in [64, 256]:
+                installed_icon = Path(home) / f"icons/hicolor/{size}x{size}/apps/helium-launcher.png"
+                if installed_icon.read_bytes() != (brand / f"icon-{size}.png").read_bytes():
+                    raise RuntimeError(f"Wrong Linux app icon at {size}px")
 
 def game_archive(root, temp, system, ext):
     # The launcher installs a single top-level folder next to each version's prepared resources.
@@ -115,6 +176,23 @@ def game_archive(root, temp, system, ext):
     label = {"Linux": "linux-x86_64", "Darwin": "macos-arm64", "Windows": "windows-x64"}[system]
     kind = "gztar" if system == "Linux" else "zip"
     return Path(shutil.make_archive(str(temp / ("helium-" + label)), kind, root_dir=temp, base_dir=game.name))
+
+def windows_icon_resource(temp):
+    compiler = os.environ.get("RC_PATH") or shutil.which("rc.exe")
+    if not compiler:
+        kits = Path(os.environ["ProgramFiles(x86)"]) / "Windows Kits/10/bin"
+        installed = sorted((p for p in kits.glob("*/x64/rc.exe") if all(part.isdigit() for part in p.parents[1].name.split("."))),
+                           key=lambda p: tuple(map(int, p.parents[1].name.split("."))))
+        if not installed:
+            raise RuntimeError("Install the Windows SDK resource compiler to embed the Helium icon")
+        compiler = installed[-1]
+    result = temp / "desktop.res"
+    resource = temp / "desktop.rc"
+    resource.write_text('1 ICON "helium.ico"\n', encoding="ascii")
+    copy(ROOT / "helium/brand/helium.ico", temp / "helium.ico")
+    subprocess.run([compiler, "/nologo", "/fo", result, resource], cwd=temp, check=True)
+    return result
+
 
 def windows_installer(app, temp):
     compiler = os.environ.get("ISCC") or shutil.which("ISCC.exe")
@@ -149,7 +227,7 @@ def package(native, output):
     label = {"Darwin": "macos-arm64", "Windows": "windows-x64", "Linux": "linux-x64"}[system]
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as scratch:
-        temp = Path(scratch)
+        temp = Path(scratch).resolve()
         app = temp / ("Helium Client.app" if mac else "HeliumClient")
         root = app / "Contents/Resources" if mac else app
         bindir = root / "bin"
@@ -176,12 +254,16 @@ def package(native, output):
         entry = (app / "Contents/MacOS" if mac else app) / ("HeliumClient" + ext)
         entry.parent.mkdir(parents=True, exist_ok=True)
         # The Windows desktop entry shares the native launcher's console attachment module.
-        subprocess.run(["rustc", "--edition=2021", "-C", "opt-level=s", str(ROOT / "helium/desktop/main.rs"), "-o", str(entry)], check=True)
+        rustc = ["rustc", "--edition=2021", "-C", "opt-level=s"]
+        if windows:
+            rustc += ["-C", f"link-arg={windows_icon_resource(temp)}"]
+        subprocess.run([*rustc, str(ROOT / "helium/desktop/main.rs"), "-o", str(entry)], check=True)
         if mac:
+            copy(ROOT / "helium/brand/helium.icns", root / "Helium.icns")
             with (app / "Contents/Info.plist").open("wb") as out:
                 plistlib.dump({"CFBundleName": "Helium Client", "CFBundleDisplayName": "Helium Client",
                                "CFBundleExecutable": "HeliumClient", "CFBundleIdentifier": "click.playhelium.client",
-                               "CFBundlePackageType": "APPL", "CFBundleVersion": VERSION, "CFBundleShortVersionString": VERSION,
+                               "CFBundleIconFile": "Helium.icns", "CFBundlePackageType": "APPL", "CFBundleVersion": VERSION, "CFBundleShortVersionString": VERSION,
                                "NSMicrophoneUsageDescription": "Helium uses the microphone for party voice when you enable it."}, out)
             subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
         verify_bundle(app)

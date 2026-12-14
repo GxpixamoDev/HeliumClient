@@ -1453,6 +1453,7 @@ pub struct Frame<'a> {
     pub additive: &'a [Vertex],
     /// Name tags over everything, without depth (`TEXT_SEE_THROUGH`).
     pub see_through: &'a [Vertex],
+    pub player_labels: &'a [Vertex],
     /// Native mods' lines, boxes, beams and text (`native_world_primitives`), drawn at the end
     /// of the world pass, before the first-person hand.
     pub world_primitives: world_primitives::Batch<'a>,
@@ -1938,6 +1939,7 @@ pub struct Renderer {
     energy_swirl_pipeline: wgpu::RenderPipeline,
     lightning_pipeline: wgpu::RenderPipeline,
     lightning: lightning::Renderer,
+    player_labels: player_labels::PlayerLabels,
     see_through_pipeline: wgpu::RenderPipeline,
     /// Native mods' world primitives (`Frame::world_primitives`).
     world_primitives: world_primitives::WorldPrimitives,
@@ -4265,6 +4267,8 @@ impl Renderer {
             bind_group_layouts: &[Some(&entity_bindings)],
             ..Default::default()
         });
+        let player_labels =
+            player_labels::PlayerLabels::new(&device, &kept, &entity_bindings, overlay_format);
         let static_entity_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Static block-entity layout"),
             bind_group_layouts: &[Some(&entity_bindings), Some(&static_entity_bindings)],
@@ -5358,6 +5362,7 @@ impl Renderer {
             energy_swirl_pipeline,
             lightning_pipeline,
             lightning: lightning::Renderer::new(),
+            player_labels,
             see_through_pipeline,
             world_primitives,
             text_polygon_offset_pipeline,
@@ -8364,6 +8369,7 @@ impl Renderer {
         let loading = self.pack_loading.as_ref().map(|l| l.dimension);
         loading.or_else(|| self.pack_post.as_ref().map(|p| p.0))
     }
+
     /// The Texture Filtering and Max Anisotropy options (`filtering`: 0 none, 1 RGSS, 2
     /// anisotropic; `bit`: `maxAnisotropyBit`). All take LevelRenderer's chunk layer sampler
     /// (linear, clamped, `bit` anisotropy when anisotropic) and terrain.wgsl's sampleNearest,
@@ -10917,6 +10923,21 @@ impl Renderer {
         let scaled = self
             .world_post
             .prepare(&self.device, world_window, world_always, pack_post);
+        if !frame.player_labels.is_empty() {
+            let depth = scaled.as_ref().map_or_else(
+                || self.depth.as_ref().expect(WINDOW_DEPTH),
+                |(_, depth)| depth,
+            );
+            self.player_labels.prepare(
+                &self.device,
+                &mut self.uploads,
+                &mut encoder,
+                frame.player_labels,
+                view_proj,
+                depth,
+            );
+        }
+
         // GameRenderer.useImprovedTransparency. A shader pack keeps its own
         // path. Without the room for its targets (#13624) this frame draws translucent things
         // the ordinary way.
@@ -11548,6 +11569,7 @@ impl Renderer {
         }
         let max_quads =
             (world_quads + additive_quads + hand_quads + see_through_quads + shadow_only_quads)
+                .max(frame.player_labels.len() as u32 / 4)
                 .max(cloud_quads)
                 .max(if frame.lightning.bolts.is_empty() {
                     0
@@ -14546,6 +14568,15 @@ impl Renderer {
         if let Some(hdr) = &self.hdr {
             hdr.begin_staged(&mut self.uploads, encoder, world);
         }
+        if world && !frame.player_labels.is_empty() {
+            self.player_labels.draw(
+                encoder,
+                view_target,
+                &self.entity_group,
+                &self.indices,
+                frame.player_labels.len() as u32 / 4,
+            );
+        }
         if overlay.hand_quads > 0 {
             let attachments = [Some(wgpu::RenderPassColorAttachment {
                 view: view_target,
@@ -16373,7 +16404,8 @@ mod tests {
     }
     #[test]
     fn entity_shader_validates_with_its_overlay_constants() {
-        let module = naga::front::wgsl::parse_str(&super::entity_shader()).unwrap();
+        let source = super::entity_shader() + include_str!("gfx/player_labels.wgsl");
+        let module = naga::front::wgsl::parse_str(&source).unwrap();
         naga::valid::Validator::new(
             naga::valid::ValidationFlags::all(),
             naga::valid::Capabilities::all(),

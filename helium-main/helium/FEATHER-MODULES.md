@@ -21,6 +21,20 @@ Feather publishes 92 common module names. Some names describe an entire settings
 | Mob Overlay, Perspective, Sound Filters, Hypixel | Companion outlines the entity under the crosshair in violet, amber or white, preserving vanilla glow colors. Bind **Hold to look around** in Controls to move the camera independently of player aim, including in third person. Companion Config can soften storms, explosions, portals and cave ambience. On Hypixel, bind **Show Hypixel location** or run `/helium_location` to show the server-reported game, mode, map and lobby. |
 | Animations | Helium offers individual animation options, hit tint and hitboxes. More animation presets and per-species overlay controls are staged for later work. |
 | Discord | The local Discord integration is implemented. Set `HELIUM_DISCORD_APPLICATION_ID` to a Helium-owned application ID to enable the setting. A bundled default is pending. |
-| Nick Hider, Pack Organizer | Subsequent stages cover consistent nickname/skin masking and pack-folder organization. |
+| Nick Hider | In launcher Client mods, choose whether to mask your own identity, other players, or both. The native client uses local aliases on nametags, in chat, on the scoreboard and in the player list, and shows a default player skin. |
+| Pack Organizer | Put resource packs in folders under the resourcepacks directory. Resource Packs displays each folder path, distinguishes packs with the same filename and remembers selections across reloads. |
 
-The groups above track the public list as of December 13, 2026. Future stages extend partial modules and check their controls in single-player and multiplayer. Official Zoomify runs in Fabric instances. Helium Companion implements native zoom for the Rust client.
+The groups above track the public list as of December 14, 2026. Future stages extend partial modules and check their controls in single-player and multiplayer. Official Zoomify runs in Fabric instances. Helium Companion implements native zoom for the Rust client.
+
+### Lunar feature coverage
+
+The controls above also cover Lunar's public HUD, zoom, freelook, replay, waypoint, inventory and chat modules. The following entries track additional controls against the [Lunar mod options](https://lunarclient.dev/apollo/developers/mods/waypoints).
+
+| Module | Helium control |
+| --- | --- |
+| Day Counter | Companion Config → World day shows the day from the world's clock. |
+| Momentum and View Angles | Velocity shows movement on each axis in metres per second. Yaw / pitch shows both angles in degrees. |
+| Height Limit | Build height limit shows the highest placeable Y and distance from it. A depth-tested grid marks the ceiling when the player is within eight blocks. The radius is adjustable. Custom server game-mode ceilings require server data. |
+| Potion Counter | Healing potions / mushroom soups counts drinkable, splash and lingering healing potions, plus mushroom stew in the inventory and offhand. |
+| Nick Hider and Pack Organizer | See the controls in the Feather table above. |
+| Additional integrations | WorldEdit CUI, Mumble positional audio, radio, Hypixel game-specific tools and configurable kill sounds still need individual implementation and verification. |

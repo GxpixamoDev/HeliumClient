@@ -25,3 +25,10 @@ To assemble a download locally, use Python 3.11+, Rust, Node.js and npm. Run `py
 ## Licenses
 
 Helium's original software is under MIT. The native game and launcher incorporate Horizon code under LGPL-3.0-or-later. The distribution includes the upstream license, its GPL supplement, third-party notices, the Helium MIT license and the Node.js license. Source for Helium and its Horizon changes is maintained at [GxpixamoDev/HeliumClient](https://github.com/GxpixamoDev/HeliumClient).
+
+
+### App icons and player names
+
+The installed app uses rounded Helium icons on Windows, Apple Silicon macOS and Linux x64. Lower **Video Settings → Resolution Scale** to reduce world rendering cost. Player names, shadows and the Helium mark use the display resolution.
+
+In launcher **Client mods → Display mods**, Nick Hider can mask your own profile, other players, or both. In **Resource Packs**, nested folders appear in pack names. In **Helium Companion → Config**, enable world day, yaw and pitch, velocity, the build-height grid or the healing inventory counter.

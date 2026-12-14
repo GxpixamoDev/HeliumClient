@@ -356,6 +356,7 @@ pub struct Chat {
     /// `ChatComponent.messageDeletionQueue`: deletions of messages still
     /// too new to replace, with the tick from which they may be.
     deletions: Vec<(Box<Signature>, u64)>,
+    pub nicknames: crate::nicknames::Nicknames,
     qol: ChatQol,
     /// PvP & HUD's chat search is on: the screen shows its prompt.
     pub search_prompt: bool,
@@ -548,7 +549,10 @@ impl Chat {
     #[horizon_mod_api_macros::replaceable]
     fn add_lines(&mut self, font: &crate::font::Font, message: &Message, focused: bool) -> usize {
         // What the chat shows: legacy `§` codes format the text, they aren't part of it.
-        let whole = message.content.strip_legacy().plain();
+        let whole = self
+            .nicknames
+            .display(message.content.strip_legacy())
+            .plain();
         if let Some(query) = &self.search
             && !whole.to_lowercase().contains(query.as_str())
         {
@@ -599,7 +603,7 @@ impl Chat {
     /// A message's lines before wrapping: [`Chat::displayed`], with PvP & HUD's time before it
     /// and count after it, in grey.
     fn message_text(&self, message: &Message) -> Text {
-        let content = self.displayed(&message.content);
+        let content = self.nicknames.display(self.displayed(&message.content));
         if !self.qol.timestamps && message.repeats <= 1 {
             return content;
         }
@@ -621,6 +625,12 @@ impl Chat {
             );
         }
         out
+    }
+    pub fn set_nicknames(&mut self, atlas: &HudAtlas, names: crate::nicknames::Nicknames) {
+        if self.nicknames != names {
+            self.nicknames = names;
+            self.rewrap(&atlas.font);
+        }
     }
     /// PvP & HUD's chat options; a change lays the lines out again.
     pub fn set_qol(&mut self, atlas: &HudAtlas, qol: ChatQol) {

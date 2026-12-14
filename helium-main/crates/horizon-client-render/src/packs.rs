@@ -786,7 +786,12 @@ pub fn discover(resources: &Path, packs_dir: &Path) -> Vec<Pack> {
             out.push(p);
         }
     }
-    out.extend(folder(packs_dir, RESOURCE_FORMAT));
+    out.extend(user_packs(
+        packs_dir,
+        RESOURCE_FORMAT,
+        &DirectoryValidator::game(),
+        true,
+    ));
     out
 }
 /// The packs (folders and zips) in `dir`, by name, as `FolderRepositorySource`
@@ -800,36 +805,57 @@ pub(crate) fn folder_with(
     format: (i64, i64),
     validator: &DirectoryValidator,
 ) -> Vec<Pack> {
-    let mut user: Vec<Pack> = fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            let path = match detected_pack_path(&e.path(), validator) {
+    user_packs(dir, format, validator, false)
+}
+
+/// Group folders are a resource-pack screen feature. Data-pack discovery stays single-level.
+fn user_packs(
+    root: &Path,
+    format: (i64, i64),
+    validator: &DirectoryValidator,
+    groups: bool,
+) -> Vec<Pack> {
+    let mut user = Vec::new();
+    let mut directories = vec![(root.to_owned(), String::new())];
+    while let Some((dir, prefix)) = directories.pop() {
+        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            let name = format!("{prefix}{}", entry.file_name().to_string_lossy());
+            // Never descend into linked groups or a pack's own assets/overlays. Validate
+            // each actual pack independently so one refused sibling cannot hide its group.
+            if groups
+                && entry.file_type().is_ok_and(|kind| kind.is_dir())
+                && fs::symlink_metadata(path.join("pack.mcmeta"))
+                    .is_err_and(|e| e.kind() == io::ErrorKind::NotFound)
+            {
+                directories.push((path, format!("{name}/")));
+                continue;
+            }
+            let path = match detected_pack_path(&path, validator) {
                 Ok(Some(path)) => path,
-                Ok(None) => return None,
+                Ok(None) => continue,
                 Err(err) => {
-                    log::warn!(
-                        "Failed to read properties of '{}', ignoring: {err}",
-                        e.path().display()
-                    );
-                    return None;
+                    log::warn!("Failed to read pack '{}': {err}", path.display());
+                    continue;
                 }
             };
             let source = if path.is_dir() {
                 Source::Dir(path)
             } else if path
                 .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("zip"))
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
             {
                 Source::Zip(path)
             } else {
-                return None;
+                continue;
             };
-            pack_for(format!("file/{name}"), Text::literal(name), source, format)
-        })
-        .collect();
+            if let Some(pack) =
+                pack_for(format!("file/{name}"), Text::literal(name), source, format)
+            {
+                user.push(pack);
+            }
+        }
+    }
     user.sort_by(|a, b| a.id.cmp(&b.id));
     user
 }
@@ -3029,6 +3055,51 @@ mod tests {
         }
         let _ = fs::remove_dir_all(base);
     }
+    #[test]
+    fn helium_resource_pack_groups_preserve_ids_and_stop_at_pack_roots() {
+        let base =
+            std::env::temp_dir().join(format!("helium-grouped-packs-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let meta = br#"{"pack":{"description":"grouped","pack_format":104}}"#;
+        for name in [
+            "Plain",
+            "PvP/Duel",
+            "PvP/Duel/overlay/Inner",
+            "Survival/Duel",
+        ] {
+            let dir = base.join(name);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("pack.mcmeta"), meta).unwrap();
+        }
+        let invalid = base.join("Invalid");
+        fs::create_dir_all(invalid.join("hidden")).unwrap();
+        fs::write(invalid.join("pack.mcmeta"), b"broken").unwrap();
+        fs::write(invalid.join("hidden/pack.mcmeta"), meta).unwrap();
+        let archive = fs::File::create(base.join("PvP/Extra.zip")).unwrap();
+        let mut zip = zip::ZipWriter::new(archive);
+        zip.start_file("pack.mcmeta", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        std::io::Write::write_all(&mut zip, meta).unwrap();
+        zip.finish().unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&base, base.join("PvP/loop")).unwrap();
+
+        let packs = discover(&base.join("vanilla"), &base);
+        let ids: Vec<_> = packs.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            [
+                "file/Plain",
+                "file/PvP/Duel",
+                "file/PvP/Extra.zip",
+                "file/Survival/Duel"
+            ]
+        );
+        assert_eq!(packs[1].title.plain(), "PvP/Duel");
+        assert_eq!(folder(&base, RESOURCE_FORMAT).len(), 1);
+        fs::remove_dir_all(base).unwrap();
+    }
+
     #[test]
     fn built_in_and_folder_packs_give_their_pack_png() {
         use std::io::Write as _;

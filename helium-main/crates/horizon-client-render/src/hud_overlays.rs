@@ -723,6 +723,21 @@ pub fn sidebar(
     background: u32,
     header: u32,
 ) -> Vec<GuiDraw> {
+    sidebar_names(w, h, board, objective, font, background, header, |text| {
+        text
+    })
+}
+
+pub fn sidebar_names(
+    w: i32,
+    h: i32,
+    board: &crate::scoreboard::Scoreboard,
+    objective: &crate::scoreboard::Objective,
+    font: &Font,
+    background: u32,
+    header: u32,
+    display: impl Fn(Text) -> Text,
+) -> Vec<GuiDraw> {
     use crate::scoreboard::NumberFormat;
     let format = objective.format_or_default(NumberFormat::sidebar_default());
     let mut entries: Vec<_> = board
@@ -747,12 +762,13 @@ pub fn sidebar(
                 None => e.owner_name(),
             }
             .resolve_legacy();
-            let score = e.format_value(&format).resolve_legacy();
+            let name = display(name);
+            let score = display(e.format_value(&format).resolve_legacy());
             let score_width = width(font, &score);
             (name, score, score_width)
         })
         .collect();
-    let title = objective.display_text().resolve_legacy();
+    let title = display(objective.display_text().resolve_legacy());
     let title_width = width(font, &title);
     let spacer = font.width(": ") as i32;
     let mut biggest = title_width;

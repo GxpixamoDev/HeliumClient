@@ -40,7 +40,7 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-const USAGE: &str = "usage: cargo run -p xtask -- package BINARY OUTDIR | package-server ENGINE OUTDIR | mod-api [notes|coverage] | tokens | icons | perf-wasm | mixins-tool release | mixins-tool patch SOURCE | mixins-tool identity TARGET | sdk-index DIST COMMIT DATE [--nightly NAME] [--previous BUILD DIFF]";
+const USAGE: &str = "usage: cargo run -p xtask -- package BINARY OUTDIR | package-server ENGINE OUTDIR | mod-api [notes|coverage] | tokens | icons | helium-icons | perf-wasm | mixins-tool release | mixins-tool patch SOURCE | mixins-tool identity TARGET | sdk-index DIST COMMIT DATE [--nightly NAME] [--previous BUILD DIFF]";
 
 /// What the release folder takes from the repository at HEAD, as `git archive` writes it.
 /// `LICENSES/` holds the GPL text the LGPL in `LICENSE` builds on (LGPL-3.0 section 4b asks for
@@ -75,6 +75,7 @@ fn main() -> ExitCode {
         }
         [task] if task == "tokens" => tokens(),
         [task] if task == "icons" => icons(),
+        [task] if task == "helium-icons" => helium_icons(),
         [task, what] if task == "mixins-tool" && what == "release" => {
             use horizon_mod_package::mixins_tool::{REV, release_tag};
             println!("tag={}\nrev={REV}", release_tag());
@@ -268,6 +269,25 @@ fn icns(entries: &[(&[u8; 4], Vec<u8>)]) -> Vec<u8> {
         out.extend(png);
     }
     out
+}
+
+/// Package one rounded Helium master at each platform's native icon sizes.
+fn helium_icons() -> Result<(), String> {
+    let brand = repo_root()?.join("helium/brand");
+    let svg = brand.join("app-icon.svg");
+    let mut images = std::collections::BTreeMap::new();
+    for size in ICO.into_iter().chain(ICNS.map(|(_, size)| size)) {
+        if let std::collections::btree_map::Entry::Vacant(slot) = images.entry(size) {
+            slot.insert(render(&svg, (size, size))?);
+        }
+    }
+    for size in [64, 256] {
+        write(&brand.join(format!("icon-{size}.png")), &images[&size])?;
+    }
+    let windows = ICO.map(|s| (s, images[&s].clone()));
+    write(&brand.join("helium.ico"), &ico(&windows))?;
+    let mac = ICNS.map(|(kind, s)| (kind, images[&s].clone()));
+    write(&brand.join("helium.icns"), &icns(&mac))
 }
 
 fn icons() -> Result<(), String> {

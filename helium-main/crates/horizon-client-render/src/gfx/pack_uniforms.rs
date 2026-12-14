@@ -2852,6 +2852,7 @@ pub(super) mod initial_history_tests {
             lightning: Default::default(),
             additive: &[],
             see_through: &[],
+            player_labels: &[],
             world_primitives: Default::default(),
             celestial: &[],
             stars: None,

@@ -1213,6 +1213,9 @@ struct Game<'a> {
     luminance: std::cell::OnceCell<horizon_client::dynamic_light::Luminance>,
     /// Name tags drawn over everything (`RenderPipelines.TEXT_SEE_THROUGH`).
     see_through_vertices: Vec<Vertex>,
+    player_label_vertices: Vec<Vertex>,
+    nickname_tick: Option<(u64, bool, bool)>,
+    nickname_seed: std::hash::RandomState,
     /// The first-person player's model, which only a native pack's shadow pass draws.
     shadow_only_vertices: std::cell::RefCell<Vec<Vertex>>,
     /// Runs of `entity_vertices` by entity, for a shader pack's per-entity draws; recorded only
@@ -7161,6 +7164,7 @@ impl Game<'_> {
         self.levels.clear();
         self.entity_vertices.clear();
         self.see_through_vertices.clear();
+        self.player_label_vertices.clear();
         self.glowing_vertices.get_mut().clear();
         self.shadow_only_vertices.get_mut().clear();
         self.clear_entity_marks();
@@ -8660,6 +8664,7 @@ impl Game<'_> {
     }
 
     fn render(&mut self) -> Result<bool> {
+        self.sync_helium_nicknames();
         if self.screenshot_sequence.is_some() {
             return self.render_sequence_frame();
         }
@@ -9359,6 +9364,7 @@ impl Game<'_> {
         let mut visible_static_block_entity_sections = Vec::new();
         let mut static_block_entity_stats = StaticCacheFrameStats::default();
         self.see_through_vertices.clear();
+        self.player_label_vertices.clear();
         self.glowing_vertices.get_mut().clear();
         self.shadow_only_vertices.get_mut().clear();
         pr.lap("pr_entity_setup");
@@ -9462,6 +9468,7 @@ impl Game<'_> {
             .then(|| self.border_draw(camera.to_array(), alpha as f32))
             .flatten();
         let see_through = std::mem::take(&mut self.see_through_vertices);
+        let player_labels = std::mem::take(&mut self.player_label_vertices);
         pr.lap("pr_weather_border");
         if title {
             self.dynamic_lights.clear();
@@ -9603,6 +9610,7 @@ impl Game<'_> {
             },
             additive: &additive,
             see_through: &see_through,
+            player_labels: &player_labels,
             world_primitives: world_geometry.batch_with(&self.pack.render.mod_pipelines),
             shadow_only: &shadow_only,
             celestial: if self.settings.horizon.sky || title {
@@ -9712,6 +9720,7 @@ impl Game<'_> {
             skin.handed();
         }
         *self.skin_frame.get_mut() = skin;
+        self.player_label_vertices = player_labels;
         self.see_through_vertices = see_through;
         result
     }
@@ -11687,6 +11696,9 @@ impl<'a> Game<'a> {
             dynamic_lights: Vec::new(),
             luminance: Default::default(),
             see_through_vertices: Vec::new(),
+            player_label_vertices: Vec::new(),
+            nickname_tick: None,
+            nickname_seed: Default::default(),
             shadow_only_vertices: Default::default(),
             entity_spans: Default::default(),
             entity_motion: Default::default(),

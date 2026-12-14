@@ -25,6 +25,11 @@ const SETTINGS: &[(&str, bool)] = &[
     ("entity", true),
     ("direction", false),
     ("world_clock", false),
+    ("day_count", false),
+    ("height_limit", false),
+    ("view_angles", false),
+    ("momentum", false),
+    ("healing_count", false),
     ("minimap", false),
     ("map_round", true),
     ("map_rotate", false),
@@ -55,6 +60,7 @@ const SETTINGS: &[(&str, bool)] = &[
 #[derive(Default)]
 struct State {
     last_poll: u64,
+    height_grid: Option<([i32; 3], i32)>,
     last_settings: Option<u64>,
     enabled: BTreeSet<&'static str>,
     camera: camera::Perspective,
@@ -145,7 +151,9 @@ impl State {
                 _ => {}
             }
         }
-        if (direction || saturation || light)
+        let angles = self.enabled.contains("view_angles");
+        let momentum = self.enabled.contains("momentum");
+        if (direction || saturation || light || angles || momentum)
             && let Some(player) = host.local_player()
         {
             if light
@@ -161,6 +169,25 @@ impl State {
                 let label = host.translate("helium_companion.light").unwrap_or_default();
                 self.labels.push(format!("{label}  {block} / {sky}"));
             }
+            if angles && let Some([yaw, pitch]) = player.entity().rotation(host) {
+                let label = host
+                    .translate("helium_companion.view_angles")
+                    .unwrap_or_default();
+                let yaw = (yaw + 180.).rem_euclid(360.) - 180.;
+                self.labels
+                    .push(format!("{label}  {yaw:.1}° / {pitch:.1}°"));
+            }
+            if momentum && let Some([x, y, z]) = player.entity().velocity(host) {
+                let label = host
+                    .translate("helium_companion.momentum")
+                    .unwrap_or_default();
+                self.labels.push(format!(
+                    "{label}  X {:.1}  Y {:.1}  Z {:.1} m/s",
+                    x * 20.,
+                    y * 20.,
+                    z * 20.
+                ));
+            }
             if direction && let Some([yaw, _]) = player.entity().rotation(host) {
                 let bearing = (yaw + 180.).rem_euclid(360.);
                 let direction = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -171,6 +198,40 @@ impl State {
                 let label = host.translate("helium_companion.food").unwrap_or_default();
                 self.labels.push(format!("{label}  {:.1}", food.saturation));
             }
+        }
+        self.height_grid = None;
+        if self.enabled.contains("height_limit")
+            && let Some(player) = host.local_player()
+        {
+            let entity = player.entity();
+            if let Some(pos) = entity.block_position(host)
+                && let Some((min_y, height)) =
+                    entity.level(host).and_then(|level| level.height(host))
+            {
+                let ceiling = min_y.saturating_add(height);
+                let last = ceiling.saturating_sub(1);
+                let label = host
+                    .translate("helium_companion.height_limit")
+                    .unwrap_or_default();
+                self.labels.push(format!(
+                    "{label}  Y {last}  ({:+})",
+                    last.saturating_sub(pos.y)
+                ));
+                if (pos.y - ceiling).unsigned_abs() <= 8 {
+                    let radius =
+                        host.setting_f64("height_range").unwrap_or(4.).clamp(1., 8.) as i32;
+                    self.height_grid = Some(([pos.x, ceiling, pos.z], radius));
+                }
+            }
+        }
+        if self.enabled.contains("day_count")
+            && let Some(clock) = host.clock()
+        {
+            let label = host
+                .translate("helium_companion.day_count")
+                .unwrap_or_default();
+            self.labels
+                .push(format!("{label}  {}", clock.day_time.div_euclid(24000)));
         }
         if self.enabled.contains("world_clock")
             && let Some(clock) = host.clock()
@@ -194,11 +255,15 @@ impl State {
                 ms / 100 % 10
             ));
         }
-        if self.enabled.contains("inventory_count") || self.enabled.contains("totem_count") {
+        if self.enabled.contains("inventory_count")
+            || self.enabled.contains("totem_count")
+            || self.enabled.contains("healing_count")
+        {
             items::counts(
                 host,
                 self.enabled.contains("inventory_count"),
                 self.enabled.contains("totem_count"),
+                self.enabled.contains("healing_count"),
                 &mut self.labels,
             );
         }
@@ -280,6 +345,7 @@ impl Hooks for Companion {
         ));
         for (key, min, max, step, default) in [
             ("zoom_sensitivity", 0.1, 1.0, 0.1, 1.0),
+            ("height_range", 1., 8., 1., 4.),
             ("map_size", 64., 128., 32., 64.),
             ("map_scale", 0.5, 4., 0.5, 2.),
         ] {
@@ -629,6 +695,20 @@ impl Hooks for Companion {
         if event.stage == RenderLevelStage::AfterLevel {
             let state = self.0.lock().unwrap();
             state.markers.draw(event.draw);
+            if let Some(([x, y, z], r)) = state.height_grid {
+                let (x, y, z, r) = (f64::from(x), f64::from(y), f64::from(z), f64::from(r));
+                let mut lines = Vec::with_capacity((r as usize + 1) * 4);
+                for i in 0..=2 * r as i32 + 1 {
+                    let offset = f64::from(i) - r;
+                    for (a, b) in [
+                        ([x + offset, y, z - r], [x + offset, y, z + r + 1.]),
+                        ([x - r, y, z + offset], [x + r + 1., y, z + offset]),
+                    ] {
+                        lines.push(WorldLine::new(a, b, 0xc0ffb347, 1., WorldDepth::Tested));
+                    }
+                }
+                let _ = event.draw.lines(&lines);
+            }
         }
     }
 

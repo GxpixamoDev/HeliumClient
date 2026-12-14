@@ -83,5 +83,11 @@
   "helium_companion.locator_players": "Player locator distances",
   "helium_companion.reduce_loud": "Soften thunder and explosions",
   "helium_companion.mount_motion": "Mount speed readout",
-  "helium_companion.frame_stats": "Frame time and FPS readout"
+  "helium_companion.frame_stats": "Frame time and FPS readout",
+  "helium_companion.height_limit": "Build height limit",
+  "helium_companion.height_range": "Height limit grid radius",
+  "helium_companion.day_count": "World day",
+  "helium_companion.view_angles": "Yaw / pitch",
+  "helium_companion.momentum": "Velocity",
+  "helium_companion.healing_count": "Healing potions / mushroom soups"
 }

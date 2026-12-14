@@ -442,6 +442,16 @@ impl Game<'_> {
                     lines.push((score.resolve_legacy(), 0.0));
                     lift = f64::from(9.0f32 * 1.15 * 0.025);
                 }
+                let shown = if player {
+                    self.ui
+                        .chat
+                        .nicknames
+                        .alias(&name)
+                        .map(Text::literal)
+                        .unwrap_or(shown)
+                } else {
+                    shown
+                };
                 lines.push((shown, lift));
                 if player {
                     for (line, _) in &mut lines {
@@ -652,12 +662,17 @@ impl Game<'_> {
         let mut patches = Vec::new();
         let mut layouts = std::mem::take(&mut self.name_tag_layouts);
         layouts.begin_frame(&self.gui.atlas);
+        let separate = self.renderer.is_some();
+        let mut player_labels = std::mem::take(&mut self.player_label_vertices);
         for tag in tags {
+            let at_display_size = separate && tag.player;
             let o = tag.at - camera;
             // `gbuffers_entities` draws name tag text (2.3); a sneaking player's faded tag, on its
             // background, blends.
             if tag.discrete {
-                self.mark_translucent_entity(out.len(), "minecraft:name_tag");
+                if !at_display_size {
+                    self.mark_translucent_entity(out.len(), "minecraft:name_tag");
+                }
                 let light = vertex_light(tag.light);
                 patches.extend(self.styled_name_tag_quads(
                     o,
@@ -667,7 +682,11 @@ impl Game<'_> {
                     0,
                     light,
                     NAME_TAG_UNIT,
-                    out,
+                    if at_display_size {
+                        &mut player_labels
+                    } else {
+                        &mut *out
+                    },
                     tag.marks,
                     Some(&mut layouts),
                 ));
@@ -675,7 +694,9 @@ impl Game<'_> {
             }
             // LightCoordsUtil.lightCoordsWithEmission(lightCoords, 2).
             let lit = (tag.light >> 4).max(2) << 4 | (tag.light & 15).max(2);
-            self.mark_entity(out.len(), "minecraft:name_tag");
+            if !at_display_size {
+                self.mark_entity(out.len(), "minecraft:name_tag");
+            }
             let light = vertex_light(lit);
             patches.extend(self.styled_name_tag_quads(
                 o,
@@ -685,7 +706,11 @@ impl Game<'_> {
                 0,
                 light,
                 NAME_TAG_UNIT,
-                out,
+                if at_display_size {
+                    &mut player_labels
+                } else {
+                    &mut *out
+                },
                 tag.marks,
                 Some(&mut layouts),
             ));
@@ -698,11 +723,16 @@ impl Game<'_> {
                 2,
                 0,
                 NAME_TAG_UNIT,
-                see_through,
+                if at_display_size {
+                    &mut player_labels
+                } else {
+                    &mut *see_through
+                },
                 tag.marks,
                 Some(&mut layouts),
             ));
         }
+        self.player_label_vertices = player_labels;
         layouts.end_frame();
         self.name_tag_layouts = layouts;
         self.map_patches.extend(patches);

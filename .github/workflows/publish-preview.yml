@@ -45,6 +45,10 @@ jobs:
           cat > "$RUNNER_TEMP/preview-notes.md" <<'NOTES'
           On Windows x64, run the setup executable and open Helium Client from the Start menu. On an Apple Silicon Mac, open the installer package and launch Helium Client from Applications. On Linux x64, extract the archive and run ./HeliumClient.
 
+          The app icon has rounded corners on Windows, macOS and Linux. Player nametags and their Helium marks are drawn at the display resolution when you lower the world's resolution scale.
+
+          Client mods includes separate Nick Hider switches for your own profile and other players. Resource Packs lists packs in nested folders. Helium Companion Config includes world day, view angles, velocity, dimension build height and healing-potion and soup counts.
+
           The Windows launcher opens from the Start menu. The pause menu shows the Give Feedback and Other Players icons. Other Players explains when a private world cannot be joined.
 
           For layered foliage, turn on See-Through Leaves and set Leaf Culling to Off. To fill leaf gaps, turn off See-Through Leaves under Video Settings → Textures. With Fog enabled, flying through covered solid terrain in Overworld Spectator mode darkens distant caves and hides the sky. Nearby cave openings remain visible.
@@ -55,7 +59,7 @@ jobs:
 
           Right Shift opens Helium Settings in a world. The profile and local nametag use the transparent Helium logo. In-game cosmetics, their shop and the nametag underline have been removed. Helium Companion adds hold/toggle zoom on C, scroll magnification and sensitivity controls. Compatible clean Fabric instances install official Zoomify on first launch.
 
-          Helium 26.4.4 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
+          Helium 26.4.5 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
 
           Game packages and their signed checksums are distributed through [heliumversions](https://github.com/GxpixamoDev/heliumversions).
 

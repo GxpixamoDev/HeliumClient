@@ -11,6 +11,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+SetupIconFile={#Payload}\helium\brand\helium.ico
 UninstallDisplayIcon={app}\HeliumClient.exe
 OutputBaseFilename=HeliumClient-windows-x64-setup
 Compression=lzma2

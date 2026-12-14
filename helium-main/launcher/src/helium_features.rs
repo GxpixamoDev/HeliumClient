@@ -61,6 +61,11 @@ const GROUPS: &[Group] = &[
             ("hitBearing", "Incoming damage direction"),
             ("advanceDetail", "Show remaining advancement criteria"),
             ("elytraMeter", "Elytra durability and flight speed"),
+            ("hideOwnIdentity", "Nick Hider: mask my name and skin"),
+            (
+                "hideOtherIdentities",
+                "Nick Hider: mask other players’ names and skins",
+            ),
             ("noPlayerTags", "Hide player nametags"),
             ("darkContainers", "Dark inventory and container panels"),
             ("cullLogs", "Clear archived game logs older than 30 days"),
