@@ -106,8 +106,8 @@ async function installCompanion() {
   } finally { await Promise.all([temp, tempMarker].map(p => rm(p, { force: true }))); }
   return true;
 }
-async function native(program, argv) {
-  const child = spawn(program, argv, { stdio: "inherit", windowsHide: true });
+async function native(program, argv, { windowsHide = false } = {}) {
+  const child = spawn(program, argv, { stdio: "inherit", windowsHide });
   const [code] = await once(child, "exit");
   process.exitCode = code ?? 1;
 }
@@ -116,7 +116,7 @@ if (["--network-server", "--friend-directory"].includes(args[0])) {
 } else if (["--client-mods", "--friends", "--skins", "--connections", "--party"].includes(args[0])) {
   await import("../party/start.mjs");
 } else if (args[0] === "--share-server") {
-  await native(binaryPath("helium-party-link"), ["share-server"]);
+  await native(binaryPath("helium-party-link"), ["share-server"], { windowsHide: true });
 } else if (args[0] === "--replays") {
   env.HORIZON_RESOURCES ||= resources;
   await import("../launcher/start.mjs");

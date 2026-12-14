@@ -175,7 +175,8 @@ def package(native, output):
         subprocess.run([npm, "ci", "--ignore-scripts", "--omit=dev", "--no-audit", "--no-fund"], cwd=root / "helium/party", check=True)
         entry = (app / "Contents/MacOS" if mac else app) / ("HeliumClient" + ext)
         entry.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["rustc", "--edition=2024", "-C", "opt-level=s", str(ROOT / "helium/desktop/main.rs"), "-o", str(entry)], check=True)
+        # The Windows desktop entry shares the native launcher's console attachment module.
+        subprocess.run(["rustc", "--edition=2021", "-C", "opt-level=s", str(ROOT / "helium/desktop/main.rs"), "-o", str(entry)], check=True)
         if mac:
             with (app / "Contents/Info.plist").open("wb") as out:
                 plistlib.dump({"CFBundleName": "Helium Client", "CFBundleDisplayName": "Helium Client",
