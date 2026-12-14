@@ -142,7 +142,12 @@ enum AccountCmd {
         who: String,
     },
     /// Play as this account
-    Select { who: String },
+    Select {
+        who: String,
+        /// Play installed games offline with this previously verified account.
+        #[arg(long)]
+        offline: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1999,6 +2004,7 @@ fn account_command(action: AccountCmd, as_json: bool) -> Result<(), String> {
                         "authentication": account::session::status(account::store(), &a.uuid),
                     })).collect::<Vec<_>>(),
                     "sign_in_configured": account::client_id().is_some(),
+                    "offline_play": accounts.offline_account().is_some(),
                     "owner": accounts.has_owner(account::store()),
                 }));
             } else if accounts.accounts.is_empty() {
@@ -2103,11 +2109,19 @@ fn account_command(action: AccountCmd, as_json: bool) -> Result<(), String> {
             accounts.save()?;
             println!("Signed out {}.", a.name);
         }
-        AccountCmd::Select { who } => {
+        AccountCmd::Select { who, offline } => {
             let a = find(&accounts, &who)?;
-            accounts.play_as(&a.uuid)?;
+            if offline {
+                accounts.play_offline(&a.uuid)?;
+            } else {
+                accounts.play_as(&a.uuid)?;
+            }
             accounts.save()?;
-            println!("The game plays as {}.", a.name);
+            println!(
+                "The game plays as {}{}.",
+                a.name,
+                if offline { " offline" } else { "" }
+            );
         }
     }
     Ok(())

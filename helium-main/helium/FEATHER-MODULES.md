@@ -1,6 +1,6 @@
 # Feather module coverage in Helium
 
-Feather publishes 92 common module names. Some names describe an entire settings page. The table identifies the behavior available in Helium 26.4.7. [Feather module reference](https://docs.feathermc.com/server-api/mods/)
+Feather publishes 92 common module names. Some names describe an entire settings page. The table identifies the behavior available in Helium 26.4.8. [Feather module reference](https://docs.feathermc.com/server-api/mods/)
 
 | Feather modules | Helium controls and scope |
 | --- | --- |

@@ -6,14 +6,26 @@ impl Launcher {
     /// The chip's two lines: the name that plays, and how.
     pub(super) fn who_plays(&self) -> (String, &'static str) {
         match self.accounts.selected() {
+            Some(a) if self.accounts.offline_account().is_some() => {
+                (a.name.clone(), tr("Offline play"))
+            }
             Some(a) => (a.name.clone(), tr("Microsoft account")),
             None => (String::new(), tr("Sign in with Microsoft")),
         }
     }
 
     pub(super) fn play_as(&mut self, uuid: &str) {
+        self.set_play_mode(uuid, false);
+    }
+
+    pub(super) fn set_play_mode(&mut self, uuid: &str, offline: bool) {
         let mut accounts = Accounts::load();
-        let done = accounts.play_as(uuid).and_then(|()| accounts.save());
+        let selected = if offline {
+            accounts.play_offline(uuid)
+        } else {
+            accounts.play_as(uuid)
+        };
+        let done = selected.and_then(|()| accounts.save());
         match done {
             Ok(()) => self.accounts = accounts,
             Err(e) => self.sign_in_state = Some(SignInState::Done(Err(e))),
@@ -87,6 +99,25 @@ impl Launcher {
                         this.play_as(&who);
                         cx.notify();
                     })),
+            );
+        }
+        if let Some(uuid) = now {
+            let offline = self.accounts.offline_account().is_none();
+            menu = menu.child(
+                button(
+                    "account-mode",
+                    if offline {
+                        "Play offline"
+                    } else {
+                        "Play online"
+                    },
+                    Kind::Ghost,
+                    &t,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.set_play_mode(&uuid, offline);
+                    cx.notify();
+                })),
             );
         }
         menu = menu.child(div().my(px(6.)).h(px(1.)).bg(t.rule)).child(

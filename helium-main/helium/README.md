@@ -8,6 +8,10 @@ Run `./helium-launcher` from the extracted folder to open the native Helium laun
 
 Use the native launcher's account and resource setup for Minecraft Java Edition 26.4. Preparing fresh game resources requires Java 25 and a Minecraft Java Edition account with ownership. A source checkout reuses its prepared files. Set `HORIZON_RESOURCES` to use another prepared resource directory. The default instance uses a separate game folder at `~/.local/share/helium/game`, or `HELIUM_GAME_DIR` when set. Launcher settings use `$XDG_DATA_HOME/helium-launcher`, defaulting to `~/.local/share/helium-launcher`. A fresh game folder starts with the four-chunk Performance preset, 75% world resolution and a 90 FPS cap.
 
+After signing in once and installing the game, open the account menu and choose **Play offline**. Your verified profile can start installed Helium and Java instances without passing an online game token. Choose **Play online** to reconnect. From a terminal, use `account select --offline USERNAME` or `account select USERNAME` with the launcher.
+
+In **Video Settings**, choosing **Full Performance** disables VSync and Battery Mode, sets Max Framerate to Unlimited and selects automatic presentation. If you already used this preset in an older release, cycle back to it once. You can still set a frame cap manually.
+
 ## Client mods, party and skins
 
 In the native launcher's glass layout, open the Helium instance's folder menu. **Client mods** searches the native settings including toggle sprint, keystrokes, CPS, frame times, armour durability, crosshair and hit colour. Close the game to change them here. In a world, use **Options → Helium Settings → PvP & HUD → Edit HUD** to drag and scale individual widgets. In the glass launcher's instance **Mods** tab, choose **Import .hmod** to install a local package. Import checks the package and keeps any existing mod with the same ID. Enable or build it from the native Mods tab using the normal Horizon workflow. The online Horizon registry is an alternative when available. Forge and Fabric jars need a Java instance with a compatible loader and Minecraft version.

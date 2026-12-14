@@ -78,7 +78,7 @@ impl Launcher {
                 n.ink_soft,
             ))
             .child(line(
-                "No Minecraft install needed: Helium downloads it from Mojang for your account.",
+                "After signing in and downloading the game, choose Play offline in the account menu to use your installed games.",
                 n.ink_soft,
             ));
         let raised = || {
@@ -318,7 +318,7 @@ impl Launcher {
                         "Helium needs a Microsoft account that owns Minecraft: Java Edition, like other launchers.",
                     )))
                     .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(tr(
-                        "No Minecraft install needed: Helium downloads it from Mojang for your account.",
+                        "After signing in and downloading the game, choose Play offline in the account menu to use your installed games.",
 ))),
             );
         card = match state {

@@ -634,6 +634,29 @@ fn a_no_from_the_services_blocks_at_once() {
 }
 
 #[test]
+fn helium_offline_play_keeps_the_verified_profile_and_omits_online_credentials() {
+    let store = MemoryStore::default();
+    let mut accounts = signed_in(&store, &secrets("mc-token", true));
+    let uuid = notch().uuid;
+    accounts.play_offline(&uuid).unwrap();
+    let mut restored: Accounts =
+        serde_json::from_str(&serde_json::to_string(&accounts).unwrap()).unwrap();
+    assert_eq!(restored.offline_account().unwrap().uuid, uuid);
+    let player = java_player_with(&offline(), Some("test-client"), &store, &mut restored).unwrap();
+    assert_eq!(player.name, notch().name);
+    assert_eq!(player.uuid, uuid);
+    assert_eq!(player.token, "0");
+    assert!(player.xuid.is_empty());
+    restored.play_as(&uuid).unwrap();
+    assert!(restored.offline_account().is_none());
+
+    let unverified = MemoryStore::default();
+    let mut accounts = signed_in(&unverified, &secrets("no-entitlement", false));
+    accounts.play_offline(&uuid).unwrap();
+    assert!(java_player_with(&offline(), Some("test-client"), &unverified, &mut accounts).is_err());
+}
+
+#[test]
 fn no_network_never_blocks_a_past_owner() {
     let store = MemoryStore::default();
     let mut accounts = signed_in(&store, &secrets("mc-token", true));
