@@ -5342,6 +5342,19 @@ impl Game<'_> {
         }
         // RenderGuiEvent.Pre: a mod's cancel hides the HUD as F1 does.
         let show_hud = !self.ui.hide_gui && !gui_canceled && !self.replay.playing();
+        if show_hud
+            && !self.creative
+            && !spectator
+            && let Some(player) = &self.player
+            && let Some(color) = self
+                .settings
+                .extras
+                .pvp
+                .tweaks
+                .damage_tint_argb(player.health.health())
+        {
+            batch.health_vignette(&self.gui.atlas, color);
+        }
         // Hud.extractRenderState asks `Screen.isInGameUi` twice: such a screen
         // defers the subtitles over itself, and keeps them while F1 hides the
         // rest of the HUD.

@@ -1,3 +1,4 @@
+import { PartyMarkers } from "./party-markers.mjs";
 // A private, opt-in mailbox scoped to one running party and the default game instance.
 import { randomBytes } from "node:crypto";
 import { constants } from "node:fs";
@@ -13,7 +14,7 @@ function plain(value, limit) {
 }
 
 export class GameLink {
-  static async create(home, outgoing, onError, onHearing) {
+  static async create(home, outgoing, onError, onHearing, onMarker) {
     await mkdir(home, { recursive: true, mode: 0o700 });
     let parent = home;
     for (const name of ["horizon-mod-data", "helium_companion"]) {
@@ -27,7 +28,14 @@ export class GameLink {
     const tag = randomBytes(6).toString("hex");
     const folder = join(parent, "party-" + tag);
     await mkdir(folder, { mode: 0o700 });
-    const link = new GameLink(tag, folder, outgoing, onError, onHearing);
+    const link = new GameLink(
+      tag,
+      folder,
+      outgoing,
+      onError,
+      onHearing,
+      onMarker,
+    );
     try {
       await link.flush();
       link.timer = setInterval(() => link.pump(), 300);
@@ -38,12 +46,14 @@ export class GameLink {
     }
   }
 
-  constructor(tag, folder, outgoing, onError, onHearing) {
+  constructor(tag, folder, outgoing, onError, onHearing, onMarker) {
     this.tag = tag;
     this.folder = folder;
     this.outgoing = outgoing;
     this.onError = onError;
     this.onHearing = onHearing;
+    this.onMarker = onMarker;
+    this.markers = new PartyMarkers();
     this.nearby = null;
     this.hearingTime = 0;
     this.last = this.ack = 0;
@@ -87,6 +97,15 @@ export class GameLink {
     }
   }
 
+  receiveMarker(id, author, marker) {
+    this.dirty = this.markers.set(id, author, marker) || this.dirty;
+  }
+
+  keepMarkerAuthors(people) {
+    const ids = new Set(people.map((person) => person.id));
+    this.dirty = this.markers.prune(Date.now(), ids) || this.dirty;
+  }
+
   append(name, text) {
     const message = plain(text, 500),
       author = plain(name, 24);
@@ -103,6 +122,8 @@ export class GameLink {
       ack: this.ack,
       lines: this.lines,
       nearby: this.nearby,
+      markers: this.markers.snapshot(),
+      markers_enabled: Boolean(this.onMarker),
     });
     this.dirty = false;
     await writeFile(pending, payload, { mode: 0o600, flag: "wx" });
@@ -134,7 +155,8 @@ export class GameLink {
       const msg = JSON.parse(await file.readFile("utf8"));
       if (msg.sequence === this.ack + 1 && !this.closed) {
         const text = plain(msg.text, 250);
-        if (text) this.outgoing(text);
+        if (msg.marker && this.onMarker) this.onMarker(msg.marker);
+        else if (text) this.outgoing(text);
         this.ack = msg.sequence;
         this.dirty = true;
       }
@@ -143,6 +165,7 @@ export class GameLink {
     } finally {
       await file?.close();
     }
+    this.dirty = this.markers.prune() || this.dirty;
     if (!this.closed && this.dirty) await this.flush();
     if (!this.closed) await this.pollHearing();
   }

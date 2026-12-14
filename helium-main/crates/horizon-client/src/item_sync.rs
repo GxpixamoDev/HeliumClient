@@ -749,6 +749,24 @@ fn components_tag(s: &Stack, builtin: &Builtin, synced: &Dynamic) -> Option<Tag>
                 };
                 state
             }
+            Component::Raw(bytes) if *kind == component::FOOD => {
+                let mut r = Reader::new(bytes);
+                let (Ok(nutrition), Ok(saturation), Ok(always)) = (r.varint(), r.f32(), r.bool())
+                else {
+                    continue;
+                };
+                if r.remaining() != 0 || nutrition < 0 {
+                    continue;
+                }
+                let mut fields = vec![
+                    ("nutrition", Tag::Int(nutrition)),
+                    ("saturation", Tag::Float(saturation.to_bits())),
+                ];
+                if always {
+                    fields.push(("can_always_eat", Tag::Byte(1)));
+                }
+                Tag::compound(fields)
+            }
             Component::Raw(bytes) if *kind == component::CONSUMABLE => {
                 let Some(tag) = consumable_tag(bytes, builtin) else {
                     continue;
@@ -966,6 +984,7 @@ fn components_tag(s: &Stack, builtin: &Builtin, synced: &Dynamic) -> Option<Tag>
             if matches!(
                 *id,
                 component::MAX_STACK_SIZE
+                    | component::FOOD
                     | component::KINETIC_WEAPON
                     | component::ATTRIBUTE_MODIFIERS
             ) && let Some(name) = name(*id)
@@ -2595,6 +2614,45 @@ mod tests {
                     assert_eq!(again.data, w.data);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn helium_food_overrides_and_removals_survive_inventory_sync() {
+        use horizon_protocol::item::Slot;
+        let mut components = vec![String::new(); component::FOOD as usize + 1];
+        components[component::FOOD as usize] = "minecraft:food".into();
+        let builtin = Builtin {
+            registries: [
+                (
+                    "minecraft:item".into(),
+                    Ids::from_names(vec!["minecraft:air".into(), "minecraft:apple".into()]),
+                ),
+                (
+                    "minecraft:data_component_type".into(),
+                    Ids::from_names(components),
+                ),
+            ]
+            .into(),
+        };
+        let custom = Tag::compound([
+            ("nutrition", Tag::Int(7)),
+            ("saturation", Tag::Float(3.5_f32.to_bits())),
+            ("can_always_eat", Tag::Byte(1)),
+        ]);
+        for (key, value, expected) in [
+            ("minecraft:food", custom, Some((7, 3.5))),
+            ("!minecraft:food", Tag::Compound(Default::default()), None),
+        ] {
+            let mut apple = ItemStack::new("minecraft:apple", 1);
+            apple.data_mut().set_other(key, Some(value));
+            let sent = crate::lan::guest::stack_to_network(|_| 1, |_, _| None, &Some(apple));
+            let mut wire = Writer::new();
+            Slot::write(&sent, &mut wire);
+            let received = Slot::read(&mut Reader::new(&wire.data)).unwrap().unwrap();
+            let back = from_network(&received, &builtin, &Dynamic::default());
+            assert_eq!(food(&back, Some((4, 2.4))), expected);
+            assert_eq!(can_always_eat(&back, false), expected.is_some());
         }
     }
 

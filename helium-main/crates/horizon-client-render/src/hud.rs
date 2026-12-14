@@ -2686,6 +2686,38 @@ impl HudBatch {
             self.rect_uv(x, y, w, r.h as f32, r, u32::MAX);
         }
     }
+    /// A transparent center and smooth color toward the edges, underneath the HUD.
+    pub fn health_vignette(&mut self, atlas: &HudAtlas, argb: u32) {
+        const CELLS: usize = 12;
+        let white = atlas.white;
+        let uv = [(white.u0 + white.u1) * 0.5, (white.v0 + white.v1) * 0.5];
+        let [alpha, red, green, blue] = argb.to_be_bytes();
+        let strength = f32::from(alpha);
+        let [w, h] = [self.width, self.height];
+        let corner = |x: usize, y: usize| {
+            let u = x as f32 / CELLS as f32;
+            let v = y as f32 / CELLS as f32;
+            let radius = (2. * u - 1.).hypot(2. * v - 1.);
+            let t = ((radius - 0.45) / 0.85).clamp(0., 1.);
+            let opacity = (strength * t * t * (3. - 2. * t)).round() as u8;
+            ([u * w, v * h], rgba(red, green, blue, opacity))
+        };
+        let start = self.vertices.len();
+        let mut top = std::array::from_fn::<_, { CELLS + 1 }, _>(|x| corner(x, 0));
+        for y in 1..=CELLS {
+            let bottom = std::array::from_fn(|x| corner(x, y));
+            for x in 0..CELLS {
+                let corners = [top[x], bottom[x], bottom[x + 1], top[x + 1]];
+                if corners.iter().any(|(_, color)| color >> 24 != 0) {
+                    self.core_quad(corners.map(|c| c.0), [uv; 4], corners.map(|c| c.1));
+                }
+            }
+            top = bottom;
+        }
+        if atlas.gui_shader.is_some() {
+            self.blend_since(start, Blend::GuiFill(GuiFill::Alpha, None));
+        }
+    }
     /// Resize a HUD bar around its usual center and move it toward the top margin.
     pub fn position_bar(&mut self, start: usize, center: [f32; 2], scale: u8, lift: u8) {
         if scale == 100 && lift == 0 {
@@ -7384,6 +7416,24 @@ texture=wide",
                 );
             }
         }
+    }
+
+    #[test]
+    fn helium_health_vignette_preserves_the_selected_color_and_fades_inward() {
+        let root = two_glyph_font("health-vignette");
+        let atlas = HudAtlas::build(&ResourceSource::directory(root.clone())).unwrap();
+        let _ = fs::remove_dir_all(&root);
+        let mut batch = HudBatch::new(
+            [400, 300],
+            GuiScale {
+                requested: 1,
+                unicode: false,
+            },
+        );
+        batch.health_vignette(&atlas, 0xAA_F4_32_19);
+        let corner = batch.vertices.iter().find(|v| v.pos == [0., 0.]).unwrap();
+        assert_eq!(corner.color.to_le_bytes(), [0xF4, 0x32, 0x19, 0xAA]);
+        assert!(batch.vertices.iter().any(|v| v.color >> 24 == 0));
     }
 
     #[test]

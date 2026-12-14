@@ -45,6 +45,10 @@ jobs:
           cat > "$RUNNER_TEMP/preview-notes.md" <<'NOTES'
           On Windows x64, run the setup executable and open Helium Client from the Start menu. On an Apple Silicon Mac, open the installer package and launch Helium Client from Applications. On Linux x64, extract the archive and run ./HeliumClient.
 
+          In PvP & HUD, Low health tint lets you choose the warning color, opacity and heart threshold. Client mods can show online scoreboard teammates, food nutrition and saturation in tooltips, and enchantments when you pick up a stack.
+
+          Connect your game to Helium Party and use /helium_ping Bridge to share the block under the crosshair with players on the same server and dimension. Each player can share one marker for two minutes. Use /helium_unping to clear it. Party markers need an updated host and participants.
+
           Right Shift → PvP & HUD includes particle and model size, camera-facing dropped items, shiny potion slots, scrollable item tooltips, cooldowns, and controls for the size and position of the action bar and locator bar. Client mods offers Hypixel sidebar stats and separate Bed Wars and SkyBlock HUD options. Bind Hypixel Quickplay in Controls to join one of six queues.
 
           Helium Companion Config adds item gains and losses, kill sounds, session kills/deaths/streak and first-person hand animation presets and chat phrase actions. The launcher's Radio tool plays saved audio streams while the game runs.
@@ -65,7 +69,7 @@ jobs:
 
           Right Shift opens Helium Settings in a world. The profile and local nametag use the transparent Helium logo. In-game cosmetics, their shop and the nametag underline have been removed. Helium Companion adds hold/toggle zoom on C, scroll magnification and sensitivity controls. Compatible clean Fabric instances install official Zoomify on first launch.
 
-          Helium 26.4.6 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
+          Helium 26.4.7 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
 
           Game packages and their signed checksums are distributed through [heliumversions](https://github.com/GxpixamoDev/heliumversions).
 

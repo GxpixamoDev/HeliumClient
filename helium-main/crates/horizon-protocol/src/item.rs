@@ -84,6 +84,7 @@ pub mod component {
     pub const REPAIR_COST: i32 = 19;
     pub const CREATIVE_SLOT_LOCK: i32 = 20;
     pub const ENCHANTMENT_GLINT_OVERRIDE: i32 = 21;
+    pub const FOOD: i32 = 23;
     /// `Consumable.STREAM_CODEC`: consumeSeconds first.
     pub const CONSUMABLE: i32 = 24;
     /// `AttackRange`: six floats, in the record's field order.

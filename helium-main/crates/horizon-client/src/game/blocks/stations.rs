@@ -1548,7 +1548,7 @@ impl Game<'_> {
     /// `ItemStack.getHoverName`: the custom name, a potion's or tipped
     /// arrow's contents, a written book's title, the item name component,
     /// else the item's name.
-    fn stack_hover_name(&self, stack: &ItemStack) -> String {
+    pub(in crate::game) fn stack_hover_name(&self, stack: &ItemStack) -> String {
         if let Some(n) = stack.custom_name() {
             n.to_owned()
         } else if let Some(key) = brewing::contents_name_key(stack) {
@@ -1583,13 +1583,28 @@ impl Game<'_> {
         nested: bool,
         creative: bool,
     ) -> Vec<(horizon_client::text::Text, u32)> {
-        self.build_stack_tooltip_lines(
+        let mut lines = self.build_stack_tooltip_lines(
             stack,
             nested,
             creative,
             self.options_advanced_tooltips(),
             true,
-        )
+        );
+        if self.settings.extras.food_values
+            && !nested
+            && !lines.is_empty()
+            && horizon_client::item_tooltip::tooltip_display(stack).shows("minecraft:food")
+            && let Some(info) = self.items().get(&stack.item)
+            && let Some((food, saturation)) = horizon_client::item_sync::food(stack, info.food)
+        {
+            lines.push((
+                horizon_client::text::Text::literal(format!(
+                    "Food +{food}  ·  Saturation +{saturation:.1}"
+                )),
+                0xffffc56c,
+            ));
+        }
+        lines
     }
 
     #[allow(clippy::needless_question_mark)] // TODO(arismoko/horizon#2273)

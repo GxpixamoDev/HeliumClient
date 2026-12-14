@@ -700,6 +700,10 @@ pub struct Tweaks {
     pub scroll_tooltips: bool,
     pub flat_drops: bool,
     pub cooldown_hud: bool,
+    pub damage_tint: bool,
+    pub damage_colour: Colour,
+    pub damage_intensity: u8,
+    pub damage_hearts: u8,
     pub action_bar_scale: u8,
     pub action_bar_lift: u8,
     pub locator_bar_scale: u8,
@@ -735,6 +739,10 @@ impl Default for Tweaks {
             scroll_tooltips: false,
             flat_drops: false,
             cooldown_hud: false,
+            damage_tint: false,
+            damage_colour: Colour::Red,
+            damage_intensity: 65,
+            damage_hearts: 5,
             action_bar_scale: 100,
             action_bar_lift: 0,
             locator_bar_scale: 100,
@@ -759,6 +767,16 @@ pub const FIRE_LOWER: (u8, u8) = (0, 80);
 pub const SHIELD_SIZES: (u8, u8) = (50, 100);
 pub const TOTEM_SIZES: (u8, u8) = (25, 100);
 impl Tweaks {
+    /// The health warning fades in below the selected number of hearts.
+    pub fn damage_tint_argb(&self, health: f32) -> Option<u32> {
+        let cutoff = 2. * f32::from(self.damage_hearts);
+        if !self.damage_tint || !health.is_finite() || health <= 0. || health >= cutoff {
+            return None;
+        }
+        let opacity = (f32::from(self.damage_intensity) * (1. - health / cutoff)).round() as u8;
+        (opacity > 0).then(|| self.damage_colour.with_opacity(opacity))
+    }
+
     /// `colour` as the glint shaders read it: `0` for vanilla's, else `0xFF` alpha over RGB in
     /// little-endian bytes (`unpack4x8unorm`'s order).
     pub fn glint_texel(&self) -> u32 {
@@ -968,6 +986,14 @@ impl Pvp {
             "hudReachCorner" => u.reach_corner = Corner::parse(value, u.reach_corner),
             "hudSpeed" => u.speed = flag(value, u.speed),
             "hudSpeedCorner" => u.speed_corner = Corner::parse(value, u.speed_corner),
+            "damageTint" => t.damage_tint = flag(value, t.damage_tint),
+            "damageTintColor" => {
+                t.damage_colour = Colour::parse(value)
+                    .filter(|c| *c != Colour::Inverted)
+                    .unwrap_or(t.damage_colour)
+            }
+            "damageTintIntensity" => t.damage_intensity = num(value, (0, 100), t.damage_intensity),
+            "damageTintHearts" => t.damage_hearts = num(value, (1, 10), t.damage_hearts),
             "actionBarScale" => t.action_bar_scale = num(value, (50, 200), t.action_bar_scale),
             "actionBarLift" => t.action_bar_lift = num(value, (0, 100), t.action_bar_lift),
             "locatorBarScale" => t.locator_bar_scale = num(value, (0, 150), t.locator_bar_scale),
@@ -1121,6 +1147,10 @@ impl Pvp {
         }
         let _ = writeln!(out, "hudEditorKey:{}", self.editor_key);
         let t = &self.tweaks;
+        let _ = writeln!(out, "damageTint:{}", t.damage_tint);
+        let _ = writeln!(out, "damageTintColor:{}", t.damage_colour.name());
+        let _ = writeln!(out, "damageTintIntensity:{}", t.damage_intensity);
+        let _ = writeln!(out, "damageTintHearts:{}", t.damage_hearts);
         let _ = writeln!(out, "actionBarScale:{}", t.action_bar_scale);
         let _ = writeln!(out, "actionBarLift:{}", t.action_bar_lift);
         let _ = writeln!(out, "locatorBarScale:{}", t.locator_bar_scale);
@@ -1309,6 +1339,10 @@ opts! {
     HudShadow, "hud_shadow", "Text shadow", "A shadow under the widgets' text, as vanilla's HUD text has.";
     HudEditorKey, "hud_editor_key", "HUD editor key",
         "Opens the HUD editor from the game. Click, then press a key; Escape unbinds it.";
+    DamageTint, "damage_tint", "Low health tint", "Tint the screen edges as your health drops.";
+    DamageColour, "damage_tint_colour", "Low health color", "Choose the tint color.";
+    DamageIntensity, "damage_tint_intensity", "Low health intensity", "Maximum opacity of the screen edge warning.";
+    DamageHearts, "damage_tint_hearts", "Warn below", "Start showing the tint below this many hearts.";
     ActionBarScale, "action_bar_scale", "Action bar size", "Scale incoming action bar messages.";
     ActionBarLift, "action_bar_lift", "Action bar position", "Move the action bar toward the top of the screen.";
     LocatorBarScale, "locator_bar_scale", "Locator bar size", "Scale the locator bar and its markers. Zero hides the bar.";
@@ -1426,6 +1460,10 @@ pub fn rows() -> Vec<Result<Opt, &'static str>> {
             HudShadow,
             HudLayoutProfile,
             HudEditorKey,
+            DamageTint,
+            DamageColour,
+            DamageIntensity,
+            DamageHearts,
             ActionBarScale,
             ActionBarLift,
             LocatorBarScale,
@@ -1486,6 +1524,8 @@ impl Opt {
             | JumpTarget | JumpWindow | ParticleScale | MobModelSize | PlayerModelSize => None,
             HudLayoutProfile | ActionBarScale | ActionBarLift | LocatorBarScale
             | LocatorBarLift => None,
+            DamageTint => None,
+            DamageColour | DamageIntensity | DamageHearts => Some(DamageTint),
             HudOpacity => Some(HudBackground),
             HudFpsCorner => Some(HudFps),
             HudCpsCorner => Some(HudCps),
@@ -1521,6 +1561,7 @@ impl Opt {
             Opt::HudArmourPercent => p.hud.armour_percent,
             Opt::HudEffects => p.hud.effects,
             Opt::HudHeld => p.hud.held,
+            Opt::DamageTint => p.tweaks.damage_tint,
             Opt::HudBackground => p.hud.background,
             Opt::HudShadow => p.hud.shadow,
             Opt::HudPing => p.hud.ping,
@@ -1601,6 +1642,9 @@ impl Opt {
             Opt::JumpWindow => p.tweaks.jump_window.to_string(),
             Opt::MobModelSize => format!("{}%", p.tweaks.mob_model_size),
             Opt::PlayerModelSize => format!("{}%", p.tweaks.player_model_size),
+            Opt::DamageColour => p.tweaks.damage_colour.label(),
+            Opt::DamageIntensity => format!("{}%", p.tweaks.damage_intensity),
+            Opt::DamageHearts => format!("{} ♥", p.tweaks.damage_hearts),
             Opt::ActionBarScale => format!("{}%", p.tweaks.action_bar_scale),
             Opt::ActionBarLift => format!("{}%", p.tweaks.action_bar_lift),
             Opt::LocatorBarScale => format!("{}%", p.tweaks.locator_bar_scale),
@@ -1711,6 +1755,12 @@ impl Opt {
             Opt::PlayerModelSize => {
                 t.player_model_size = step_by(t.player_model_size, (25, 100), 25, back)
             }
+            Opt::DamageTint => t.damage_tint = !t.damage_tint,
+            Opt::DamageColour => t.damage_colour = t.damage_colour.step_solid(back),
+            Opt::DamageIntensity => {
+                t.damage_intensity = step_by(t.damage_intensity, (0, 100), 5, back)
+            }
+            Opt::DamageHearts => t.damage_hearts = step_by(t.damage_hearts, (1, 10), 1, back),
             Opt::ActionBarScale => {
                 t.action_bar_scale = step_by(t.action_bar_scale, (50, 200), 25, back)
             }
@@ -1993,6 +2043,19 @@ mod tests {
             9 * 24000 + 18000
         );
         assert_eq!(view_day_time(-100, Some(ViewTime::Noon)), -24000 + 6000);
+    }
+
+    #[test]
+    fn helium_low_health_tint_fades_below_its_threshold() {
+        let mut t = Tweaks::default();
+        assert_eq!(t.damage_tint_argb(2.), None);
+        t.damage_tint = true;
+        t.damage_intensity = 100;
+        for health in [0., f32::NAN, 10., 20.] {
+            assert_eq!(t.damage_tint_argb(health), None);
+        }
+        assert_eq!(t.damage_tint_argb(5.), Some(Colour::Red.with_opacity(50)));
+        assert_eq!(t.damage_tint_argb(2.), Some(Colour::Red.with_opacity(80)));
     }
 
     #[test]

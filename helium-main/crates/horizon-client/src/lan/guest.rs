@@ -1651,6 +1651,12 @@ fn builtin_component(
             }
         }
         "minecraft:tool" => write_tool(value, ids, &mut w)?,
+        "minecraft:food" => {
+            let food = crate::item_data::food_properties(value).ok()?;
+            w.varint(food.nutrition);
+            w.f32(food.saturation);
+            w.bool(food.can_always_eat);
+        }
         "minecraft:consumable" => write_consumable(value, ids, &mut w)?,
         "minecraft:bees" => write_bees(value, ids, &mut w)?,
         "minecraft:block_state" => write_block_state(value, &mut w)?,
@@ -2367,6 +2373,7 @@ pub(super) fn network_stack(
             // The client predicts mining with the stack's own tool and shows
             // the stack's own attribute modifiers (#14641).
             ("minecraft:tool", horizon_protocol::item::component::TOOL),
+            ("minecraft:food", horizon_protocol::item::component::FOOD),
             (
                 "minecraft:consumable",
                 horizon_protocol::item::component::CONSUMABLE,

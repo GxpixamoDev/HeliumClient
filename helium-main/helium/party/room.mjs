@@ -1,3 +1,4 @@
+import { readMarker } from "./party-markers.mjs";
 // One data connection per member. Only the party protocol enters the friends tunnel.
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -64,6 +65,9 @@ export class Party {
         (report) => {
           if (this.nearby) this.sendHearing(report);
         },
+        this.isHost || this.markerSupport
+          ? (marker) => this.outgoingMarker(marker)
+          : undefined,
       ).finally(() => {
         this.creatingLink = undefined;
       });
@@ -91,6 +95,7 @@ export class Party {
   }
   setPeerProfiles(people) {
     this.people = people;
+    this.link?.keepMarkerAuthors(people);
     this.link?.nearbyPeers(
       this.nearby
         ? people
@@ -224,8 +229,8 @@ export class Party {
           clearTimeout(timeout);
           if (this.nextId >= 65535) throw Error("Create a new party");
           id = ++this.nextId;
-          this.members.set(id, { name, socket });
-          send(socket, JSON.stringify({ type: "joined", id }));
+          this.members.set(id, { name, socket, markers: hello.markers === 1 });
+          send(socket, JSON.stringify({ type: "joined", id, markers: 1 }));
           this.roster();
           for (const event of this.history) send(socket, event);
         } else if (binary) {
@@ -234,6 +239,8 @@ export class Party {
           const item = JSON.parse(data);
           if (item.type === "nearby") this.receiveHearing(id, item);
           else if (item.type === "text") this.chat(id, item.text);
+          else if (item.type === "marker" && this.members.get(id)?.markers)
+            this.marker(id, item.marker);
           else throw Error("Unknown party message");
         }
       } catch (e) {
@@ -265,7 +272,7 @@ export class Party {
       );
       this.peer = socket;
       socket.on("open", () =>
-        send(socket, JSON.stringify({ type: "hello", name })),
+        send(socket, JSON.stringify({ type: "hello", name, markers: 1 })),
       );
       socket.on("message", (data, binary) => {
         if (
@@ -281,9 +288,17 @@ export class Party {
             if (event.type === "joined") {
               this.joined = true;
               this.self = event.id;
+              this.markerSupport = event.markers === 1;
             }
             if (event.type === "roster")
               this.setPeerProfiles(event.people.slice(0, 9));
+            if (event.type === "marker" && this.markerSupport) {
+              const author = this.people?.find(
+                (person) => person.id === event.id,
+              );
+              if (author)
+                this.link?.receiveMarker(author.id, author.name, event.marker);
+            }
             if (event.type === "text")
               this.link?.append(event.name, event.text);
             if (["joined", "roster", "text"].includes(event.type))
@@ -333,6 +348,27 @@ export class Party {
     this.setPeerProfiles(people);
     this.broadcast(JSON.stringify({ type: "roster", people }));
   }
+  outgoingMarker(value) {
+    const marker = readMarker(value);
+    if (this.isHost) this.marker(this.self, marker);
+    else if (this.markerSupport)
+      send(this.peer, JSON.stringify({ type: "marker", marker }));
+  }
+
+  marker(id, value) {
+    const author = this.members.get(id);
+    if (!author) return;
+    const marker = readMarker(value);
+    const now = Date.now();
+    if (now - (author.lastMarker || 0) < 400) return;
+    author.lastMarker = now;
+    this.link?.receiveMarker(id, author.name, marker);
+    const event = JSON.stringify({ type: "marker", id, marker });
+    for (const guest of this.members.values()) {
+      if (guest.socket && guest.markers) send(guest.socket, event);
+    }
+  }
+
   chat(id, text) {
     if (typeof text !== "string" || !text.trim() || text.length > 500)
       throw Error("Use 1–500 characters.");
