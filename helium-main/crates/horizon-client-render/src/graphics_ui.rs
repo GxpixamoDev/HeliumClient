@@ -1089,6 +1089,12 @@ impl H {
         if self == H::Preset {
             let preset = step(&Preset::ALL, s.horizon.preset, back);
             crate::graphics::apply_preset(preset, s);
+            if preset == Preset::FullPerformance {
+                s.vsync = false;
+                s.max_fps = 260; // Unlimited in options.txt.
+                s.horizon.present_mode = PresentMode::Auto;
+                s.horizon.battery = false;
+            }
             s.horizon.preset = preset;
             return;
         }
@@ -2367,8 +2373,14 @@ mod tests {
     #[test]
     fn presets_set_vanilla_and_horizon_options() {
         let mut s = Settings::default();
+        s.max_fps = 60;
+        s.horizon.battery = true;
+        s.horizon.present_mode = PresentMode::Fifo;
         Item::Horizon(H::Preset).cycle(&mut s, false, [854, 480], &NONE);
         assert_eq!(s.horizon.preset, Preset::FullPerformance);
+        assert!(!s.vsync && !s.horizon.battery);
+        assert_eq!(s.max_fps, 260);
+        assert_eq!(s.horizon.present_mode, PresentMode::Auto);
         assert_eq!(s.render_distance, 6);
         assert_eq!(s.clouds, "false");
         assert_eq!(s.horizon.resolution_scale, 75);

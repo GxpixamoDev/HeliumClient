@@ -1747,6 +1747,9 @@ pub struct Accounts {
     pub accounts: Vec<Account>,
     /// The UUID of the account the game starts with; none: the first one.
     pub selected: Option<String>,
+    /// A verified account selected for local play without an online game session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    offline_player: Option<String>,
     /// Offline names an older launcher kept (`offline`), read only so that the next save also
     /// deletes their skins and capes (`skins/<name>.png`, `skins/<name>.cape.png`). Its
     /// `offline_selected` and `looks` are dropped on read.
@@ -1861,6 +1864,7 @@ impl Accounts {
             &serde_json::to_string(secrets).map_err(|e| e.to_string())?,
         )?;
         self.selected = Some(account.uuid.clone());
+        self.offline_player = None;
         match self.accounts.iter_mut().find(|a| a.uuid == account.uuid) {
             Some(a) => *a = account,
             None => self.accounts.push(account),
@@ -1884,7 +1888,19 @@ impl Accounts {
             return Err("That account isn't signed in.".into());
         }
         self.selected = Some(uuid.to_string());
+        self.offline_player = None;
         Ok(())
+    }
+
+    pub fn play_offline(&mut self, uuid: &str) -> Result<(), String> {
+        self.play_as(uuid)?;
+        self.offline_player = self.selected.clone();
+        Ok(())
+    }
+
+    pub fn offline_account(&self) -> Option<&Account> {
+        self.selected()
+            .filter(|a| self.offline_player.as_deref() == Some(a.uuid.as_str()))
     }
 
     /// A renewed profile (its name or skin changed) in place of the old one; who plays stays.
@@ -1899,6 +1915,9 @@ impl Accounts {
         let _operation = session::lock(store)?;
         store.delete(uuid)?;
         self.accounts.retain(|a| a.uuid != uuid);
+        if self.offline_player.as_deref() == Some(uuid) {
+            self.offline_player = None;
+        }
         if self.selected.as_deref() == Some(uuid) {
             self.selected = None;
         }
@@ -2328,6 +2347,21 @@ pub fn session_for_game(game_home: &Path) -> Result<GameSession, NoOwner> {
         store(),
         &mut accounts,
     )?;
+    if let Some(player) = accounts.offline_account() {
+        let session = GameSession {
+            file: None,
+            offline: Some(format!("{} selected offline play.", player.name)),
+            env: vec![
+                ("HORIZON_PLAYER_NAME", player.name.clone()),
+                ("HORIZON_ACCOUNT_SESSIONS", String::new()),
+                ("HORIZON_SESSION_FILE", String::new()),
+            ],
+        };
+        if let Err(e) = accounts.save_renewed() {
+            eprintln!("Helium: the accounts are not saved: {e}");
+        }
+        return Ok(session);
+    }
     let env = split_sessions(
         game_home,
         &mut accounts,
@@ -2376,10 +2410,12 @@ fn launch_as(
     who: &str,
 ) -> Result<Launch, String> {
     let chosen = accounts.selected.clone();
+    let offline_player = accounts.offline_player.clone();
     let pass = accounts
         .play_as(who)
         .and_then(|()| launch_for_game(ep, client_id, store, accounts).map_err(|e| e.to_string()));
     accounts.selected = chosen;
+    accounts.offline_player = offline_player;
     pass
 }
 
@@ -2564,6 +2600,18 @@ fn java_player_with(
     store: &dyn SecretStore,
     accounts: &mut Accounts,
 ) -> Result<crate::java_launch::Player, String> {
+    if accounts.offline_account().is_some() {
+        launch_for_game(ep, client_id, store, accounts).map_err(|e| e.to_string())?;
+        let account = accounts
+            .offline_account()
+            .ok_or_else(|| NoOwner::default().to_string())?;
+        return Ok(crate::java_launch::Player {
+            name: account.name.clone(),
+            uuid: account.uuid.clone(),
+            token: "0".into(),
+            xuid: String::new(),
+        });
+    }
     let pass = launch(ep, client_id, store, accounts).map_err(|e| e.to_string())?;
     let kept = || {
         let order = accounts.selected().into_iter().chain(&accounts.accounts);

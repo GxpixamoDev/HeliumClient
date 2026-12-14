@@ -628,14 +628,22 @@ impl Launcher {
             let uuid = a.uuid.clone();
             let mut actions = div().flex().gap(px(4.));
             if plays {
+                let offline = self.accounts.offline_account().is_none();
+                let uuid = uuid.clone();
                 actions = actions.child(
-                    button(format!("offline-{i}"), "Play offline", Kind::Ghost, &t).on_click(
-                        cx.listener(|this, _: &ClickEvent, _, cx| {
-                            let mut accounts = Accounts::load();
-                            accounts.selected = None;
-                            if accounts.save().is_ok() {
-                                this.accounts = accounts;
-                            }
+                    button(
+                        format!("offline-{i}"),
+                        if offline {
+                            "Play offline"
+                        } else {
+                            "Play online"
+                        },
+                        Kind::Ghost,
+                        &t,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            this.set_play_mode(&uuid, offline);
                             cx.notify();
                         }),
                     ),
@@ -723,7 +731,9 @@ impl Launcher {
                 a.name.clone(),
                 Some(
                     div()
-                        .child(tr(if plays {
+                        .child(tr(if plays && self.accounts.offline_account().is_some() {
+                            "Offline play"
+                        } else if plays {
                             "Microsoft account · plays"
                         } else {
                             "Microsoft account"

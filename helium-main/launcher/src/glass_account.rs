@@ -41,7 +41,11 @@ impl Launcher {
             Some(a) => (
                 Some(a.uuid.clone()),
                 a.name.clone(),
-                (Tone::Live, tr("Microsoft account · online servers too")),
+                if self.accounts.offline_account().is_some() {
+                    (Tone::Off, tr("Offline play"))
+                } else {
+                    (Tone::Live, tr("Microsoft account · online servers too"))
+                },
             ),
             None => (
                 None,

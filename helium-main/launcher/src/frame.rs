@@ -1241,6 +1241,23 @@ impl Launcher {
                 &t,
             ));
         }
+        if let Some(account) = self.accounts.selected() {
+            let uuid = account.uuid.clone();
+            let offline = self.accounts.offline_account().is_none();
+            let label = if offline {
+                tr("Play offline")
+            } else {
+                tr("Play online")
+            };
+            menu = menu.child(
+                ui::menu_row("account-mode", "user", label, false, &t).on_click(cx.listener(
+                    move |this, _: &ClickEvent, _, cx| {
+                        this.set_play_mode(&uuid, offline);
+                        cx.notify();
+                    },
+                )),
+            );
+        }
         menu = menu.child(div().mt(px(4.)).child(
             ui::menu_row("account-manage", "user", tr("Manage accounts"), false, &t).on_click(
                 cx.listener(|this, _: &ClickEvent, _, cx| {

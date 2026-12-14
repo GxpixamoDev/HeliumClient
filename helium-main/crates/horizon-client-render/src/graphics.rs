@@ -244,7 +244,7 @@ impl PresentMode {
     }
     pub fn label(self) -> &'static str {
         match self {
-            PresentMode::Auto => "Auto (VSync)",
+            PresentMode::Auto => "Auto",
             PresentMode::Fifo => "FIFO",
             PresentMode::Mailbox => "Mailbox",
             PresentMode::Immediate => "Immediate",
