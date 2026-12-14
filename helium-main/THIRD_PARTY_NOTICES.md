@@ -435,4 +435,4 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## mumble-link 0.2.0
 
-Helium uses Tad Hardesty’s mumble-link library for positional audio. The vendored copy promotes the POSIX shared-memory mode argument for macOS and unmaps shared memory when a client disconnects. Its MIT and Apache 2.0 licenses are included in `third_party/mumble-link`. [Upstream source](https://github.com/SpaceManiac/mumble-link-rs)
+Helium uses Tad Hardesty’s mumble-link library for positional audio. The vendored copy promotes the POSIX shared-memory mode argument for macOS and unmaps shared memory when a client disconnects. Desktop and game packages include the upstream copyright and permission notice in `LICENSES/mumble-link-MIT.txt`. The source also includes its alternative Apache 2.0 license. [Upstream source](https://github.com/SpaceManiac/mumble-link-rs)
