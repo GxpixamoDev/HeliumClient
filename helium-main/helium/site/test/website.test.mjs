@@ -347,8 +347,9 @@ test(engine + " website journeys", async (t) => {
         .getByRole("radio");
       assert.equal(await radios.count(), 7);
       await radios.last().focus();
-      for (const radio of await radios.all()) {
-        await page.keyboard.press("ArrowRight");
+      const fromViolet = (await radios.all()).reverse();
+      for (const [index, radio] of fromViolet.entries()) {
+        if (index > 0) await page.keyboard.press("ArrowLeft");
         assert(await radio.isChecked());
         const swatch = await radio.evaluate(
           (el) => getComputedStyle(el).backgroundColor,

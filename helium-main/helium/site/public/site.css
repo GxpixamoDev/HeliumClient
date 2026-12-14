@@ -1327,6 +1327,7 @@ body:has(dialog[open]) {
   font-size: 14px;
 }
 .swatches {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   margin-top: 5px;
@@ -1363,7 +1364,7 @@ body:has(dialog[open]) {
   overflow: hidden;
 }
 .swatches input:checked + span {
-  inset: auto 0 100% auto;
+  inset: auto 0 calc(100% + 5px) auto;
   width: auto;
   height: auto;
   clip-path: none;
