@@ -23,6 +23,11 @@ fn run_windows(mut command: Command) -> io::Result<ExitCode> {
     // Node is a console executable. Explorer should show only the GUI it starts.
     const CREATE_NO_WINDOW: u32 = 0x08000000;
     command.creation_flags(CREATE_NO_WINDOW);
+    // Windows desktop services may outlive our window and inherit the process working
+    // directory. Let Explorer users uninstall or move the installation after closing it.
+    if let Some(dir) = env::var_os("LOCALAPPDATA") {
+        command.current_dir(dir);
+    }
     let home = env::var_os("HORIZON_LAUNCHER_HOME")
         .map(PathBuf::from)
         .or_else(|| {
