@@ -5564,8 +5564,20 @@ impl Game<'_> {
                 if contextual == ContextualBar::JumpableVehicle {
                     g.draw_jump_bar(batch, wi, hi);
                 }
-                if contextual == ContextualBar::Locator {
-                    let (sprite, [x, y, w, h]) = horizon_client::locator_bar::background(wi, hi);
+                let tweaks = &g.settings.extras.pvp.tweaks;
+                let show_locator =
+                    contextual == ContextualBar::Locator && tweaks.locator_bar_scale > 0;
+                let (sprite, [x, y, w, h]) = horizon_client::locator_bar::background(wi, hi);
+                let place_locator = |batch: &mut HudBatch, start| {
+                    batch.position_bar(
+                        start,
+                        [(wi / 2) as f32, y as f32 + h as f32 / 2.],
+                        tweaks.locator_bar_scale,
+                        tweaks.locator_bar_lift,
+                    );
+                };
+                if show_locator {
+                    let start = batch.vertices.len();
                     horizon_client::ui::nine_slice(
                         batch,
                         &g.gui.atlas,
@@ -5576,6 +5588,7 @@ impl Game<'_> {
                         h as f32,
                         u32::MAX,
                     );
+                    place_locator(batch, start);
                 }
                 if has_experience && g.player.is_some() {
                     let atlas = &g.gui.atlas;
@@ -5593,9 +5606,11 @@ impl Game<'_> {
                     );
                     hud_layout::paint_with_scratch(batch, atlas, &draws, &mut glyph_scratch);
                 }
-                if contextual == ContextualBar::Locator {
+                if show_locator {
+                    let start = batch.vertices.len();
                     let draws = g.locator_bar_draws(wi, hi);
                     hud_layout::paint_with_scratch(batch, &g.gui.atlas, &draws, &mut glyph_scratch);
+                    place_locator(batch, start);
                 }
             });
             // Hud.extractHotbarAndDecorations, after the contextual bar: the held item's name,

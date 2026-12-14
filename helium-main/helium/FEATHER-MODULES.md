@@ -32,6 +32,8 @@ The controls above also cover Lunar's public HUD, zoom, freelook, replay, waypoi
 
 | Module | Helium control |
 | --- | --- |
+| Action Bar and Locator Bar | In Right Shift → PvP & HUD, adjust each bar’s size and vertical position. Set the locator size to zero to hide its markers and background. |
+| Auto Text Actions | Enable Chat phrase actions in Companion Config. For example, `/helium_trigger 1 start Race begins` starts the stopwatch when that phrase arrives. Use `pause` to pause the stopwatch, `bell` for a local alert or `/helium_trigger 1 off` to clear the slot. |
 | Day Counter | Companion Config → World day shows the day from the world's clock. |
 | Momentum and View Angles | Velocity shows movement on each axis in metres per second. Yaw / pitch shows both angles in degrees. |
 | Height Limit | Build height limit shows the highest placeable Y and distance from it. A depth-tested grid marks the ceiling when the player is within eight blocks. The radius is adjustable. Custom server game-mode ceilings require server data. |

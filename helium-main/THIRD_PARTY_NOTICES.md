@@ -432,3 +432,7 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## mumble-link 0.2.0
+
+Helium uses Tad Hardesty’s mumble-link library for positional audio. The vendored copy promotes the POSIX shared-memory mode argument for macOS and unmaps shared memory when a client disconnects. Its MIT and Apache 2.0 licenses are included in `third_party/mumble-link`. [Upstream source](https://github.com/SpaceManiac/mumble-link-rs)

@@ -700,6 +700,10 @@ pub struct Tweaks {
     pub scroll_tooltips: bool,
     pub flat_drops: bool,
     pub cooldown_hud: bool,
+    pub action_bar_scale: u8,
+    pub action_bar_lift: u8,
+    pub locator_bar_scale: u8,
+    pub locator_bar_lift: u8,
     pub jump_target: u8,
     pub jump_window: u8,
     /// Visual size of billboard particles, in percent. Zero hides level particles.
@@ -731,6 +735,10 @@ impl Default for Tweaks {
             scroll_tooltips: false,
             flat_drops: false,
             cooldown_hud: false,
+            action_bar_scale: 100,
+            action_bar_lift: 0,
+            locator_bar_scale: 100,
+            locator_bar_lift: 0,
             jump_target: 0,
             jump_window: 5,
             particle_scale: 100,
@@ -960,6 +968,10 @@ impl Pvp {
             "hudReachCorner" => u.reach_corner = Corner::parse(value, u.reach_corner),
             "hudSpeed" => u.speed = flag(value, u.speed),
             "hudSpeedCorner" => u.speed_corner = Corner::parse(value, u.speed_corner),
+            "actionBarScale" => t.action_bar_scale = num(value, (50, 200), t.action_bar_scale),
+            "actionBarLift" => t.action_bar_lift = num(value, (0, 100), t.action_bar_lift),
+            "locatorBarScale" => t.locator_bar_scale = num(value, (0, 150), t.locator_bar_scale),
+            "locatorBarLift" => t.locator_bar_lift = num(value, (0, 100), t.locator_bar_lift),
             "mobModelSize" => t.mob_model_size = num(value, (25, 100), t.mob_model_size),
             "playerModelSize" => t.player_model_size = num(value, (25, 100), t.player_model_size),
             "jumpTarget" => t.jump_target = num(value, (0, 6), t.jump_target),
@@ -1109,6 +1121,10 @@ impl Pvp {
         }
         let _ = writeln!(out, "hudEditorKey:{}", self.editor_key);
         let t = &self.tweaks;
+        let _ = writeln!(out, "actionBarScale:{}", t.action_bar_scale);
+        let _ = writeln!(out, "actionBarLift:{}", t.action_bar_lift);
+        let _ = writeln!(out, "locatorBarScale:{}", t.locator_bar_scale);
+        let _ = writeln!(out, "locatorBarLift:{}", t.locator_bar_lift);
         let _ = writeln!(
             out,
             "mobModelSize:{}\nplayerModelSize:{}",
@@ -1293,6 +1309,10 @@ opts! {
     HudShadow, "hud_shadow", "Text shadow", "A shadow under the widgets' text, as vanilla's HUD text has.";
     HudEditorKey, "hud_editor_key", "HUD editor key",
         "Opens the HUD editor from the game. Click, then press a key; Escape unbinds it.";
+    ActionBarScale, "action_bar_scale", "Action bar size", "Scale incoming action bar messages.";
+    ActionBarLift, "action_bar_lift", "Action bar position", "Move the action bar toward the top of the screen.";
+    LocatorBarScale, "locator_bar_scale", "Locator bar size", "Scale the locator bar and its markers. Zero hides the bar.";
+    LocatorBarLift, "locator_bar_lift", "Locator bar position", "Raise the locator bar independently of the hotbar.";
     JumpTarget, "jump_target", "Jump timing target", "Target delay in client ticks after receiving a hit.";
     JumpWindow, "jump_window", "Jump timing tolerance", "Allowed client ticks on either side of the target.";
     FlatDrops, "flat_drops", "2D dropped items", "Draw dropped items facing the camera as flat models.";
@@ -1406,6 +1426,10 @@ pub fn rows() -> Vec<Result<Opt, &'static str>> {
             HudShadow,
             HudLayoutProfile,
             HudEditorKey,
+            ActionBarScale,
+            ActionBarLift,
+            LocatorBarScale,
+            LocatorBarLift,
         ]
         .map(Ok),
     );
@@ -1460,7 +1484,8 @@ impl Opt {
             | HudSpeed | HudBackground | HudTextColour | HudShadow | HudEditorKey
             | NumericEnchants | ShinyPotions | ScrollTooltips | FlatDrops | CooldownHud
             | JumpTarget | JumpWindow | ParticleScale | MobModelSize | PlayerModelSize => None,
-            HudLayoutProfile => None,
+            HudLayoutProfile | ActionBarScale | ActionBarLift | LocatorBarScale
+            | LocatorBarLift => None,
             HudOpacity => Some(HudBackground),
             HudFpsCorner => Some(HudFps),
             HudCpsCorner => Some(HudCps),
@@ -1576,6 +1601,10 @@ impl Opt {
             Opt::JumpWindow => p.tweaks.jump_window.to_string(),
             Opt::MobModelSize => format!("{}%", p.tweaks.mob_model_size),
             Opt::PlayerModelSize => format!("{}%", p.tweaks.player_model_size),
+            Opt::ActionBarScale => format!("{}%", p.tweaks.action_bar_scale),
+            Opt::ActionBarLift => format!("{}%", p.tweaks.action_bar_lift),
+            Opt::LocatorBarScale => format!("{}%", p.tweaks.locator_bar_scale),
+            Opt::LocatorBarLift => format!("{}%", p.tweaks.locator_bar_lift),
             Opt::ParticleScale => format!("{}%", p.tweaks.particle_scale),
             Opt::ShieldSize => format!("{}%", p.tweaks.shield_size),
             Opt::TotemSize => format!("{}%", p.tweaks.totem_size),
@@ -1681,6 +1710,18 @@ impl Opt {
             Opt::MobModelSize => t.mob_model_size = step_by(t.mob_model_size, (25, 100), 25, back),
             Opt::PlayerModelSize => {
                 t.player_model_size = step_by(t.player_model_size, (25, 100), 25, back)
+            }
+            Opt::ActionBarScale => {
+                t.action_bar_scale = step_by(t.action_bar_scale, (50, 200), 25, back)
+            }
+            Opt::ActionBarLift => {
+                t.action_bar_lift = step_by(t.action_bar_lift, (0, 100), 10, back)
+            }
+            Opt::LocatorBarScale => {
+                t.locator_bar_scale = step_by(t.locator_bar_scale, (0, 150), 25, back)
+            }
+            Opt::LocatorBarLift => {
+                t.locator_bar_lift = step_by(t.locator_bar_lift, (0, 100), 10, back)
             }
             Opt::ParticleScale => t.particle_scale = step_by(t.particle_scale, (0, 200), 25, back),
             Opt::FlatDrops => t.flat_drops = !t.flat_drops,

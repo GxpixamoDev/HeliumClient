@@ -2686,6 +2686,18 @@ impl HudBatch {
             self.rect_uv(x, y, w, r.h as f32, r, u32::MAX);
         }
     }
+    /// Resize a HUD bar around its usual center and move it toward the top margin.
+    pub fn position_bar(&mut self, start: usize, center: [f32; 2], scale: u8, lift: u8) {
+        if scale == 100 && lift == 0 {
+            return;
+        }
+        let factor = f32::from(scale) / 100.;
+        let target_y = center[1] - (center[1] - 12.).max(0.) * f32::from(lift) / 100.;
+        for vertex in &mut self.vertices[start..] {
+            vertex.pos[0] = center[0] + (vertex.pos[0] - center[0]) * factor;
+            vertex.pos[1] = target_y + (vertex.pos[1] - center[1]) * factor;
+        }
+    }
     /// Clip the quads drawn since `start` to `[x0, x1) x [y0, y1)` (the
     /// GUI scissor): axis-aligned quads are cut with their UVs, others (item
     /// triangles) are clipped as polygons.
@@ -7372,6 +7384,30 @@ texture=wide",
                 );
             }
         }
+    }
+
+    #[test]
+    fn helium_bar_position_leaves_other_layers_and_default_positions_unchanged() {
+        let mut batch = HudBatch::new(
+            [400, 300],
+            GuiScale {
+                requested: 1,
+                unicode: false,
+            },
+        );
+        let points = [[95., 76.], [105., 76.], [105., 84.], [95., 84.]];
+        batch.quad(points, [[0.; 2]; 4], u32::MAX);
+        let start = batch.vertices.len();
+        batch.quad(points, [[0.; 2]; 4], u32::MAX);
+        batch.position_bar(start, [100., 80.], 100, 0);
+        assert_eq!(batch.vertices[start].pos, batch.vertices[0].pos);
+        let before = batch.vertices[0].pos;
+        batch.position_bar(start, [100., 80.], 50, 100);
+        assert_eq!(batch.vertices[0].pos, before);
+        assert_eq!(
+            batch.vertices[start].pos,
+            [100. + (before[0] - 100.) / 2., 12. + (before[1] - 80.) / 2.]
+        );
     }
 
     #[test]

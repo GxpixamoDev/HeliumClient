@@ -1,5 +1,6 @@
 mod camera;
 mod chat;
+mod chat_actions;
 mod hotbar;
 mod item_tracker;
 mod items;
@@ -48,6 +49,7 @@ const SETTINGS: &[(&str, bool)] = &[
     ("player_model", false),
     ("inventory_count", false),
     ("item_tracker", false),
+    ("chat_actions", false),
     ("kill_sound", false),
     ("combat_stats", false),
     ("totem_count", false),
@@ -81,6 +83,7 @@ struct State {
     map: Option<Minimap>,
     hotbar: hotbar::Hotbar,
     quick_text: quick_text::QuickText,
+    chat_actions: chat_actions::ChatActions,
     labels: Vec<String>,
     tiers: tiers::Tiers,
     started: Option<u64>,
@@ -491,6 +494,7 @@ impl Hooks for Companion {
             "helium_outline <species:word> <color:word>",
             "helium_keys",
             "helium_quick <slot:integer> [message:text]",
+            "helium_trigger <slot:integer> <action:text>",
             "helium_lock <slot:word>",
         ] {
             event.commands.push(Command::new(usage));
@@ -532,6 +536,15 @@ impl Hooks for Companion {
                     .quick_text
                     .edit(host, cmd.strip_prefix("helium_quick").unwrap_or("").trim());
                 notice(host, result.err().unwrap_or("helium_companion.quick_saved"));
+            }
+            cmd if cmd == "helium_trigger" || cmd.starts_with("helium_trigger ") => {
+                let result = state
+                    .chat_actions
+                    .edit(host, cmd.trim_start_matches("helium_trigger"));
+                notice(
+                    host,
+                    result.err().unwrap_or("helium_companion.trigger_saved"),
+                );
             }
             "helium_keys" => state.open_page = Some(Page::Keys),
             "helium_timer reset" => {
@@ -794,6 +807,34 @@ impl Hooks for Companion {
         host: &mut dyn ClientHost,
         event: &mut ClientChatReceivedEvent<'_>,
     ) -> Flow {
+        if !event.overlay
+            && host.setting_bool("chat_actions").unwrap_or(false)
+            && let Ok(message) = host.text_string(event.message)
+        {
+            let now = host.millis();
+            let mut state = self.0.lock().unwrap();
+            let actions = state.chat_actions.received(host, &message, now);
+            for action in &actions {
+                match action {
+                    chat_actions::Action::Start => {
+                        state.started.get_or_insert(now);
+                    }
+                    chat_actions::Action::Pause => {
+                        if let Some(at) = state.started.take() {
+                            state.elapsed += now.saturating_sub(at);
+                        }
+                    }
+                    chat_actions::Action::Bell => {}
+                }
+            }
+            drop(state);
+            if actions.contains(&chat_actions::Action::Bell) {
+                let _ = host.play_local_sound(
+                    &mod_api::SoundPlay::ui("minecraft:block.note_block.bell"),
+                    0,
+                );
+            }
+        }
         if event.system && !event.overlay {
             let sound = host.setting_bool("kill_sound").unwrap_or(false);
             if (sound || host.setting_bool("combat_stats").unwrap_or(false))
