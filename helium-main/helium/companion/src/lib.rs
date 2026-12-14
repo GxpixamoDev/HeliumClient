@@ -204,7 +204,7 @@ impl State {
             && let Some(player) = host.local_player()
         {
             let entity = player.entity();
-            if let Some(pos) = entity.block_position(host)
+            if let Some([x, y, z]) = entity.block_position(host)
                 && let Some((min_y, height)) =
                     entity.level(host).and_then(|level| level.height(host))
             {
@@ -215,12 +215,12 @@ impl State {
                     .unwrap_or_default();
                 self.labels.push(format!(
                     "{label}  Y {last}  ({:+})",
-                    last.saturating_sub(pos.y)
+                    last.saturating_sub(y)
                 ));
-                if (pos.y - ceiling).unsigned_abs() <= 8 {
+                if y.abs_diff(ceiling) <= 8 {
                     let radius =
                         host.setting_f64("height_range").unwrap_or(4.).clamp(1., 8.) as i32;
-                    self.height_grid = Some(([pos.x, ceiling, pos.z], radius));
+                    self.height_grid = Some(([x, ceiling, z], radius));
                 }
             }
         }
