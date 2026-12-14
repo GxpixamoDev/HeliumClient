@@ -8955,12 +8955,24 @@ impl Game<'_> {
             camera.y.floor() as i32,
             camera.z.floor() as i32,
         ];
-        // The camera inside an opaque block sees nothing through it: disable.
-        let cave_culling = self.settings.horizon.cave_culling
-            && !self
+        let spectator_in_solid = self.spectator()
+            && self
                 .res
                 .facts()
                 .get(self.world.block(block[0], block[1], block[2]))
+                .solid_render;
+        // Minecraft keeps nearby cave sections available when a spectator enters terrain.
+        let cave_culling = self.settings.horizon.cave_culling && !spectator_in_solid;
+        let underground_spectator = spectator_in_solid
+            && self.settings.horizon.fog
+            && self.overworld_skybox()
+            && self
+                .res
+                .facts()
+                .get(
+                    self.world
+                        .block(block[0], block[1].saturating_add(1), block[2]),
+                )
                 .solid_render;
         // The cave culling search runs on its worker while the frame is prepared.
         if cave_culling
@@ -9461,7 +9473,7 @@ impl Game<'_> {
         pr.lap("pr_shader_inputs");
         // Fog hooks may clear particles too. They must run before the final clear
         // boundary, not while constructing Frame after geometry has been extracted.
-        let fog = self.frame_fog(camera, &sky, biome, water_fog);
+        let (fog, cave_fog) = self.frame_fog(camera, &sky, biome, water_fog, underground_spectator);
         if !title {
             self.client_particle_geometry(camera, alpha, fov_degrees, &mut entities);
         }
@@ -9526,12 +9538,13 @@ impl Game<'_> {
             },
             title,
             gui_only: false,
-            sky_blocked: horizon_client::fog::sky_pass_skipped(
-                self.camera_submersion([camera.x, camera.y, camera.z]),
-                self.potions.effects.get("blindness").is_some()
-                    || self.potions.effects.get("darkness").is_some(),
-                self.boss_overlay.should_create_world_fog(),
-            ),
+            sky_blocked: cave_fog
+                || horizon_client::fog::sky_pass_skipped(
+                    self.camera_submersion([camera.x, camera.y, camera.z]),
+                    self.potions.effects.get("blindness").is_some()
+                        || self.potions.effects.get("darkness").is_some(),
+                    self.boss_overlay.should_create_world_fog(),
+                ),
             skybox: self.overworld_skybox() && self.settings.horizon.sky,
             end_sky: self.end_skybox() && self.settings.horizon.sky,
             end_sky_sprite: self
@@ -9557,6 +9570,7 @@ impl Game<'_> {
             glint_alpha: self.glint_frame.alpha,
             glint_ticks: self.glint_frame.scroll_ticks(),
             clouds: (!title
+                && !cave_fog
                 && self.overworld_skybox()
                 && horizon_client::clouds::visible(&self.settings.clouds, sky.cloud_color[3]))
             .then(|| self.gui.atlas.sprites.get("horizon/white"))

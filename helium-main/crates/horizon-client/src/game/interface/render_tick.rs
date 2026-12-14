@@ -171,7 +171,8 @@ impl Game<'_> {
         sky: &horizon_client::environment::Sky,
         biome: u16,
         water_fog_color: [f32; 3],
-    ) -> FogData {
+        underground_spectator: bool,
+    ) -> (FogData, bool) {
         let forward = self.forward();
         let at = [camera.x, camera.y, camera.z];
         let fog_type = self.camera_submersion(at);
@@ -216,6 +217,15 @@ impl Game<'_> {
             fluid_fog: self.pack.polytone_colors.fluid_fog,
         };
         let mut fog = horizon_client::fog::setup_fog(tables, &self.fog, &input);
+        let cave_fog = underground_spectator
+            && self.title.is_none()
+            && fog_type == FogType::Atmospheric
+            && input.blindness.is_none()
+            && input.darkness.is_none()
+            && !input.boss_world_fog;
+        if cave_fog {
+            horizon_client::fog::dim_spectator_caves(&mut fog);
+        }
         if !self.settings.horizon.fog {
             horizon_client::fog::clear_distance_fog(&mut fog, &input);
         }
@@ -224,7 +234,7 @@ impl Game<'_> {
                 self.native_fog_color_now(self.clock.fraction() as f32, at, fog_type, fog.color);
             fog = self.native_fog_now(self.clock.fraction() as f32, at, fog_type, fog);
         }
-        fog
+        (fog, cave_fog)
     }
     fn native_fog_color_now(
         &self,

@@ -789,6 +789,8 @@
   "Hidden Faces": "Hidden Faces",
   "Drops leaf faces behind two leaf layers: faster, same crowns.": "Drops leaf faces behind two leaf layers: faster, same crowns.",
   "Solid": "Solid",
+  "Solid Interior": "Solid Interior",
+  "Solid Interior (Aggressive)": "Solid Interior (Aggressive)",
   "Solid Aggressive": "Solid Aggressive",
   "Hollow": "Hollow",
   "Leaves fully inside a canopy draw solid: fewer see-through layers.": "Leaves fully inside a canopy draw solid: fewer see-through layers.",

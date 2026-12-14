@@ -729,10 +729,6 @@ pub(super) struct Remote {
     /// (`AbstractClientPlayer.getPlayerInfo` keeps that `PlayerInfo`): its skin
     /// outlives the entry, which NPC plugins remove a moment after spawning.
     level_player_textures: HashMap<i32, horizon_client::skins::Textures>,
-    /// `ClientPacketListener.seenPlayers`: the player-info entries of the
-    /// players whose entity this connection has added. It outlives an entity's
-    /// removal and a dimension change, as vanilla's does.
-    seen_players: std::collections::HashSet<u128>,
     /// Entities with shared flag 6 (`Entity.isCurrentlyGlowing` on a client); mobs keep
     /// theirs in `Mob::glowing`.
     pub(super) glowing: std::collections::HashSet<i32>,
@@ -2282,14 +2278,6 @@ impl Remote {
         }
         let uuid = *self.level_players.get(&id)?;
         Some((uuid, self.level_player_names.get(&id).map(String::as_str)))
-    }
-    /// `ClientPacketListener.getSeenPlayers`: the player-info entries of the
-    /// players this connection has seen, without this client's own profile.
-    pub(super) fn seen_players_other_than_self(&self) -> usize {
-        self.seen_players
-            .iter()
-            .filter(|id| **id != self.profile)
-            .count()
     }
     /// `ClientPacketListener.enforcesSecureChat()`: `canValidateProfileKeys() &&
     /// serverEnforcesSecureChat`. None while the server enforces it and the services' keys are
