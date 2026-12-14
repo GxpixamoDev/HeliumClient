@@ -144,12 +144,20 @@ impl Game<'_> {
             .collect();
         let (size, offsets) = layout(&sizes, true);
         let (w, h) = (size[0].ceil(), size[1].ceil());
-        let (x, y) = tooltip_position(at, screen, (w, h));
-        self.tooltip_box(batch, Some(stack), x, y, w, h);
+        let (view, pan) = if self.settings.extras.pvp.tweaks.scroll_tooltips {
+            self.extras
+                .tooltip_scroll
+                .viewport(stack, self.cursor, [w, h], screen)
+        } else {
+            ([w, h], [0.; 2])
+        };
+        let (x, y) = tooltip_position(at, screen, (view[0], view[1]));
+        self.tooltip_box(batch, Some(stack), x, y, view[0], view[1]);
+        let first = batch.vertices.len();
         passes(
             &elements,
             &offsets,
-            [x, y],
+            [x - pan[0], y - pan[1]],
             [w, h],
             |element, image_pass, origin, size| match (element, image_pass) {
                 (Element::Text(text, color), false) => {
@@ -161,6 +169,9 @@ impl Game<'_> {
                 _ => {}
             },
         );
+        if view != [w, h] {
+            batch.clip_since(first, x, y, x + view[0], y + view[1]);
+        }
     }
 
     fn draw_tooltip_image(

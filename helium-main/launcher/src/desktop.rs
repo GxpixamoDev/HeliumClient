@@ -60,7 +60,7 @@ fn files(data: &Path, exe: &Path) -> Vec<(PathBuf, Vec<u8>)> {
         ),
         (
             data.join("icons/hicolor/256x256/apps/helium-launcher.png"),
-            include_bytes!("../../helium/brand/mark-256.png").to_vec(),
+            include_bytes!("../../helium/brand/icon-256.png").to_vec(),
         ),
     ]
 }

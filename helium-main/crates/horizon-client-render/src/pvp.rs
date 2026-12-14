@@ -695,6 +695,21 @@ fn corner_label(c: Corner) -> String {
 pub struct Tweaks {
     /// Enchantment levels as numbers in tooltips ("Sharpness 5").
     pub numeric_enchants: bool,
+    /// Draw the inventory glint across a whole potion slot.
+    pub shiny_potions: bool,
+    pub scroll_tooltips: bool,
+    pub flat_drops: bool,
+    pub cooldown_hud: bool,
+    pub action_bar_scale: u8,
+    pub action_bar_lift: u8,
+    pub locator_bar_scale: u8,
+    pub locator_bar_lift: u8,
+    pub jump_target: u8,
+    pub jump_window: u8,
+    /// Visual size of billboard particles, in percent. Zero hides level particles.
+    pub particle_scale: u8,
+    pub mob_model_size: u8,
+    pub player_model_size: u8,
     /// How far down the first-person fire overlay moves, in percent of its height (0: vanilla).
     pub fire_lower: u8,
     /// The first-person shield's size, in percent (100: vanilla).
@@ -716,6 +731,19 @@ impl Default for Tweaks {
     fn default() -> Self {
         Self {
             numeric_enchants: false,
+            shiny_potions: false,
+            scroll_tooltips: false,
+            flat_drops: false,
+            cooldown_hud: false,
+            action_bar_scale: 100,
+            action_bar_lift: 0,
+            locator_bar_scale: 100,
+            locator_bar_lift: 0,
+            jump_target: 0,
+            jump_window: 5,
+            particle_scale: 100,
+            mob_model_size: 100,
+            player_model_size: 100,
             fire_lower: 0,
             shield_size: 100,
             totem_size: 100,
@@ -940,6 +968,19 @@ impl Pvp {
             "hudReachCorner" => u.reach_corner = Corner::parse(value, u.reach_corner),
             "hudSpeed" => u.speed = flag(value, u.speed),
             "hudSpeedCorner" => u.speed_corner = Corner::parse(value, u.speed_corner),
+            "actionBarScale" => t.action_bar_scale = num(value, (50, 200), t.action_bar_scale),
+            "actionBarLift" => t.action_bar_lift = num(value, (0, 100), t.action_bar_lift),
+            "locatorBarScale" => t.locator_bar_scale = num(value, (0, 150), t.locator_bar_scale),
+            "locatorBarLift" => t.locator_bar_lift = num(value, (0, 100), t.locator_bar_lift),
+            "mobModelSize" => t.mob_model_size = num(value, (25, 100), t.mob_model_size),
+            "playerModelSize" => t.player_model_size = num(value, (25, 100), t.player_model_size),
+            "jumpTarget" => t.jump_target = num(value, (0, 6), t.jump_target),
+            "jumpWindow" => t.jump_window = num(value, (0, 10), t.jump_window),
+            "flatDrops" => t.flat_drops = flag(value, t.flat_drops),
+            "cooldownHud" => t.cooldown_hud = flag(value, t.cooldown_hud),
+            "scrollTooltips" => t.scroll_tooltips = flag(value, t.scroll_tooltips),
+            "shinyPotions" => t.shiny_potions = flag(value, t.shiny_potions),
+            "particleScale" => t.particle_scale = num(value, (0, 200), t.particle_scale),
             "numericEnchants" => t.numeric_enchants = flag(value, t.numeric_enchants),
             "lowFire" => t.fire_lower = num(value, FIRE_LOWER, t.fire_lower),
             "shieldSize" => t.shield_size = num(value, SHIELD_SIZES, t.shield_size),
@@ -1080,6 +1121,31 @@ impl Pvp {
         }
         let _ = writeln!(out, "hudEditorKey:{}", self.editor_key);
         let t = &self.tweaks;
+        let _ = writeln!(out, "actionBarScale:{}", t.action_bar_scale);
+        let _ = writeln!(out, "actionBarLift:{}", t.action_bar_lift);
+        let _ = writeln!(out, "locatorBarScale:{}", t.locator_bar_scale);
+        let _ = writeln!(out, "locatorBarLift:{}", t.locator_bar_lift);
+        let _ = writeln!(
+            out,
+            "mobModelSize:{}\nplayerModelSize:{}",
+            t.mob_model_size, t.player_model_size
+        );
+        let _ = writeln!(
+            out,
+            "jumpTarget:{}\njumpWindow:{}",
+            t.jump_target, t.jump_window
+        );
+        let _ = writeln!(
+            out,
+            "flatDrops:{}\ncooldownHud:{}",
+            t.flat_drops, t.cooldown_hud
+        );
+        let _ = writeln!(out, "scrollTooltips:{}", t.scroll_tooltips);
+        let _ = writeln!(
+            out,
+            "shinyPotions:{}\nparticleScale:{}",
+            t.shiny_potions, t.particle_scale
+        );
         let _ = write!(
             out,
             "numericEnchants:{}\nlowFire:{}\nshieldSize:{}\ntotemSize:{}\nglintColour:{}\nclearWater:{}\nclearLava:{}\n",
@@ -1243,6 +1309,19 @@ opts! {
     HudShadow, "hud_shadow", "Text shadow", "A shadow under the widgets' text, as vanilla's HUD text has.";
     HudEditorKey, "hud_editor_key", "HUD editor key",
         "Opens the HUD editor from the game. Click, then press a key; Escape unbinds it.";
+    ActionBarScale, "action_bar_scale", "Action bar size", "Scale incoming action bar messages.";
+    ActionBarLift, "action_bar_lift", "Action bar position", "Move the action bar toward the top of the screen.";
+    LocatorBarScale, "locator_bar_scale", "Locator bar size", "Scale the locator bar and its markers. Zero hides the bar.";
+    LocatorBarLift, "locator_bar_lift", "Locator bar position", "Raise the locator bar independently of the hotbar.";
+    JumpTarget, "jump_target", "Jump timing target", "Target delay in client ticks after receiving a hit.";
+    JumpWindow, "jump_window", "Jump timing tolerance", "Allowed client ticks on either side of the target.";
+    FlatDrops, "flat_drops", "2D dropped items", "Draw dropped items facing the camera as flat models.";
+    CooldownHud, "cooldown_hud", "Item cooldowns", "Display the remaining seconds on active item cooldowns.";
+    ScrollTooltips, "scroll_tooltips", "Scrollable item tooltips", "Scroll tall tooltips with the wheel. Hold Shift to scroll across a wide tooltip.";
+    ShinyPotions, "shiny_potions", "Shiny potion slots", "Draw a moving glint behind potions in inventory and hotbar slots.";
+    MobModelSize, "mob_model_size", "Mob model size", "Set the visual scale of mob models.";
+    PlayerModelSize, "player_model_size", "Player model size", "Set the visual scale of player models.";
+    ParticleScale, "particle_scale", "Particle size", "Choose the display size of particle sprites. Zero hides level particles.";
     NumericEnchants, "numeric_enchants", "Enchantment levels as numbers",
         "Tooltips and the enchanting table show Sharpness 5 instead of Sharpness V.";
     FireLower, "fire_lower", "Lower fire",
@@ -1347,20 +1426,49 @@ pub fn rows() -> Vec<Result<Opt, &'static str>> {
             HudShadow,
             HudLayoutProfile,
             HudEditorKey,
+            ActionBarScale,
+            ActionBarLift,
+            LocatorBarScale,
+            LocatorBarLift,
         ]
         .map(Ok),
     );
     rows.push(Err("horizon.pvp.header.items"));
     rows.push(Ok(NumericEnchants));
+    rows.push(Ok(ShinyPotions));
+    rows.push(Ok(ScrollTooltips));
+    rows.extend([FlatDrops, CooldownHud].map(Ok));
     rows.push(Ok(GlintColour));
     rows.push(Err("horizon.pvp.header.visual"));
-    rows.extend([FireLower, ShieldSize, TotemSize, ClearWater, ClearLava].map(Ok));
+    rows.extend(
+        [
+            MobModelSize,
+            PlayerModelSize,
+            ParticleScale,
+            FireLower,
+            ShieldSize,
+            TotemSize,
+            ClearWater,
+            ClearLava,
+        ]
+        .map(Ok),
+    );
     rows.push(Err("horizon.pvp.header.view"));
     rows.extend([ViewTime, ViewWeather].map(Ok));
     rows.push(Err("horizon.pvp.header.chat"));
     rows.extend([ChatTimestamps, ChatCompact, ChatCopy, ChatSearch].map(Ok));
     rows.push(Err("horizon.pvp.header.combat"));
-    rows.extend([CombatFeel, CombatIndicator, CombatSounds, CombatRules].map(Ok));
+    rows.extend(
+        [
+            JumpTarget,
+            JumpWindow,
+            CombatFeel,
+            CombatIndicator,
+            CombatSounds,
+            CombatRules,
+        ]
+        .map(Ok),
+    );
     rows
 }
 impl Opt {
@@ -1374,8 +1482,10 @@ impl Opt {
             HudArmour | HudEffects | HudHeld | HudPing | HudCoords | HudServer | HudCombo
             | HudFps | HudCps | HudKeys | HudFrameGraph | HudPlaytime | HudClock | HudReach
             | HudSpeed | HudBackground | HudTextColour | HudShadow | HudEditorKey
-            | NumericEnchants => None,
-            HudLayoutProfile => None,
+            | NumericEnchants | ShinyPotions | ScrollTooltips | FlatDrops | CooldownHud
+            | JumpTarget | JumpWindow | ParticleScale | MobModelSize | PlayerModelSize => None,
+            HudLayoutProfile | ActionBarScale | ActionBarLift | LocatorBarScale
+            | LocatorBarLift => None,
             HudOpacity => Some(HudBackground),
             HudFpsCorner => Some(HudFps),
             HudCpsCorner => Some(HudCps),
@@ -1426,6 +1536,10 @@ impl Opt {
             Opt::HudReach => p.hud.reach,
             Opt::HudSpeed => p.hud.speed,
             Opt::NumericEnchants => p.tweaks.numeric_enchants,
+            Opt::ShinyPotions => p.tweaks.shiny_potions,
+            Opt::FlatDrops => p.tweaks.flat_drops,
+            Opt::CooldownHud => p.tweaks.cooldown_hud,
+            Opt::ScrollTooltips => p.tweaks.scroll_tooltips,
             Opt::ClearWater => p.tweaks.clear_water,
             Opt::ClearLava => p.tweaks.clear_lava,
             Opt::ChatTimestamps => p.chat.timestamps,
@@ -1483,6 +1597,15 @@ impl Opt {
                 0 => crate::lang::get_or("Off", "Off"),
                 v => format!("{v}%"),
             },
+            Opt::JumpTarget => p.tweaks.jump_target.to_string(),
+            Opt::JumpWindow => p.tweaks.jump_window.to_string(),
+            Opt::MobModelSize => format!("{}%", p.tweaks.mob_model_size),
+            Opt::PlayerModelSize => format!("{}%", p.tweaks.player_model_size),
+            Opt::ActionBarScale => format!("{}%", p.tweaks.action_bar_scale),
+            Opt::ActionBarLift => format!("{}%", p.tweaks.action_bar_lift),
+            Opt::LocatorBarScale => format!("{}%", p.tweaks.locator_bar_scale),
+            Opt::LocatorBarLift => format!("{}%", p.tweaks.locator_bar_lift),
+            Opt::ParticleScale => format!("{}%", p.tweaks.particle_scale),
             Opt::ShieldSize => format!("{}%", p.tweaks.shield_size),
             Opt::TotemSize => format!("{}%", p.tweaks.totem_size),
             Opt::GlintColour => match p.tweaks.glint {
@@ -1582,6 +1705,29 @@ impl Opt {
             Opt::HudReachCorner => u.reach_corner = corner(u.reach_corner),
             Opt::HudSpeed => u.speed = !u.speed,
             Opt::HudSpeedCorner => u.speed_corner = corner(u.speed_corner),
+            Opt::JumpTarget => t.jump_target = step_by(t.jump_target, (0, 6), 1, back),
+            Opt::JumpWindow => t.jump_window = step_by(t.jump_window, (0, 10), 1, back),
+            Opt::MobModelSize => t.mob_model_size = step_by(t.mob_model_size, (25, 100), 25, back),
+            Opt::PlayerModelSize => {
+                t.player_model_size = step_by(t.player_model_size, (25, 100), 25, back)
+            }
+            Opt::ActionBarScale => {
+                t.action_bar_scale = step_by(t.action_bar_scale, (50, 200), 25, back)
+            }
+            Opt::ActionBarLift => {
+                t.action_bar_lift = step_by(t.action_bar_lift, (0, 100), 10, back)
+            }
+            Opt::LocatorBarScale => {
+                t.locator_bar_scale = step_by(t.locator_bar_scale, (0, 150), 25, back)
+            }
+            Opt::LocatorBarLift => {
+                t.locator_bar_lift = step_by(t.locator_bar_lift, (0, 100), 10, back)
+            }
+            Opt::ParticleScale => t.particle_scale = step_by(t.particle_scale, (0, 200), 25, back),
+            Opt::FlatDrops => t.flat_drops = !t.flat_drops,
+            Opt::CooldownHud => t.cooldown_hud = !t.cooldown_hud,
+            Opt::ScrollTooltips => t.scroll_tooltips = !t.scroll_tooltips,
+            Opt::ShinyPotions => t.shiny_potions = !t.shiny_potions,
             Opt::NumericEnchants => p.tweaks.numeric_enchants = !p.tweaks.numeric_enchants,
             Opt::FireLower => t.fire_lower = step_by(t.fire_lower, FIRE_LOWER, 10, back),
             Opt::ShieldSize => t.shield_size = step_by(t.shield_size, SHIELD_SIZES, 10, back),

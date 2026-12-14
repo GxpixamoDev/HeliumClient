@@ -1,4 +1,9 @@
 {
+  "helium.nick.you": "You",
+  "helium.nick.own": "Mask my name and skin",
+  "helium.nick.others": "Mask other players’ names and skins",
+  "helium.worldedit": "WorldEdit selection outlines",
+  "helium.extras.mumble": "Mumble positional audio",
   "helium.zoom.settings": "Zoom settings",
   "helium.zoom.settings.tooltip": "Open Helium Companion to change zoom factor, sensitivity, scrolling and hold or toggle mode.",
   "helium.settings.brand": "Helium",

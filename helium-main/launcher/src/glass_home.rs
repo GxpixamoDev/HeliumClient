@@ -1142,6 +1142,12 @@ impl Launcher {
                             "--client-mods",
                         ),
                         (
+                            "helium-radio",
+                            tr("Radio"),
+                            tr("Play a saved audio stream"),
+                            "--radio",
+                        ),
+                        (
                             "helium-party",
                             tr("Party chat"),
                             tr("Voice and text across servers"),

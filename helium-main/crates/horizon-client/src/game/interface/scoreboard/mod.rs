@@ -22,6 +22,8 @@ use horizon_core::nbt::Tag;
 use horizon_protocol::packets::play::Clientbound;
 use std::collections::HashSet;
 
+mod hypixel;
+
 #[cfg(test)]
 mod tab_latency_tests;
 
@@ -982,7 +984,7 @@ impl Game<'_> {
         let Some(objective) = self.sidebar_objective() else {
             return;
         };
-        let draws = hud_overlays::sidebar(
+        let draws = hud_overlays::sidebar_names(
             batch.width as i32,
             batch.height as i32,
             board,
@@ -990,6 +992,7 @@ impl Game<'_> {
             &self.gui.atlas.font,
             self.settings.text_background(0.3),
             self.settings.text_background(0.4),
+            |text| self.ui.chat.nicknames.display(text),
         );
         hud_layout::paint(batch, &self.gui.atlas, &draws);
     }
@@ -1071,6 +1074,11 @@ impl Game<'_> {
                 (players, true, upside_down)
             }
         };
+        for p in &mut players {
+            if let Some(alias) = self.ui.chat.nicknames.alias(&p.name) {
+                p.display_name = Some(Text::literal(alias).component());
+            }
+        }
         if changed {
             // PlayerTabOverlay.setVisible: the names, said as the list comes up.
             self.say_system_now(&tab_list::narration(&players, &self.score.board));

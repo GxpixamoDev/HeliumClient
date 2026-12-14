@@ -1,0 +1,15 @@
+[package]
+name = "helium-mumble"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+horizon-platform = { path = "../../crates/horizon-platform" }
+sha2 = "0.10"
+[target.'cfg(any(target_os = "linux", target_os = "macos", windows))'.dependencies]
+mumble-link = "0.2.0"
+
+[lints]
+workspace = true

@@ -1309,9 +1309,13 @@ pub fn base_transform_at(m: &Mob, alpha: f32, origin: glam::Mat4) -> glam::Mat4 
     // every living entity, after the sleeping offset and before
     // setupRotations, so a pose translation scales with the model but the bed
     // it lies in does not.
+    let display_scale = match m.extra.display_size_percent {
+        0 | 100 => m.model_scale(),
+        percent => m.model_scale() * f32::from(percent) * 0.01,
+    };
     let mut base = origin
         * sleep_offset
-        * glam::Mat4::from_scale(glam::Vec3::splat(m.model_scale()))
+        * glam::Mat4::from_scale(glam::Vec3::splat(display_scale))
         * pufferfish_bob(m, alpha)
         * rotation;
     if m.death_time > 0 && !super::creaking::tearing_down(m) {
@@ -5238,6 +5242,39 @@ mod random_texture_tests {
                 want[i]
             );
         }
+    }
+
+    #[test]
+    fn helium_avatar_model_size_leaves_physical_dimensions_and_range_unchanged() {
+        let mut mob = Mob::new(
+            1,
+            crate::mobs::sensor_scan_tests::kind(),
+            horizon_core::geometry::Vec3::ZERO,
+            0.,
+        );
+        let physical = (
+            mob.width(),
+            mob.height(),
+            mob.eye_height(),
+            mob.model_scale(),
+        );
+        let length = |m: &Mob| {
+            base_transform_at(m, 0.5, glam::Mat4::IDENTITY)
+                .transform_vector3(glam::Vec3::Y)
+                .length()
+        };
+        let full = length(&mob);
+        mob.extra.display_size_percent = 50;
+        assert!((length(&mob) - 0.5 * full).abs() < 1e-5);
+        assert_eq!(
+            (
+                mob.width(),
+                mob.height(),
+                mob.eye_height(),
+                mob.model_scale()
+            ),
+            physical
+        );
     }
 
     /// The avatar's 0.9375 `AvatarRenderer.scale` and the entity's own

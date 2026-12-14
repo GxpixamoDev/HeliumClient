@@ -11,8 +11,8 @@ defaults:
     shell: bash
     working-directory: helium-main
 env:
-  HORIZON_VERSION: "26.4.4"
-  HORIZON_LAUNCHER_VERSION: "26.4.4"
+  HORIZON_VERSION: "26.4.6"
+  HORIZON_LAUNCHER_VERSION: "26.4.6"
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_FAST_INCREMENTAL: "false"
   CARGO_PROFILE_FAST_STRIP: debuginfo
@@ -35,6 +35,7 @@ jobs:
       - name: Build Companion and its shared WebAssembly runtime
         run: |
           export CARGO_HOME="$HOME/.cargo" CARGO_TARGET_DIR="$RUNNER_TEMP/host-tools"
+          cargo test --locked --manifest-path helium/companion/Cargo.toml
           bash helium/build-companion-linux
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -69,7 +70,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libudev-dev libasound2-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev libvulkan-dev
+          sudo apt-get install -y libudev-dev libasound2-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev libvulkan-dev mesa-vulkan-drivers
       - name: Compile and check native binaries
         run: bash helium/desktop/build-native "${{ matrix.part }}"
       - name: Test Fabric instance zoom setup
@@ -79,8 +80,9 @@ jobs:
         if: runner.os == 'Linux' && matrix.part == 'game'
         run: |
           set -euo pipefail
-          cargo test --locked --profile fast -p horizon-client-input -p horizon-discord --lib
+          cargo test --locked --profile fast -p horizon-client-input -p horizon-discord -p helium-mumble --lib
           cargo test --locked --profile fast -p horizon-client-render --lib helium_
+          cargo test --locked --profile fast -p horizon-client-render --lib pvp::tests::options_round_trip_and_cycle_both_ways
           cargo test --locked --profile fast -p horizon-protocol --lib
           cargo test --locked --profile fast -p horizon-client-lib --test generation_saves a_5023_world_is_upgraded_to_26_4 -- --exact
           tmp=$(mktemp -d "$RUNNER_TEMP/vanilla-26.4.XXXXXX")

@@ -2,7 +2,7 @@
 use mod_api::*;
 use std::collections::BTreeMap;
 
-fn label(host: &dyn ClientHost, id: &str) -> String {
+pub(super) fn label(host: &dyn ClientHost, id: &str) -> String {
     let key = id.replace(':', ".");
     host.translate(&format!("item.{key}"))
         .or_else(|| host.translate(&format!("block.{key}")))
@@ -13,7 +13,13 @@ fn label(host: &dyn ClientHost, id: &str) -> String {
         })
 }
 
-pub fn counts(host: &dyn ClientHost, held: bool, totems: bool, labels: &mut Vec<String>) {
+pub fn counts(
+    host: &dyn ClientHost,
+    held: bool,
+    totems: bool,
+    healing: bool,
+    labels: &mut Vec<String>,
+) {
     let Some(player) = host.local_player() else {
         return;
     };
@@ -30,20 +36,59 @@ pub fn counts(host: &dyn ClientHost, held: bool, totems: bool, labels: &mut Vec<
     let offhand = living.hand_item(host, Hand::Off);
     let mut held_count = 0u64;
     let mut totem_count = 0u64;
+    let (mut potions, mut soups) = (0u64, 0u64);
     for stack in items.iter().chain(offhand.iter()) {
         if selected == Some(stack.item()) {
             held_count += u64::from(stack.count());
         }
-        if totems && stack.item().id(host) == "minecraft:totem_of_undying" {
-            totem_count += u64::from(stack.count());
+        if totems || healing {
+            let n = u64::from(stack.count());
+            match stack.item().id(host).as_str() {
+                "minecraft:totem_of_undying" if totems => totem_count += n,
+                "minecraft:mushroom_stew" if healing => soups += n,
+                "minecraft:potion" | "minecraft:splash_potion" | "minecraft:lingering_potion"
+                    if healing =>
+                {
+                    if let Some(components) = stack.components()
+                        && let Some(contents) =
+                            components.as_nbt().get(&"minecraft:potion_contents".into())
+                        && is_healing(contents)
+                    {
+                        potions += n;
+                    }
+                }
+                _ => {}
+            }
         }
     }
     if let Some(item) = selected {
         labels.push(format!("{}  ×{held_count}", label(host, &item.id(host))));
     }
+    if healing {
+        let label = host
+            .translate("helium_companion.healing_count")
+            .unwrap_or_default();
+        labels.push(format!("{label}  {potions} / {soups}"));
+    }
     if totems {
         labels.push(format!("Totems  {totem_count}"));
     }
+}
+
+fn is_healing(contents: &Tag) -> bool {
+    fn healing_id(tag: &Tag, effect: bool) -> bool {
+        let Tag::String(s) = tag else { return false };
+        let raw = s.to_string_lossy();
+        let name = raw.strip_prefix("minecraft:").unwrap_or(&raw);
+        if effect {
+            name == "instant_health"
+        } else {
+            matches!(name, "healing" | "strong_healing")
+        }
+    }
+    healing_id(contents.get("potion").unwrap_or(contents), false)
+        || matches!(contents.get("custom_effects"), Some(Tag::List(effects)) if effects.iter().any(
+            |effect| effect.get("id").is_some_and(|id| healing_id(id, true))))
 }
 
 pub fn tooltip(

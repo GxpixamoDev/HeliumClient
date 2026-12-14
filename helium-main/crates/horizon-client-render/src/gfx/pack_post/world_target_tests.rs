@@ -442,6 +442,7 @@ fn frame(hud: &HudBatch) -> Frame<'_> {
         lightning: Default::default(),
         additive: &[],
         see_through: &[],
+        player_labels: &[],
         world_primitives: Default::default(),
         celestial: &[],
         stars: None,

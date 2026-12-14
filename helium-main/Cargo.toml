@@ -1,6 +1,7 @@
 [workspace]
 exclude = ["crates/horizon-telemetry-server", "launcher", "crates/horizon-mod-registry", "third_party/wgpu-hal", "third_party/naga", "third_party/libmimalloc-sys", "tools/fixtures/paper-trace-mod"]
 members = [
+    "helium/mumble",
     "crates/horizon-guest-stack",
     "crates/horizon-mod-vocab",
     "crates/horizon-game-discovery",
@@ -115,6 +116,8 @@ large_enum_variant = "allow"
 # encoder is reset, where only the resource was dropped (#20012).
 # Drop this and the folder once a wgpu release has these fixes.
 [patch.crates-io]
+# Darwin promotes the mode argument to shm_open before passing it through varargs.
+mumble-link = { path = "third_party/mumble-link" }
 wgpu-hal = { path = "third_party/wgpu-hal" }
 # naga 30.0.1, with fixes to its GLSL frontend and override branch pruning in its backend pass (THIRD_PARTY_NOTICES.md).
 naga = { path = "third_party/naga" }

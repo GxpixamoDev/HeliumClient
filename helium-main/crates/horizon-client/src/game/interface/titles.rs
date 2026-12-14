@@ -33,7 +33,15 @@ impl Game<'_> {
         let background = self.settings.text_background(0.0);
         let font = &self.gui.atlas.font;
         let draws = self.titles.overlay_message(w, h, partial, font, background);
+        let start = batch.vertices.len();
         hud_layout::paint(batch, &self.gui.atlas, &draws);
+        let tweaks = &self.settings.extras.pvp.tweaks;
+        batch.position_bar(
+            start,
+            [(w / 2) as f32, (h - 68) as f32],
+            tweaks.action_bar_scale,
+            tweaks.action_bar_lift,
+        );
     }
     /// `Hud.extractTitle`.
     pub(super) fn draw_title(&self, batch: &mut HudBatch) {

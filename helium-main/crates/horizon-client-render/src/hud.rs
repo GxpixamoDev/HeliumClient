@@ -2441,6 +2441,19 @@ impl HudBatch {
             });
         }
     }
+    /// An additive item glint across an entire GUI slot, including the empty corners.
+    pub fn slot_glint(&mut self, atlas: &HudAtlas, x: f32, y: f32, glint_uv: [[f32; 2]; 4]) {
+        let r = atlas.white;
+        let mask = [(r.u0 + r.u1) * 0.5 + 2.0, (r.v0 + r.v1) * 0.5];
+        let start = self.vertices.len();
+        self.quad_glint(
+            [[x, y], [x + 16., y], [x + 16., y + 16.], [x, y + 16.]],
+            [mask; 4],
+            glint_uv,
+            u32::MAX,
+        );
+        self.blend_since(start, Blend::Additive);
+    }
     /// A quad whose texture is the `GLINT_TEXTURING` sample at `glint_uv`;
     /// `uv` is the item's atlas UV, which the shader masks by.
     pub fn quad_glint(
@@ -2671,6 +2684,18 @@ impl HudBatch {
             let w = r.w as f32 * fraction;
             r.u1 = r.u0 + (r.u1 - r.u0) * fraction;
             self.rect_uv(x, y, w, r.h as f32, r, u32::MAX);
+        }
+    }
+    /// Resize a HUD bar around its usual center and move it toward the top margin.
+    pub fn position_bar(&mut self, start: usize, center: [f32; 2], scale: u8, lift: u8) {
+        if scale == 100 && lift == 0 {
+            return;
+        }
+        let factor = f32::from(scale) / 100.;
+        let target_y = center[1] - (center[1] - 12.).max(0.) * f32::from(lift) / 100.;
+        for vertex in &mut self.vertices[start..] {
+            vertex.pos[0] = center[0] + (vertex.pos[0] - center[0]) * factor;
+            vertex.pos[1] = target_y + (vertex.pos[1] - center[1]) * factor;
         }
     }
     /// Clip the quads drawn since `start` to `[x0, x1) x [y0, y1)` (the
@@ -7359,6 +7384,30 @@ texture=wide",
                 );
             }
         }
+    }
+
+    #[test]
+    fn helium_bar_position_leaves_other_layers_and_default_positions_unchanged() {
+        let mut batch = HudBatch::new(
+            [400, 300],
+            GuiScale {
+                requested: 1,
+                unicode: false,
+            },
+        );
+        let points = [[95., 76.], [105., 76.], [105., 84.], [95., 84.]];
+        batch.quad(points, [[0.; 2]; 4], u32::MAX);
+        let start = batch.vertices.len();
+        batch.quad(points, [[0.; 2]; 4], u32::MAX);
+        batch.position_bar(start, [100., 80.], 100, 0);
+        assert_eq!(batch.vertices[start].pos, batch.vertices[0].pos);
+        let before = batch.vertices[0].pos;
+        batch.position_bar(start, [100., 80.], 50, 100);
+        assert_eq!(batch.vertices[0].pos, before);
+        assert_eq!(
+            batch.vertices[start].pos,
+            [100. + (before[0] - 100.) / 2., 12. + (before[1] - 80.) / 2.]
+        );
     }
 
     #[test]

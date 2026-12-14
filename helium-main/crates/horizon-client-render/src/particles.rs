@@ -1116,6 +1116,8 @@ impl PendingParticle {
 
 /// `ParticleEngine` plus the sprite sets of `ParticleResources`.
 pub struct ParticleEngine {
+    /// Display-only scale applied to sprite geometry and its culling radius.
+    pub display_scale: f32,
     particles: Vec<Particle>,
     /// The mods' registered render groups, indexed by their handle: each keeps its own live
     /// particles, drawn after `particles`.
@@ -1365,6 +1367,7 @@ impl ParticleEngine {
     ) -> Self {
         let mut engine = Self {
             particles: Vec::new(),
+            display_scale: 1.0,
             groups: groups::Group::all(groups::registered()),
             group_defs: groups::registered(),
             pending: Vec::new(),
@@ -4771,7 +4774,7 @@ impl ParticleEngine {
                     (wy - camera.y) as f32,
                     (wz - camera.z) as f32,
                 );
-                let size = p.quad_size(partial);
+                let size = p.quad_size(partial) * self.display_scale;
                 // Every generated quad vertex is sqrt(2) * size from its center,
                 // including the rotated two-quad particle types.
                 let radius = f64::from(size.abs()) * std::f64::consts::SQRT_2 + 0.05;
@@ -4851,7 +4854,7 @@ impl ParticleEngine {
                         (wy - camera.y) as f32,
                         (wz - camera.z) as f32,
                     ),
-                    p.quad_size(partial),
+                    p.quad_size(partial) * self.display_scale,
                 )
             });
             let mut alpha = p.rgba[3];

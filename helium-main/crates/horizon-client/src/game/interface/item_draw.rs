@@ -639,6 +639,20 @@ impl Game<'_> {
             return;
         }
         let renderer = &self.pack.item_renderer;
+        if self.settings.extras.pvp.tweaks.shiny_potions
+            && matches!(
+                stack.item.as_ref(),
+                "minecraft:potion" | "minecraft:splash_potion" | "minecraft:lingering_potion"
+            )
+            && let Some(glint) = self.glint_frame.glint(1.)
+        {
+            batch.slot_glint(
+                &self.gui.atlas,
+                x,
+                y,
+                [[0., 0.], [1., 0.], [1., 1.], [0., 1.]].map(|p| glint.uv(p)),
+            );
+        }
         if let Some(cached) = renderer.resolve_static_stack(stack, DisplayContext::Gui) {
             item_render::gui::draw(
                 &cached.state,
@@ -1023,7 +1037,11 @@ impl Game<'_> {
             let min_offset_y = -lo.y + 0.0625;
             let bob = (age / 10.0 + item.bob_offset).sin() * 0.1 + 0.1;
             let spin = item_render::item_spin(age, item.bob_offset);
-            let mut pose = if self.settings.extras.ground_items && entity {
+            let mut pose = if self.settings.extras.pvp.tweaks.flat_drops && entity {
+                glam::Mat4::from_translation(pos.as_vec3() + glam::Vec3::Y * (bob + min_offset_y))
+                    * glam::Mat4::from_quat(self.particle_rotation())
+                    * glam::Mat4::from_scale(glam::Vec3::new(1., 1., 0.01))
+            } else if self.settings.extras.ground_items && entity {
                 let thin = (hi.z - lo.z) < (hi.y - lo.y) * 0.5;
                 let tilt = if item.on_ground {
                     if thin {std::f32::consts::FRAC_PI_2} else {0.}

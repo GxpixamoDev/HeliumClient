@@ -1,4 +1,4 @@
-use crate::chat::Chat;
+use crate::{chat::Chat, quickplay::Quickplay};
 use mod_api::client::widgets::{Button, Outcome, TextField, WidgetId, Widgets};
 use mod_api::{ClientHost, DrawContext, Text};
 
@@ -7,28 +7,40 @@ pub enum Page {
     #[default]
     Party,
     Keys,
+    Quickplay,
 }
 
 pub enum Screen {
     Party(Chat),
     Keys(KeySearch),
+    Quickplay(Quickplay),
+}
+
+pub enum Action {
+    Message(String),
+    Join(&'static str),
 }
 
 impl Screen {
     pub fn new(page: Page, host: &dyn ClientHost, w: f32, h: f32) -> Self {
         match page {
             Page::Party => Self::Party(Chat::new(host, w, h)),
+            Page::Quickplay => Self::Quickplay(Quickplay::new(w, h)),
             Page::Keys => Self::Keys(KeySearch::new(host, w, h)),
         }
     }
     pub fn input(
         &mut self,
         action: impl FnOnce(&mut Widgets) -> Outcome,
-    ) -> (Outcome, Option<String>) {
+    ) -> (Outcome, Option<Action>) {
         match self {
             Self::Party(chat) => {
                 let outcome = action(&mut chat.widgets);
-                (outcome, chat.message(outcome))
+                (outcome, chat.message(outcome).map(Action::Message))
+            }
+            Self::Quickplay(panel) => {
+                let outcome = action(&mut panel.widgets);
+                (outcome, panel.selected(outcome).map(Action::Join))
             }
             Self::Keys(keys) => {
                 let outcome = action(&mut keys.widgets);
@@ -53,6 +65,7 @@ impl Screen {
                 );
                 let _ = chat.widgets.draw(draw, host, mouse);
             }
+            Self::Quickplay(panel) => panel.draw(host, draw, mouse),
             Self::Keys(keys) => keys.draw(host, draw, mouse),
         }
     }

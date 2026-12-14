@@ -12,6 +12,13 @@ impl Game<'_> {
         match packet {
             // ClientCommonPacketListenerImpl.handlePing runs on the game
             // thread, after all preceding packets (especially teleports).
+            C::CustomPayload(p) if p.channel == horizon_client_render::worldedit_cui::CHANNEL => {
+                if self.settings.extras.worldedit_cui
+                    && let Some(r) = self.remote.as_mut()
+                {
+                    r.cui.receive(&p.data);
+                }
+            }
             C::Ping(p) => self.send(S::Pong(p)),
             // The server's next generation of mod registries: all of it or the connection.
             C::CustomPayload(p) if p.channel == horizon_client::datapack_net::CHANNEL => {
@@ -146,6 +153,9 @@ impl Game<'_> {
                 }
             }
             C::Respawn(p) => {
+                if let Some(r) = self.remote.as_mut() {
+                    r.cui = Default::default();
+                }
                 // The new LocalPlayer copies reduced debug info through its setter.
                 self.debug_entries.invalidate();
                 let old_player = self.remote.as_ref().map(|r| (r.entity_id, r.profile));

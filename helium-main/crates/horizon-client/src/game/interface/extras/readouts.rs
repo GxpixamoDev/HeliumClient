@@ -6,29 +6,46 @@ use std::time::{Duration, Instant};
 pub(in crate::game) struct Readouts {
     next: Option<Instant>,
     lines: Vec<String>,
-    memory: Option<(Instant,String)>,
-    jump_down:bool,
-    hurt_ticks:i32,
-    jump_at:Option<Instant>,
-    hurt_at:Option<Instant>,
-    jump_result: Option<(Instant,i64)>,
-    last_packet: Option<(Instant,i64)>,
+    memory: Option<(Instant, String)>,
+    jump_down: bool,
+    hurt_ticks: i32,
+    jump_at: Option<(Instant, u64)>,
+    hurt_at: Option<(Instant, u64)>,
+    jump_result: Option<(Instant, i64, i64)>,
+    last_packet: Option<(Instant, i64)>,
     tps: Option<f64>,
     pub(in crate::game) motion: [f64;2],
 }
 
 impl Readouts {
-    pub(super) fn jump_sample(&mut self, down:bool, hurt:i32) {
-        let now=Instant::now();
-        let hit=hurt>self.hurt_ticks;
-        let jumped=down && !self.jump_down;
-        self.jump_down=down;
-        self.hurt_ticks=hurt;
-        if jumped {self.jump_at=Some(now);}
-        if hit {self.hurt_at=Some(now);}
-        if (jumped || hit) && let (Some(j),Some(h))=(self.jump_at,self.hurt_at) {
-            let ms=if j>=h {j.duration_since(h).as_millis() as i64} else {-(h.duration_since(j).as_millis() as i64)};
-            if ms.abs()<=500 {self.jump_result=Some((now,ms));}
+    pub(super) fn jump_sample(&mut self, down: bool, hurt: i32, tick: u64) {
+        let now = Instant::now();
+        let hit = hurt > self.hurt_ticks;
+        let jumped = down && !self.jump_down;
+        self.jump_down = down;
+        self.hurt_ticks = hurt;
+        if jumped {
+            self.jump_at = Some((now, tick));
+        }
+        if hit {
+            self.hurt_at = Some((now, tick));
+        }
+        if (jumped || hit)
+            && let (Some((j, jt)), Some((h, ht))) = (self.jump_at, self.hurt_at)
+        {
+            let ms = if j >= h {
+                j.duration_since(h).as_millis() as i64
+            } else {
+                -(h.duration_since(j).as_millis() as i64)
+            };
+            if jt.abs_diff(ht) <= 16 && ms.abs() <= 1500 {
+                let ticks = if jt >= ht {
+                    (jt - ht) as i64
+                } else {
+                    -((ht - jt) as i64)
+                };
+                self.jump_result = Some((now, ms, ticks));
+            }
         }
     }
     pub(in crate::game) fn time_packet(&mut self, tick:i64) {
@@ -61,14 +78,45 @@ fn ram_label() -> Option<String> {
 }
 
 impl Game<'_> {
-    pub(super) fn draw_helium_readouts(&mut self,batch:&mut HudBatch,corners:&mut Corners) {
-        let prefs=&self.settings.extras;
-        if self.debug || self.player.is_none() || !(prefs.display_packs || prefs.system_ram || prefs.target_health ||
-                prefs.tnt_timer || prefs.server_tps || prefs.mouse_motion || prefs.compact_hearts || prefs.armor_points || prefs.jump_timing || prefs.hit_bearing || prefs.elytra_meter) {return;}
-        let now=Instant::now();
-        if self.extras.readouts.next.is_none_or(|t|now>=t) {
-            let mut labels=std::mem::take(&mut self.extras.readouts.lines);
+    pub(super) fn draw_helium_readouts(&mut self, batch: &mut HudBatch, corners: &mut Corners) {
+        let prefs = &self.settings.extras;
+        if self.debug
+            || self.player.is_none()
+            || !(prefs.display_packs
+                || prefs.system_ram
+                || prefs.target_health
+                || prefs.tnt_timer
+                || prefs.pvp.tweaks.cooldown_hud
+                || prefs.hypixel_stats
+                || prefs.server_tps
+                || prefs.mouse_motion
+                || prefs.compact_hearts
+                || prefs.armor_points
+                || prefs.jump_timing
+                || prefs.hit_bearing
+                || prefs.elytra_meter)
+        {
+            return;
+        }
+        let now = Instant::now();
+        if self.extras.readouts.next.is_none_or(|t| now >= t) {
+            let mut labels = std::mem::take(&mut self.extras.readouts.lines);
             labels.clear();
+            if prefs.pvp.tweaks.cooldown_hud {
+                let mut groups: Vec<_> = self
+                    .cooldowns
+                    .remaining()
+                    .filter(|(_, ticks)| *ticks > 0)
+                    .collect();
+                groups.sort_by(|a, b| a.0.cmp(&b.0));
+                for (group, ticks) in groups.iter().take(6) {
+                    let name = group.trim_start_matches("minecraft:").replace('_', " ");
+                    labels.push(format!("{name}  {:.1} s", f64::from(*ticks) / 20.));
+                }
+            }
+            if prefs.hypixel_stats {
+                self.hypixel_stats(&mut labels);
+            }
             if prefs.display_packs {
                 if let Some(top)=self.settings.resource_packs.last() {
                     let name=top.strip_prefix("file/").unwrap_or(top);
@@ -101,14 +149,36 @@ impl Game<'_> {
                     labels.push(format!("Hit  {direction}"));
                 }
             }
-            if prefs.elytra_meter && let Some(p)=&self.player
-                && let Some(elytra)=self.armor.iter().flatten().find(|s|s.item.as_ref()=="minecraft:elytra") {
-                let total=self.items().stack_max_damage(elytra);
-                labels.push(format!("Elytra  {} / {total}  ·  {:.1} m/s",total.saturating_sub(elytra.damage),p.velocity.length_squared().sqrt()*20.));
+            if prefs.elytra_meter
+                && let Some(p) = &self.player
+                && let Some(elytra) = self
+                    .armor
+                    .iter()
+                    .flatten()
+                    .find(|s| s.item.as_ref() == "minecraft:elytra")
+            {
+                let total = self.items().stack_max_damage(elytra);
+                labels.push(format!(
+                    "Elytra  {} / {total}  ·  {:.1} m/s",
+                    total.saturating_sub(elytra.damage),
+                    p.velocity.length_squared().sqrt() * 20.
+                ));
             }
-            let meter=&mut self.extras.readouts;
-            if prefs.jump_timing && let Some((when,ms))=meter.jump_result && now.duration_since(when)<Duration::from_secs(3) {
-                labels.push(format!("Jump  {} ms {} hit",ms.abs(),if ms>=0 {"after"}else{"before"}));
+            let meter = &mut self.extras.readouts;
+            if prefs.jump_timing
+                && let Some((when, ms, ticks)) = meter.jump_result
+                && now.duration_since(when) < Duration::from_secs(3)
+            {
+                let target = i64::from(prefs.pvp.tweaks.jump_target);
+                let difference = ticks - target;
+                let timing = if difference.abs() <= i64::from(prefs.pvp.tweaks.jump_window) {
+                    "on target"
+                } else if difference < 0 {
+                    "early"
+                } else {
+                    "late"
+                };
+                labels.push(format!("Jump  {ticks:+} ticks ({ms:+} ms) · {timing}"));
             }
             if prefs.system_ram {
                 if meter.memory.as_ref().is_none_or(|(t,_)|now>=*t) {

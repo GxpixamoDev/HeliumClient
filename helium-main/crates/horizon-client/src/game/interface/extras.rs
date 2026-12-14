@@ -10,6 +10,8 @@ mod reconnect;
 mod sorting;
 #[path = "extras/readouts.rs"]
 mod readouts;
+#[path = "extras/tooltip_scroll.rs"]
+mod tooltip_scroll;
 
 use super::{Dim, Game, Screen};
 use horizon_client::{
@@ -24,6 +26,8 @@ use winit::event::MouseButton;
 
 #[derive(Default)]
 pub(super) struct ExtrasState {
+    pub(in crate::game) tooltip_scroll: tooltip_scroll::TooltipScroll,
+    pub(in crate::game) scaled_models: bool,
     pub(in crate::game) readouts: readouts::Readouts,
     fps: FpsCounter,
     /// Left and right mouse buttons: held, and their clicks.
@@ -98,9 +102,12 @@ impl Game<'_> {
         // frame was drawn) lands before this frame's particles are drawn, paused or not.
         self.apply_mod_particle_clear();
         if playing && self.settings.extras.jump_timing {
-            let pressed=self.binding_held("key.jump");
-            if let Some(p)=&self.player {
-                self.extras.readouts.jump_sample(pressed,p.health.hurt_animation_time);
+            let pressed = self.binding_held("key.jump");
+            let tick = self.visual_ticks();
+            if let Some(p) = &self.player {
+                self.extras
+                    .readouts
+                    .jump_sample(pressed, p.health.hurt_animation_time, tick);
             }
         }
         self.pvp_frame();

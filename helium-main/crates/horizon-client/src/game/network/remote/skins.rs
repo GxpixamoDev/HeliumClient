@@ -308,7 +308,11 @@ impl Game<'_> {
             let (skin, is_slim) = self.drawn_skin(uuid, skin_of(&skins, uuid));
             let kind = self.mobs[i].kind.clone();
             let skin_3d = self.skin_3d_model(&kind, &skin, is_slim);
-            let cape = capes.get(&uuid).filter(|c| self.again_skin(c)).cloned();
+            let cape = capes
+                .get(&uuid)
+                .filter(|_| !self.mask_player_skin(uuid))
+                .filter(|c| self.again_skin(c))
+                .cloned();
             let mob = &mut self.mobs[i];
             mob.skin = Some(skin);
             mob.slim = is_slim;
@@ -320,7 +324,9 @@ impl Game<'_> {
             // Avatar.isModelPartShown(CAPE): the Skin Customization option.
             let cape = capes
                 .get(&own)
-                .filter(|_| self.settings.file.bool("modelPart_cape"))
+                .filter(|_| {
+                    !self.mask_player_skin(own) && self.settings.file.bool("modelPart_cape")
+                })
                 .filter(|c| self.again_skin(c))
                 .cloned();
             let kind = self.player_model.as_ref().map(|m| m.kind.clone());
@@ -472,6 +478,9 @@ impl Game<'_> {
         uuid: u128,
         (skin, slim): (String, bool),
     ) -> (String, bool) {
+        if self.mask_player_skin(uuid) {
+            return ("entity/player/wide/steve".to_owned(), false);
+        }
         if (skin.starts_with("skins/") || skin == "horizon/offline_skin") && !self.again_skin(&skin)
         {
             let skin = horizon_client::tab_list::default_skin(uuid);

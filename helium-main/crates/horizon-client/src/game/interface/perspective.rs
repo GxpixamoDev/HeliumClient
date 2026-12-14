@@ -622,6 +622,7 @@ impl Game<'_> {
         };
         m.extra.ints[1] = bed;
         m.extra.model_scale = scale;
+        m.extra.display_size_percent = self.settings.extras.pvp.tweaks.player_model_size;
         m.set_nameplate(nameplate);
         // The crouch flag is still last tick's here.
         let (from, at) =
@@ -1090,6 +1091,7 @@ impl Game<'_> {
         // `extractEntityInInventory` divides the size by the entity's scale: the
         // preview is the same size whatever the player's scale.
         m.extra.model_scale = 0.0;
+        m.extra.display_size_percent = 0;
         // The render state: still, facing out, the head toward the cursor.
         m.previous = m.position;
         m.body_yaw = 180.0 + x_angle * 20.0;

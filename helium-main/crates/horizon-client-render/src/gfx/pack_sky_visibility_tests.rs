@@ -332,6 +332,7 @@ fn frame<'a>(
         lightning: Default::default(),
         additive: Default::default(),
         see_through: Default::default(),
+        player_labels: &[],
         world_primitives: Default::default(),
         shadow_only: Default::default(),
         celestial,

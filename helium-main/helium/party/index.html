@@ -15,7 +15,8 @@
         ><button id="partyTab">Party</button
         ><button id="friendsTab">Friends</button
         ><button id="skinsTab">Skins</button
-        ><button id="connectionsTab">Connections</button>
+        ><button id="connectionsTab">Connections</button
+        ><button id="radioTab">Radio</button>
       </nav>
     </header>
     <main>
@@ -49,6 +50,19 @@
           ><button>Look up and save</button>
         </form>
         <ul id="tierList"></ul>
+      </section>
+      <section id="radio" hidden>
+        <h1>Radio</h1>
+        <p>Play your own stations while Minecraft is running. Keep this tab open during playback.</p>
+        <form id="radioForm">
+          <label>Station name<input id="radioName" required maxlength="64" /></label>
+          <label>Audio stream URL<input id="radioUrl" type="url" required maxlength="2048" placeholder="https://" /></label>
+          <button>Save station</button>
+        </form>
+        <label>Saved stations<select id="radioStations" disabled></select></label>
+        <div class="row"><button id="radioPlay" disabled>Play station</button><button id="radioStop">Stop</button><button id="radioRemove" disabled>Remove station</button></div>
+        <audio id="radioAudio" controls preload="none"></audio>
+        <p id="radioStatus" role="status"></p>
       </section>
       <section id="party">
         <h1>Party chat</h1>

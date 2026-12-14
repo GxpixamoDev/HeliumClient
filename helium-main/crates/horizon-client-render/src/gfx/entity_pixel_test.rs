@@ -833,6 +833,7 @@ fn probe_frame(hud: &HudBatch) -> super::Frame<'_> {
         lightning: Default::default(),
         additive: &[],
         see_through: &[],
+        player_labels: &[],
         world_primitives: Default::default(),
         celestial: &[],
         stars: None,
@@ -956,4 +957,111 @@ mod instance_run {
         let alpha = |pixels: &[u8]| pixels.iter().skip(3).step_by(4).copied().collect::<Vec<_>>();
         assert_eq!(alpha(&per_copy), alpha(&plain), "a bias-0 mark must not change alpha");
     }
+}
+
+#[cfg(test)]
+#[test]
+fn helium_player_labels_keep_their_display_pixels_and_test_scaled_world_depth() {
+    // An asymmetric 4x4 glyph with transparent holes makes a blurry or misplaced edge visible.
+    let atlas: Vec<u8> = [1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0]
+        .into_iter()
+        .flat_map(|alpha| [255, 255, 255, alpha * 255])
+        .collect();
+    let frame = software_frame([4, 4], &atlas, Mat4::IDENTITY, 1., [SIZE, SIZE]).unwrap();
+    let device = &frame.device;
+    let reuse = reuse::Reuse::default();
+    let mut labels = player_labels::PlayerLabels::new(
+        device,
+        &reuse.on(device),
+        &frame.bindings,
+        frame.color.format(),
+    );
+    let indices = Renderer::quad_indices(device, 1).unwrap();
+    let mut uploads = upload::Uploads::new(device);
+    let mut draw = |size: u32, world_depth: f32, layer: u32| {
+        let mut encoder = device.create_command_encoder(&Default::default());
+        let depth = device
+            .create_texture(&wgpu::TextureDescriptor {
+                label: Some("Scaled terrain in label test"),
+                size: wgpu::Extent3d {
+                    width: size,
+                    height: size,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Depth32Float,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            })
+            .create_view(&Default::default());
+        let target = frame.color.create_view(&Default::default());
+        // The test clears different-sized attachments separately, just as world and overlay do.
+        drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Test world depth"),
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &depth,
+                depth_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(world_depth),
+                    store: wgpu::StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        }));
+        drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Clear test screen"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &target,
+                resolve_target: None,
+                depth_slice: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            ..Default::default()
+        }));
+        let vertices = [
+            [-0.53, -0.47, 0., 1.],
+            [0.47, -0.47, 1., 1.],
+            [0.47, 0.53, 1., 0.],
+            [-0.53, 0.53, 0., 0.],
+        ]
+        .map(|[x, y, u, v]| Vertex {
+            pos: [x, y, 0.5],
+            uv: [u, v],
+            color: u32::MAX,
+            layer,
+            light: 0xffff,
+            ..Vertex::zeroed()
+        });
+        labels.prepare(
+            device,
+            &mut uploads,
+            &mut encoder,
+            &vertices,
+            Mat4::IDENTITY,
+            &depth,
+        );
+        labels.draw(&mut encoder, &target, &frame.group, &indices, 1);
+        uploads.finish(&encoder);
+        readback(&frame, encoder).unwrap()
+    };
+    let full = draw(SIZE, 0.0, 0);
+    let lit = |image: &[u8]| image.chunks_exact(4).filter(|rgba| rgba[0] > 100).count();
+    assert!(lit(&full) > 20);
+    assert_eq!(full, draw(SIZE * 3 / 4, 0.0, 0));
+    assert_eq!(full, draw(SIZE / 2, 0.0, 0));
+    assert_eq!(
+        lit(&draw(SIZE / 2, 0.8, 0)),
+        0,
+        "a wall hides a depth-tested crouching name"
+    );
+    assert!(
+        lit(&draw(SIZE / 2, 0.8, 2)) > 20,
+        "the explicit see-through layer remains visible"
+    );
 }

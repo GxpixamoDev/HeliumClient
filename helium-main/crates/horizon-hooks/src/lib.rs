@@ -107,6 +107,9 @@ pub trait Hooks: Sync {
     /// changes, not every frame. Splitscreen: the first player's only.
     fn activity(&self, _now: Activity) {}
 
+    /// The primary player and camera for optional positional voice while connected to a server.
+    fn positional_audio(&self, _scene: Option<&AudioScene<'_>>) {}
+
     /// Where a game started without its prepared files (run by hand, not from a launcher) sends
     /// the player for them: the screen's text and its button. The first hook that answers is
     /// used; with none, the screen says how to prepare the files and opens no page. Asked once,
@@ -155,6 +158,16 @@ impl Client {
     pub fn new(automated: bool) -> Self {
         Self { automated }
     }
+}
+
+/// Multiplayer audio coordinates in blocks and Minecraft yaw/pitch in degrees.
+pub struct AudioScene<'a> {
+    pub server: &'a str,
+    pub dimension: &'a str,
+    pub avatar: [f64; 3],
+    pub aim: [f32; 2],
+    pub camera: [f64; 3],
+    pub look: [f32; 2],
 }
 
 /// What the player is doing ([`Hooks::activity`]).
@@ -318,6 +331,14 @@ pub mod engine {
             drop(last);
             for h in hooks {
                 h.activity(now);
+            }
+        }
+    }
+
+    pub fn positional_audio(scene: Option<&AudioScene<'_>>) {
+        if seat() == 0 {
+            for part in all() {
+                part.positional_audio(scene);
             }
         }
     }

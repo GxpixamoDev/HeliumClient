@@ -1213,6 +1213,9 @@ struct Game<'a> {
     luminance: std::cell::OnceCell<horizon_client::dynamic_light::Luminance>,
     /// Name tags drawn over everything (`RenderPipelines.TEXT_SEE_THROUGH`).
     see_through_vertices: Vec<Vertex>,
+    player_label_vertices: Vec<Vertex>,
+    nickname_tick: Option<(u64, bool, bool)>,
+    nickname_seed: std::hash::RandomState,
     /// The first-person player's model, which only a native pack's shadow pass draws.
     shadow_only_vertices: std::cell::RefCell<Vec<Vertex>>,
     /// Runs of `entity_vertices` by entity, for a shader pack's per-entity draws; recorded only
@@ -5208,6 +5211,7 @@ impl Game<'_> {
         batch
     }
     fn hud_layers_into(&mut self, size: [u32; 2], batch: &mut HudBatch) {
+        self.extras.tooltip_scroll.begin_frame();
         self.input_hud_begin();
         batch.reset(size, self.settings.gui_scale_inputs());
         batch.glint_colour = self.pvp_glint_texel();
@@ -5521,6 +5525,7 @@ impl Game<'_> {
                         draws.clear();
                         self.health_hud
                             .layout_health_rows(&inputs, wi, hi, blink, self.settings.extras.compact_hearts, &mut draws);
+                        self.hypixel_vitals(&mut draws);
                         draws.as_slice()
                     }
                 };
@@ -5559,8 +5564,20 @@ impl Game<'_> {
                 if contextual == ContextualBar::JumpableVehicle {
                     g.draw_jump_bar(batch, wi, hi);
                 }
-                if contextual == ContextualBar::Locator {
-                    let (sprite, [x, y, w, h]) = horizon_client::locator_bar::background(wi, hi);
+                let tweaks = &g.settings.extras.pvp.tweaks;
+                let show_locator =
+                    contextual == ContextualBar::Locator && tweaks.locator_bar_scale > 0;
+                let (sprite, [x, y, w, h]) = horizon_client::locator_bar::background(wi, hi);
+                let place_locator = |batch: &mut HudBatch, start| {
+                    batch.position_bar(
+                        start,
+                        [(wi / 2) as f32, y as f32 + h as f32 / 2.],
+                        tweaks.locator_bar_scale,
+                        tweaks.locator_bar_lift,
+                    );
+                };
+                if show_locator {
+                    let start = batch.vertices.len();
                     horizon_client::ui::nine_slice(
                         batch,
                         &g.gui.atlas,
@@ -5571,6 +5588,7 @@ impl Game<'_> {
                         h as f32,
                         u32::MAX,
                     );
+                    place_locator(batch, start);
                 }
                 if has_experience && g.player.is_some() {
                     let atlas = &g.gui.atlas;
@@ -5588,9 +5606,11 @@ impl Game<'_> {
                     );
                     hud_layout::paint_with_scratch(batch, atlas, &draws, &mut glyph_scratch);
                 }
-                if contextual == ContextualBar::Locator {
+                if show_locator {
+                    let start = batch.vertices.len();
                     let draws = g.locator_bar_draws(wi, hi);
                     hud_layout::paint_with_scratch(batch, &g.gui.atlas, &draws, &mut glyph_scratch);
+                    place_locator(batch, start);
                 }
             });
             // Hud.extractHotbarAndDecorations, after the contextual bar: the held item's name,
@@ -5985,6 +6005,18 @@ impl Game<'_> {
         self.mark_entity(out.len(), "minecraft:ominous_item_spawner");
         self.ominous_item_spawner_geometry(camera, alpha, &mut out);
         laps.lap("eg_items_misc");
+        let tweaks = &self.settings.extras.pvp.tweaks;
+        let scaled_models = tweaks.mob_model_size != 100 || tweaks.player_model_size != 100;
+        if scaled_models || self.extras.scaled_models {
+            for mob in &mut self.mobs {
+                mob.extra.display_size_percent = if mob.kind.id == "minecraft:player" {
+                    tweaks.player_model_size
+                } else {
+                    tweaks.mob_model_size
+                };
+            }
+            self.extras.scaled_models = scaled_models;
+        }
         // Mobs and their projectiles (a span each).
         self.mob_geometry(camera, alpha, &mut out);
         self.mark_motion(out.len(), 0);
@@ -6575,9 +6607,11 @@ impl Game<'_> {
         out: &mut Vec<Vertex>,
     ) {
         self.apply_mod_particle_clear();
-        if self.client_particle_count() == 0 {
+        let scale = self.settings.extras.pvp.tweaks.particle_scale;
+        if scale == 0 || self.client_particle_count() == 0 {
             return;
         }
+        self.particles.display_scale = f32::from(scale) / 100.;
         let first = out.len();
         let skin = self.skin_frame.borrow().mark();
         let outline_jobs = self.skin_frame.borrow().outline_jobs.len();
@@ -7161,6 +7195,7 @@ impl Game<'_> {
         self.levels.clear();
         self.entity_vertices.clear();
         self.see_through_vertices.clear();
+        self.player_label_vertices.clear();
         self.glowing_vertices.get_mut().clear();
         self.shadow_only_vertices.get_mut().clear();
         self.clear_entity_marks();
@@ -8660,6 +8695,7 @@ impl Game<'_> {
     }
 
     fn render(&mut self) -> Result<bool> {
+        self.sync_helium_nicknames();
         if self.screenshot_sequence.is_some() {
             return self.render_sequence_frame();
         }
@@ -8949,6 +8985,23 @@ impl Game<'_> {
         pr.lap("pr_camera");
         self.audio
             .set_listener([camera.x, camera.y, camera.z], view_yaw, view_pitch);
+        let audio_scene = self
+            .server_address()
+            .zip(self.remote.as_ref().filter(|r| r.external_server))
+            .zip(self.player.as_ref())
+            .map(|((server, remote), player)| horizon_hooks::AudioScene {
+                server,
+                dimension: if remote.level.is_empty() {
+                    self.dim.id()
+                } else {
+                    remote.level.as_str()
+                },
+                avatar: [player.position.x, player.position.y, player.position.z],
+                aim: [self.yaw, self.pitch],
+                camera: camera.to_array(),
+                look: [view_yaw, view_pitch],
+            });
+        horizon_hooks::engine::positional_audio(audio_scene.as_ref());
         pr.lap("pr_listener");
         let block = [
             camera.x.floor() as i32,
@@ -9359,6 +9412,7 @@ impl Game<'_> {
         let mut visible_static_block_entity_sections = Vec::new();
         let mut static_block_entity_stats = StaticCacheFrameStats::default();
         self.see_through_vertices.clear();
+        self.player_label_vertices.clear();
         self.glowing_vertices.get_mut().clear();
         self.shadow_only_vertices.get_mut().clear();
         pr.lap("pr_entity_setup");
@@ -9462,6 +9516,7 @@ impl Game<'_> {
             .then(|| self.border_draw(camera.to_array(), alpha as f32))
             .flatten();
         let see_through = std::mem::take(&mut self.see_through_vertices);
+        let player_labels = std::mem::take(&mut self.player_label_vertices);
         pr.lap("pr_weather_border");
         if title {
             self.dynamic_lights.clear();
@@ -9603,6 +9658,7 @@ impl Game<'_> {
             },
             additive: &additive,
             see_through: &see_through,
+            player_labels: &player_labels,
             world_primitives: world_geometry.batch_with(&self.pack.render.mod_pipelines),
             shadow_only: &shadow_only,
             celestial: if self.settings.horizon.sky || title {
@@ -9712,6 +9768,7 @@ impl Game<'_> {
             skin.handed();
         }
         *self.skin_frame.get_mut() = skin;
+        self.player_label_vertices = player_labels;
         self.see_through_vertices = see_through;
         result
     }
@@ -10406,6 +10463,18 @@ impl Game<'_> {
                         && self.container_mouse_input_pre(post)
                     {
                         mouse_post = None;
+                        return Ok(());
+                    }
+                    if self.settings.extras.pvp.tweaks.scroll_tooltips
+                        && !self.prompt_open()
+                        && self.screen != Screen::Playing
+                        && self.extras.tooltip_scroll.wheel(
+                            self.cursor,
+                            scaled(raw_x) as f32,
+                            d,
+                            self.modifiers.shift_key(),
+                        )
+                    {
                         return Ok(());
                     }
                     // A prompt is vanilla's `Minecraft.screen`, the only one MouseHandler.onScroll
@@ -11687,6 +11756,9 @@ impl<'a> Game<'a> {
             dynamic_lights: Vec::new(),
             luminance: Default::default(),
             see_through_vertices: Vec::new(),
+            player_label_vertices: Vec::new(),
+            nickname_tick: None,
+            nickname_seed: Default::default(),
             shadow_only_vertices: Default::default(),
             entity_spans: Default::default(),
             entity_motion: Default::default(),

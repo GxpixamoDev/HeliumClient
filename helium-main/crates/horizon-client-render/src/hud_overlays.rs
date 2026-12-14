@@ -723,8 +723,16 @@ pub fn sidebar(
     background: u32,
     header: u32,
 ) -> Vec<GuiDraw> {
-    use crate::scoreboard::NumberFormat;
-    let format = objective.format_or_default(NumberFormat::sidebar_default());
+    sidebar_names(w, h, board, objective, font, background, header, |text| {
+        text
+    })
+}
+
+/// Rows that can appear on the client sidebar, in the same order as the HUD.
+pub fn visible_sidebar_entries(
+    board: &crate::scoreboard::Scoreboard,
+    objective: &crate::scoreboard::Objective,
+) -> Vec<crate::scoreboard::ScoreEntry> {
     let mut entries: Vec<_> = board
         .list_scores(&objective.name)
         .into_iter()
@@ -737,6 +745,22 @@ pub fn sidebar(
             .then_with(|| compare_ignore_case(&a.owner, &b.owner))
     });
     entries.truncate(15);
+    entries
+}
+
+pub fn sidebar_names(
+    w: i32,
+    h: i32,
+    board: &crate::scoreboard::Scoreboard,
+    objective: &crate::scoreboard::Objective,
+    font: &Font,
+    background: u32,
+    header: u32,
+    display: impl Fn(Text) -> Text,
+) -> Vec<GuiDraw> {
+    use crate::scoreboard::NumberFormat;
+    let format = objective.format_or_default(NumberFormat::sidebar_default());
+    let entries = visible_sidebar_entries(board, objective);
     // Font draws each literal through StringDecomposer.iterateFormatted:
     // legacy `§` codes style what follows and are not drawn.
     let rows: Vec<(Text, Text, i32)> = entries
@@ -747,12 +771,13 @@ pub fn sidebar(
                 None => e.owner_name(),
             }
             .resolve_legacy();
-            let score = e.format_value(&format).resolve_legacy();
+            let name = display(name);
+            let score = display(e.format_value(&format).resolve_legacy());
             let score_width = width(font, &score);
             (name, score, score_width)
         })
         .collect();
-    let title = objective.display_text().resolve_legacy();
+    let title = display(objective.display_text().resolve_legacy());
     let title_width = width(font, &title);
     let spacer = font.width(": ") as i32;
     let mut biggest = title_width;

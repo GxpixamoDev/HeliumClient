@@ -15,13 +15,13 @@ export HELIUM_BUNDLED_CLIENT=1
 if "$bin/media-tools/ffmpeg" -version >/dev/null 2>&1 && "$bin/media-tools/ffprobe" -version >/dev/null 2>&1; then
     export PATH="$bin/media-tools:$PATH"
 fi
-version="$HORIZON_LAUNCHER_HOME/versions/helium-26.4.4"
+version="$HORIZON_LAUNCHER_HOME/versions/helium-26.4.6"
 resources="$version/.local/horizon-client/26.4"
 case "${1:-}" in
     --friend-directory|--network-server) exec node "$root/helium/party/directory.mjs" ;;
 esac
 case "${1:-}" in
-    --party|--friends|--skins|--client-mods|--connections) exec node "$root/helium/party/start.mjs" "$@" ;;
+    --party|--radio|--friends|--skins|--client-mods|--connections) exec node "$root/helium/party/start.mjs" "$@" ;;
 esac
 if [ -f "$HORIZON_LAUNCHER_HOME/helium-connections.json" ]; then
     if saved=$(node "$root/helium/party/connection-values.mjs"); then

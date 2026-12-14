@@ -7,6 +7,7 @@
 //! client predicts its own movement; the server stays authoritative for
 //! everything else.
 mod selector_metadata;
+mod worldedit;
 use selector_metadata::hurt_sound_for;
 mod attack_target;
 mod break_prediction;
@@ -488,6 +489,8 @@ pub(super) struct Remote {
     pub session: Session,
     /// A network session, not the integrated server's memory connection or a replay.
     pub(super) external_server: bool,
+    cui: horizon_client_render::worldedit_cui::Selections,
+    cui_announced: bool,
     pub brand: String,
     /// A `Brand` event arrived: vanilla's `serverBrand` is non-null from then on, even when the
     /// server sent an empty brand. The `"unknown"` placeholder in `brand` before that is internal
@@ -883,6 +886,58 @@ mod wire;
 // The `Game` methods moved into the files above stay here as the mod points they were, by name, module path and
 // signature; each forwards to its body in its file.
 impl Game<'_> {
+    pub(in crate::game) fn sync_helium_nicknames(&mut self) {
+        use std::hash::BuildHasher;
+        let extras = &self.settings.extras;
+        let mode = (
+            self.visual_ticks(),
+            extras.hide_own_identity,
+            extras.hide_other_identities,
+        );
+        if self.nickname_tick == Some(mode) || (!mode.1 && !mode.2 && self.nickname_tick.is_none())
+        {
+            return;
+        }
+        self.nickname_tick = (mode.1 || mode.2).then_some(mode);
+        let mut names = horizon_client_render::nicknames::Nicknames::default();
+        let own = self.own_profile_name();
+        if mode.2 {
+            let others = self.remote.iter().flat_map(|r| r.players.values()).chain(
+                self.lan
+                    .iter()
+                    .flat_map(|l| l.hub.guests.iter().map(|g| &g.name)),
+            );
+            for name in others.filter(|name| !name.eq_ignore_ascii_case(&own)) {
+                let hash = self.nickname_seed.hash_one(name);
+                names.insert(name, format!("Player-{:08X}", hash as u32));
+            }
+        }
+        if mode.1 {
+            let you =
+                horizon_client::text::Text::translate_with_fallback("helium.nick.you", "You", &[])
+                    .plain();
+            names.insert(&own, you);
+        }
+        self.ui.chat.set_nicknames(&self.gui.atlas, names);
+    }
+    fn mask_player_skin(&self, uuid: u128) -> bool {
+        let local = self.remote.as_ref().map_or_else(
+            || {
+                self.level.player_uuid.map_or(0, |words| {
+                    words
+                        .into_iter()
+                        .fold(0u128, |value, word| value << 32 | u128::from(word as u32))
+                })
+            },
+            |r| r.profile,
+        );
+        if uuid == local {
+            self.settings.extras.hide_own_identity
+        } else {
+            self.settings.extras.hide_other_identities
+        }
+    }
+
     // connection.rs
     pub(super) fn remote_sound_name(
         &self,

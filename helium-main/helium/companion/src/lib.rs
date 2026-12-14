@@ -1,12 +1,17 @@
 mod camera;
 mod chat;
+mod chat_actions;
 mod hotbar;
+mod item_tracker;
 mod items;
+mod kill_sound;
 mod location;
 mod markers;
 mod nearby;
+mod outline;
 mod party;
 mod quick_text;
+mod quickplay;
 mod screens;
 mod tiers;
 mod tracker;
@@ -25,6 +30,11 @@ const SETTINGS: &[(&str, bool)] = &[
     ("entity", true),
     ("direction", false),
     ("world_clock", false),
+    ("day_count", false),
+    ("height_limit", false),
+    ("view_angles", false),
+    ("momentum", false),
+    ("healing_count", false),
     ("minimap", false),
     ("map_round", true),
     ("map_rotate", false),
@@ -38,6 +48,10 @@ const SETTINGS: &[(&str, bool)] = &[
     ("quiet_tutorials", false),
     ("player_model", false),
     ("inventory_count", false),
+    ("item_tracker", false),
+    ("chat_actions", false),
+    ("kill_sound", false),
+    ("combat_stats", false),
     ("totem_count", false),
     ("container_preview", false),
     ("item_details", false),
@@ -55,15 +69,21 @@ const SETTINGS: &[(&str, bool)] = &[
 #[derive(Default)]
 struct State {
     last_poll: u64,
+    item_tracker: item_tracker::ItemTracker,
+    combat_stats: kill_sound::CombatStats,
+    height_grid: Option<([i32; 3], i32)>,
     last_settings: Option<u64>,
     enabled: BTreeSet<&'static str>,
     camera: camera::Perspective,
     target_outline: Option<u32>,
     outline_color: u32,
+    species: outline::Species,
+    hand_animation: usize,
     zoom: zoom::Session,
     map: Option<Minimap>,
     hotbar: hotbar::Hotbar,
     quick_text: quick_text::QuickText,
+    chat_actions: chat_actions::ChatActions,
     labels: Vec<String>,
     tiers: tiers::Tiers,
     started: Option<u64>,
@@ -74,7 +94,7 @@ struct State {
     open_page: Option<Page>,
     page: Page,
     screen: Option<CompanionScreen>,
-    message: Option<String>,
+    action: Option<screens::Action>,
 }
 
 #[derive(Default)]
@@ -96,6 +116,10 @@ impl State {
                 if host.setting_bool(key).unwrap_or(fallback) {
                     self.enabled.insert(key);
                 }
+            }
+            self.hand_animation = host.setting_choice("hand_animation").unwrap_or(0) as usize;
+            if self.enabled.contains("target_outline") {
+                self.species.load(host);
             }
             self.outline_color = match host.setting_choice("outline_color").unwrap_or(0) {
                 1 => 0xFFB347,
@@ -145,7 +169,9 @@ impl State {
                 _ => {}
             }
         }
-        if (direction || saturation || light)
+        let angles = self.enabled.contains("view_angles");
+        let momentum = self.enabled.contains("momentum");
+        if (direction || saturation || light || angles || momentum)
             && let Some(player) = host.local_player()
         {
             if light
@@ -161,6 +187,25 @@ impl State {
                 let label = host.translate("helium_companion.light").unwrap_or_default();
                 self.labels.push(format!("{label}  {block} / {sky}"));
             }
+            if angles && let Some([yaw, pitch]) = player.entity().rotation(host) {
+                let label = host
+                    .translate("helium_companion.view_angles")
+                    .unwrap_or_default();
+                let yaw = (yaw + 180.).rem_euclid(360.) - 180.;
+                self.labels
+                    .push(format!("{label}  {yaw:.1}° / {pitch:.1}°"));
+            }
+            if momentum && let Some([x, y, z]) = player.entity().velocity(host) {
+                let label = host
+                    .translate("helium_companion.momentum")
+                    .unwrap_or_default();
+                self.labels.push(format!(
+                    "{label}  X {:.1}  Y {:.1}  Z {:.1} m/s",
+                    x * 20.,
+                    y * 20.,
+                    z * 20.
+                ));
+            }
             if direction && let Some([yaw, _]) = player.entity().rotation(host) {
                 let bearing = (yaw + 180.).rem_euclid(360.);
                 let direction = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -171,6 +216,40 @@ impl State {
                 let label = host.translate("helium_companion.food").unwrap_or_default();
                 self.labels.push(format!("{label}  {:.1}", food.saturation));
             }
+        }
+        self.height_grid = None;
+        if self.enabled.contains("height_limit")
+            && let Some(player) = host.local_player()
+        {
+            let entity = player.entity();
+            if let Some([x, y, z]) = entity.block_position(host)
+                && let Some((min_y, height)) =
+                    entity.level(host).and_then(|level| level.height(host))
+            {
+                let ceiling = min_y.saturating_add(height);
+                let last = ceiling.saturating_sub(1);
+                let label = host
+                    .translate("helium_companion.height_limit")
+                    .unwrap_or_default();
+                self.labels.push(format!(
+                    "{label}  Y {last}  ({:+})",
+                    last.saturating_sub(y)
+                ));
+                if y.abs_diff(ceiling) <= 8 {
+                    let radius =
+                        host.setting_f64("height_range").unwrap_or(4.).clamp(1., 8.) as i32;
+                    self.height_grid = Some(([x, ceiling, z], radius));
+                }
+            }
+        }
+        if self.enabled.contains("day_count")
+            && let Some(clock) = host.clock()
+        {
+            let label = host
+                .translate("helium_companion.day_count")
+                .unwrap_or_default();
+            self.labels
+                .push(format!("{label}  {}", clock.day_time.div_euclid(24000)));
         }
         if self.enabled.contains("world_clock")
             && let Some(clock) = host.clock()
@@ -194,13 +273,32 @@ impl State {
                 ms / 100 % 10
             ));
         }
-        if self.enabled.contains("inventory_count") || self.enabled.contains("totem_count") {
+        if self.enabled.contains("inventory_count")
+            || self.enabled.contains("totem_count")
+            || self.enabled.contains("healing_count")
+        {
             items::counts(
                 host,
                 self.enabled.contains("inventory_count"),
                 self.enabled.contains("totem_count"),
+                self.enabled.contains("healing_count"),
                 &mut self.labels,
             );
+        }
+        if self.enabled.contains("combat_stats") {
+            let stats = &self.combat_stats;
+            let title = host
+                .translate("helium_companion.combat_stats")
+                .unwrap_or_default();
+            self.labels.push(format!(
+                "{title}  {} / {} / {}",
+                stats.kills, stats.deaths, stats.streak
+            ));
+        }
+        if self.enabled.contains("item_tracker") {
+            self.item_tracker.sample(host, now, &mut self.labels);
+        } else {
+            self.item_tracker = item_tracker::ItemTracker::default();
         }
         if self.enabled.contains("locator_players") {
             tracker::update(host, &mut self.labels);
@@ -238,9 +336,9 @@ impl Companion {
         let Some(screen) = &mut state.screen else {
             return Flow::Continue;
         };
-        let (outcome, message) = screen.input(action);
-        if let Some(message) = message {
-            state.message = Some(message);
+        let (outcome, selection) = screen.input(action);
+        if selection.is_some() {
+            state.action = selection;
         }
         if outcome.handled() {
             Flow::Cancel
@@ -259,6 +357,7 @@ impl Hooks for Companion {
             ("keys", "key.keyboard.unknown"),
             ("snap", "key.keyboard.unknown"),
             ("timer", "key.keyboard.unknown"),
+            ("quickplay", "key.keyboard.unknown"),
             ("hypixel_location", "key.keyboard.unknown"),
         ]
         .into_iter()
@@ -280,6 +379,9 @@ impl Hooks for Companion {
         ));
         for (key, min, max, step, default) in [
             ("zoom_sensitivity", 0.1, 1.0, 0.1, 1.0),
+            ("item_tracker_duration", 0.1, 30., 0.1, 5.),
+            ("kill_sound_volume", 0., 1., 0.1, 0.7),
+            ("height_range", 1., 8., 1., 4.),
             ("map_size", 64., 128., 32., 64.),
             ("map_scale", 0.5, 4., 0.5, 2.),
         ] {
@@ -299,9 +401,21 @@ impl Hooks for Companion {
             1,
         ));
         let _ = reg.register_setting(SettingSpec::choice(
+            "hand_animation",
+            format!("{ID}.hand_animation"),
+            ["default", "short_swing", "sweep", "lowered"].map(|name| format!("{ID}.pose_{name}")),
+            0,
+        ));
+        let _ = reg.register_setting(SettingSpec::choice(
             "outline_color",
             format!("{ID}.outline_color"),
             ["violet", "amber", "white"].map(|s| format!("{ID}.{s}")),
+            0,
+        ));
+        let _ = reg.register_setting(SettingSpec::choice(
+            "kill_sound_tone",
+            format!("{ID}.kill_sound_tone"),
+            ["arrow", "bell", "orb"].map(|s| format!("{ID}.kill_{s}")),
             0,
         ));
         for (key, default) in [
@@ -376,8 +490,11 @@ impl Hooks for Companion {
             "helium_party <link:word>",
             "helium_chat",
             "helium_location",
+            "helium_quickplay",
+            "helium_outline <species:word> <color:word>",
             "helium_keys",
             "helium_quick <slot:integer> [message:text]",
+            "helium_trigger <slot:integer> <action:text>",
             "helium_lock <slot:word>",
         ] {
             event.commands.push(Command::new(usage));
@@ -420,6 +537,15 @@ impl Hooks for Companion {
                     .edit(host, cmd.strip_prefix("helium_quick").unwrap_or("").trim());
                 notice(host, result.err().unwrap_or("helium_companion.quick_saved"));
             }
+            cmd if cmd == "helium_trigger" || cmd.starts_with("helium_trigger ") => {
+                let result = state
+                    .chat_actions
+                    .edit(host, cmd.trim_start_matches("helium_trigger"));
+                notice(
+                    host,
+                    result.err().unwrap_or("helium_companion.trigger_saved"),
+                );
+            }
             "helium_keys" => state.open_page = Some(Page::Keys),
             "helium_timer reset" => {
                 state.started = None;
@@ -434,6 +560,24 @@ impl Hooks for Companion {
                     .hotbar
                     .edit(host, cmd.trim_start_matches("helium_lock ").trim());
                 let _ = host.chat_line(line);
+            }
+            cmd if cmd.starts_with("helium_outline ") => {
+                let mut args = cmd.split_whitespace().skip(1);
+                let result = match (args.next(), args.next(), args.next()) {
+                    (Some(kind), Some(color), None) => state.species.edit(host, kind, color),
+                    _ => Err("helium_companion.outline_usage"),
+                };
+                notice(
+                    host,
+                    result.err().unwrap_or("helium_companion.outline_saved"),
+                );
+            }
+            "helium_quickplay" => {
+                if quickplay::on_hypixel(host) {
+                    state.open_page = Some(Page::Quickplay);
+                } else {
+                    notice(host, "helium_companion.only_hypixel");
+                }
             }
             "helium_location" => {
                 if let Err(key) = state.location.request(host) {
@@ -493,6 +637,13 @@ impl Hooks for Companion {
         }
         if host.playing() {
             state.quick_text.tick(host);
+            if host.consume_click(ID, "quickplay") {
+                if quickplay::on_hypixel(host) {
+                    state.open_page = Some(Page::Quickplay);
+                } else {
+                    notice(host, "helium_companion.only_hypixel");
+                }
+            }
             if host.consume_click(ID, "hypixel_location")
                 && let Err(key) = state.location.request(host)
             {
@@ -530,13 +681,16 @@ impl Hooks for Companion {
             host.mod_screen_open(ID);
             state = self.0.lock().unwrap();
         }
-        if let Some(message) = state.message.take() {
-            match state
-                .link
-                .as_mut()
-                .ok_or("helium_companion.party_enable")
-                .and_then(|link| link.send(host, &message))
-            {
+        if let Some(action) = state.action.take() {
+            let result = match action {
+                screens::Action::Message(message) => state
+                    .link
+                    .as_mut()
+                    .ok_or("helium_companion.party_enable")
+                    .and_then(|link| link.send(host, &message)),
+                screens::Action::Join(queue) => quickplay::join(host, queue),
+            };
+            match result {
                 Ok(()) => {
                     state.screen = None;
                     drop(state);
@@ -574,10 +728,12 @@ impl Hooks for Companion {
         state.open_page = None;
         state.markers = Markers::default();
         state.location = location::Location::default();
+        state.item_tracker = item_tracker::ItemTracker::default();
+        state.combat_stats = kill_sound::CombatStats::default();
         state.target_outline = None;
         state.labels.clear();
         state.screen = None;
-        state.message = None;
+        state.action = None;
     }
 
     fn gui_render_post(&self, host: &dyn ClientHost, event: &mut GuiRenderPostEvent<'_>) {
@@ -629,6 +785,20 @@ impl Hooks for Companion {
         if event.stage == RenderLevelStage::AfterLevel {
             let state = self.0.lock().unwrap();
             state.markers.draw(event.draw);
+            if let Some(([x, y, z], r)) = state.height_grid {
+                let (x, y, z, r) = (f64::from(x), f64::from(y), f64::from(z), f64::from(r));
+                let mut lines = Vec::with_capacity((r as usize + 1) * 4);
+                for i in 0..=2 * r as i32 + 1 {
+                    let offset = f64::from(i) - r;
+                    for (a, b) in [
+                        ([x + offset, y, z - r], [x + offset, y, z + r + 1.]),
+                        ([x - r, y, z + offset], [x + r + 1., y, z + offset]),
+                    ] {
+                        lines.push(WorldLine::new(a, b, 0xc0ffb347, 1., WorldDepth::Tested));
+                    }
+                }
+                let _ = event.draw.lines(&lines);
+            }
         }
     }
 
@@ -637,7 +807,50 @@ impl Hooks for Companion {
         host: &mut dyn ClientHost,
         event: &mut ClientChatReceivedEvent<'_>,
     ) -> Flow {
+        if !event.overlay
+            && host.setting_bool("chat_actions").unwrap_or(false)
+            && let Ok(message) = host.text_string(event.message)
+        {
+            let now = host.millis();
+            let mut state = self.0.lock().unwrap();
+            let actions = state.chat_actions.received(host, &message, now);
+            for action in &actions {
+                match action {
+                    chat_actions::Action::Start => {
+                        state.started.get_or_insert(now);
+                    }
+                    chat_actions::Action::Pause => {
+                        if let Some(at) = state.started.take() {
+                            state.elapsed += now.saturating_sub(at);
+                        }
+                    }
+                    chat_actions::Action::Bell => {}
+                }
+            }
+            drop(state);
+            if actions.contains(&chat_actions::Action::Bell) {
+                let _ = host.play_local_sound(
+                    &mod_api::SoundPlay::ui("minecraft:block.note_block.bell"),
+                    0,
+                );
+            }
+        }
         if event.system && !event.overlay {
+            let sound = host.setting_bool("kill_sound").unwrap_or(false);
+            if (sound || host.setting_bool("combat_stats").unwrap_or(false))
+                && let Some(player) = host.local_player()
+            {
+                let credited = self
+                    .0
+                    .lock()
+                    .unwrap()
+                    .combat_stats
+                    .record(event.message, player.uuid());
+                if credited && sound {
+                    kill_sound::play(host);
+                }
+            }
+
             let mut state = self.0.lock().unwrap();
             if state.location.waiting(host.millis())
                 && let Ok(line) = host.text_string(event.message)
@@ -663,13 +876,36 @@ impl Hooks for Companion {
         Flow::Continue
     }
 
+    fn render_hand(&self, _: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {
+        let preset = self.0.lock().unwrap().hand_animation;
+        let hand = &mut event.render;
+        let arc = (std::f32::consts::PI * hand.swing.clamp(0., 1.)).sin();
+        match preset {
+            1 => {
+                hand.translation[2] += 0.10 * arc;
+                hand.rotation[0] += 12. * arc;
+            }
+            2 => {
+                let side = if hand.hand == Hand::Main { 1. } else { -1. };
+                hand.rotation[2] += 24. * arc * side;
+                hand.translation[1] += 0.05 * arc;
+            }
+            3 => {
+                hand.translation[1] -= 0.12;
+                hand.rotation[0] -= 5. * arc;
+            }
+            _ => (),
+        }
+        Flow::Continue
+    }
+
     fn entity_outline(&self, _: &dyn ClientHost, event: &mut EntityOutlineEvent<'_>) {
         let state = self.0.lock().unwrap();
         if state.target_outline == Some(event.entity_id)
             && event.kind != "minecraft:player"
             && event.outline.is_none()
         {
-            *event.outline = Some(state.outline_color);
+            *event.outline = state.species.color(event.kind, state.outline_color);
         }
     }
 

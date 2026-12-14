@@ -14,6 +14,7 @@ path = "src/main.rs"
 test = false
 
 [dependencies]
+helium-mumble = { path = "../../helium/mumble" }
 horizon-addresses = { path = "../horizon-addresses" }
 horizon-game = { path = "../horizon-game" }
 horizon-platform = { path = "../horizon-platform" }
