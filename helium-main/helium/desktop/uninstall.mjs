@@ -175,24 +175,22 @@ export async function uninstall(
     } else {
       // Remove the running portable wrapper and Node after Windows releases their handles.
       const { writeFile, mkdtemp } = await import("node:fs/promises");
-      const dir = await mkdtemp(join(tmpdir(), "Helium-uninstall-")),
-        script = join(dir, "remove.ps1");
+      const dir = await mkdtemp(join(tmpdir(), "Helium-uninstall-"));
       const text = [
         "$ErrorActionPreference='Stop'",
         "Set-Location -LiteralPath $env:TEMP",
         "$root=$env:HELIUM_REMOVE_ROOT",
         "$items=(Get-Content -Raw -LiteralPath $env:HELIUM_REMOVE_FILES | ConvertFrom-Json)",
         "foreach($item in $items){$p=Join-Path $root $item; for($n=0;$n -lt 60 -and (Test-Path -LiteralPath $p);$n++){try{[IO.File]::Delete($p)}catch{Start-Sleep -Milliseconds 500}}}",
-        "$dirs=@($items | ForEach-Object {$p=Split-Path (Join-Path $root $_);while($p.Length -gt $root.Length){$p;$p=Split-Path $p}} | Sort-Object Length -Descending -Unique)",
+        "$dirs=@($items | ForEach-Object {$p=Split-Path (Join-Path $root $_);while($p.Length -gt $root.Length){$p;$p=Split-Path $p}} | Sort-Object -Unique | Sort-Object Length -Descending)",
         "foreach($p in @($dirs)+@($root)){try{[IO.Directory]::Delete($p)}catch{}}",
-        "Remove-Item -LiteralPath $env:HELIUM_REMOVE_FILES,$PSCommandPath; [IO.Directory]::Delete($env:HELIUM_REMOVE_TMP)",
+        "Remove-Item -LiteralPath $env:HELIUM_REMOVE_FILES; [IO.Directory]::Delete($env:HELIUM_REMOVE_TMP)",
       ].join("\r\n");
       const list = join(dir, "files.json");
       await writeFile(list, JSON.stringify(manifest.files));
-      await writeFile(script, text);
       const child = spawn(
         "powershell.exe",
-        ["-NoProfile", "-NonInteractive", "-File", script],
+        ["-NoProfile", "-NonInteractive", "-Command", text],
         {
           detached: true,
           stdio: "ignore",
@@ -214,6 +212,12 @@ export async function uninstall(
     const app = resolve(root, "../..");
     if (basename(app) !== "Helium Client.app" || basename(root) !== "Resources")
       throw Error("Unrecognized macOS installation.");
+    if (process.getuid() === 0) {
+      await rm(app, { recursive: true });
+      const receipt = await exec("/usr/sbin/pkgutil", ["--pkg-info", "click.playhelium.client"]).then(() => true, () => false);
+      if (receipt) await exec("/usr/sbin/pkgutil", ["--forget", "click.playhelium.client"]);
+      return;
+    }
     await exec("/usr/bin/osascript", [
       "-e",
       "on run argv",

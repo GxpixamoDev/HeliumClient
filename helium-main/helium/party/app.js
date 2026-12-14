@@ -261,7 +261,11 @@ ws.onmessage = (event) => {
     const select = el("saved"),
       old = select.value;
     select.replaceChildren(
-      ...m.items.map((s) => new Option(s.name + " · " + s.model, s.id)),
+      ...m.items.map((s) => {
+        const option = new Option(s.name + " · " + s.model, s.id);
+        option.dataset.model = s.model;
+        return option;
+      }),
     );
     if (m.items.some((s) => s.id === old)) select.value = old;
     el("remove").disabled = !select.value;
@@ -274,7 +278,6 @@ ws.onmessage = (event) => {
     const image = new Image();
     image.onload = () => {
       if (el("saved").value !== m.id) return;
-      if (m.id !== el("saved").value) return;
       el("wear").disabled = !who?.online || m.skin.model === "cape";
       preview = { image, model: m.skin.model };
       el("rotate").disabled = false;
@@ -374,11 +377,12 @@ el("import").onsubmit = async (e) => {
   }
 };
 el("localWear").onclick = () => {
-  if (who && preview)
+  const selected = el("saved").selectedOptions[0];
+  if (who && selected)
     tell("localLook", {
       uuid: who.uuid,
-      slot: preview.model === "cape" ? "cape" : "skin",
-      id: el("saved").value,
+      slot: selected.dataset.model === "cape" ? "cape" : "skin",
+      id: selected.value,
     });
 };
 for (const [button, slot] of [
