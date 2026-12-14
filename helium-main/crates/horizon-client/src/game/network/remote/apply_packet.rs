@@ -389,11 +389,6 @@ impl Game<'_> {
                             }
                         }
                         r.level_players.insert(p.id, p.uuid);
-                        // ClientLevel.addEntity: a player entity whose
-                        // PlayerInfo the client holds is a seen player.
-                        if r.tab_players.contains_key(&p.uuid) {
-                            r.seen_players.insert(p.uuid);
-                        }
                         // createEntityFromPacket: the player takes the profile of its list entry.
                         match r.players.get(&p.uuid) {
                             Some(name) => r.level_player_names.insert(p.id, name.clone()),

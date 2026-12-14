@@ -461,8 +461,8 @@ impl LeafCullingMode {
         match self {
             LeafCullingMode::Off => "Off",
             LeafCullingMode::Hidden => "Hidden Faces",
-            LeafCullingMode::Solid => "Solid",
-            LeafCullingMode::SolidAggressive => "Solid Aggressive",
+            LeafCullingMode::Solid => "Solid Interior",
+            LeafCullingMode::SolidAggressive => "Solid Interior (Aggressive)",
             LeafCullingMode::Hollow => "Hollow",
         }
     }

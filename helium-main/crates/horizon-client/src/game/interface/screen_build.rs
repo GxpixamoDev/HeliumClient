@@ -1008,9 +1008,9 @@ mod tests {
             ],
             icons: [
                 (173.0, 122.0, "gui/sprites/pause_menu/bug"),
-                (197.0, 122.0, "gui/sprites/pause_menu/social_interactions"),
+                (197.0, 122.0, "gui/sprites/pause_menu/feedback"),
                 (221.0, 122.0, "gui/sprites/friends/friends"),
-                (245.0, 122.0, "gui/sprites/pause_menu/player_reporting"),
+                (245.0, 122.0, "gui/sprites/pause_menu/other_players"),
             ],
         };
         state.sync(

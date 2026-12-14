@@ -76,6 +76,16 @@ fn mesh(
     sy: i32,
     mode: LeafCullingMode,
 ) -> SectionMesh {
+    mesh_leaves(f, region, sy, mode, true)
+}
+
+fn mesh_leaves(
+    f: &Fixture,
+    region: [[Option<&Chunk>; 3]; 3],
+    sy: i32,
+    mode: LeafCullingMode,
+    cutout_leaves: bool,
+) -> SectionMesh {
     let mut mesher = Mesher {
         nether_shading: false,
         shader_pack_lighting: false,
@@ -90,7 +100,7 @@ fn mesh(
         zoom: BiomeZoom::new(0),
         blend_radius: 0,
         smooth_lighting: false,
-        cutout_leaves: true,
+        cutout_leaves,
         opaque_ice: false,
         translucent_layers: &[],
         leaf_culling: mode,
@@ -135,9 +145,31 @@ fn off_draws_every_fancy_leaf_face() {
     let f = fixture();
     let chunk = leaf_cube(&f, 6, 8, BASE, "minecraft:oak_leaves");
     let mesh = mesh(&f, &chunk, around(&chunk), 0, LeafCullingMode::Off);
-    // 27 blocks, six quads each: vanilla's fancy leaves keep the inside.
-    assert_eq!(quads(&mesh), (0, 162));
+    // Six faces per block, plus the 54 exposed backs on the outside of the cube.
+    assert_eq!(quads(&mesh), (0, 216));
     assert_eq!(mesh.translucent.len(), 0);
+}
+
+#[test]
+#[ignore = "daily"]
+fn mixed_leaf_pair_keeps_the_shared_plane_in_fancy_and_closes_all_holes_in_fast() {
+    let f = fixture();
+    let mut chunk = Chunk::empty(0, 0);
+    chunk.set(7, BASE, 8, state(&f, "minecraft:oak_leaves"));
+    chunk.set(8, BASE, 8, state(&f, "minecraft:birch_leaves"));
+    let render = |fancy| mesh_leaves(&f, around(&chunk), 0, LeafCullingMode::Off, fancy);
+    let shared = |mesh: &SectionMesh| {
+        mesh.solid
+            .chunks_exact(4)
+            .filter(|quad| quad.iter().all(|vertex| vertex.pos[0] == 8.0))
+            .count()
+    };
+    let fancy = render(true);
+    assert_eq!(quads(&fancy), (0, 22));
+    assert_eq!(shared(&fancy), 2);
+    let solid = render(false);
+    assert_eq!(quads(&solid), (10, 0));
+    assert_eq!(shared(&solid), 0);
 }
 
 #[test]

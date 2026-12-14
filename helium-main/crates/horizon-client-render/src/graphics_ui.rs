@@ -2779,7 +2779,13 @@ mod tests {
         let item = Item::Horizon(H::LeafCulling);
         assert_eq!(item.switch(&s), None);
         assert_eq!(item.label(&s, &NONE).plain(), "Leaf Culling: Off");
-        for label in ["Hidden Faces", "Solid", "Solid Aggressive", "Hollow", "Off"] {
+        for label in [
+            "Hidden Faces",
+            "Solid Interior",
+            "Solid Interior (Aggressive)",
+            "Hollow",
+            "Off",
+        ] {
             item.cycle(&mut s, false, FB, &NONE);
             assert_eq!(
                 item.label(&s, &NONE).plain(),

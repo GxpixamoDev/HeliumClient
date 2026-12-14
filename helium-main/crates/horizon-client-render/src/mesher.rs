@@ -3367,7 +3367,32 @@ impl Mesher<'_> {
         let own_translucent = self.translucent(own);
         let tile = |t: TileLayer| in_face_pass(t, own, own_translucent);
         match pick {
-            Pick::Keep => self.quad(out, force_solid, own, corners.map(|c| c.0), tint, look),
+            Pick::Keep => {
+                let vertices = corners.map(|c| c.0);
+                self.quad(out, force_solid, own, vertices, tint, look);
+                // The normal terrain pass culls back faces. A fancy leaf at the edge of a
+                // canopy needs its inside visible through the holes on the opposite side.
+                // Adjacent leaves already supply both windings on their common plane.
+                if state.leaves
+                    && self.cutout_leaves
+                    && self.leaf_culling == LeafCullingMode::Off
+                    && !face.opaque
+                    && !own_translucent
+                    && let Some(direction) = q.cull
+                {
+                    let neighbor =
+                        pad.blocks[(cell as isize + OFFSETS[direction as usize]) as usize];
+                    if !self.tables.state_flags[neighbor as usize].is_leaf() {
+                        let inside = [vertices[0], vertices[3], vertices[2], vertices[1]];
+                        let inside_look = if self.looks {
+                            look.piece([(0., 0.), (0., 1.), (1., 1.), (1., 0.)])
+                        } else {
+                            look
+                        };
+                        self.quad(out, false, own, inside, tint, inside_look);
+                    }
+                }
+            }
             Pick::Tile(t) => {
                 let v = corners.map(|c| c.0);
                 self.quad_as(out, force_solid, tile(t), v, false, tint, look);

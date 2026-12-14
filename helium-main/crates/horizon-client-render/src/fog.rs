@@ -445,6 +445,18 @@ pub fn clear_distance_fog(fog: &mut FogData, input: &FogInputs) {
         (fog.environmental_start, fog.environmental_end) = (1e9, 2e9);
     }
 }
+/// Inside covered terrain, fade distant cave shells into a dark background while keeping
+/// nearby caves visible to the spectator. Shorter biome or pack fog still takes precedence.
+pub fn dim_spectator_caves(fog: &mut FogData) {
+    fog.environmental_start = fog.environmental_start.min(12.0);
+    fog.environmental_end = fog.environmental_end.min(48.0);
+    fog.sky_end = fog.sky_end.min(fog.environmental_end);
+    fog.cloud_end = fog.cloud_end.min(fog.environmental_end);
+    for channel in &mut fog.color[..3] {
+        *channel *= 0.08;
+    }
+}
+
 /// What `AtmosphericFogEnvironment.updateRainFogState` eases the rain fog toward: the rain, where
 /// the sky reaches the eye, halved in a biome without precipitation.
 pub fn rain_fog_target(rain: f32, sky_light: u8, biome_rains: bool) -> f32 {
@@ -513,6 +525,33 @@ mod tests {
             fluid_fog: Default::default(),
         }
     }
+    #[test]
+    fn covered_spectator_fog_preserves_closer_limits_and_the_render_distance() {
+        let mut fog = FogData {
+            color: [0.5, 0.25, 1.0, 1.0],
+            environmental_start: 80.0,
+            environmental_end: 512.0,
+            render_distance_start: 100.0,
+            render_distance_end: 128.0,
+            sky_end: 256.0,
+            cloud_end: 512.0,
+        };
+        dim_spectator_caves(&mut fog);
+        assert_eq!(
+            (fog.environmental_start, fog.environmental_end),
+            (12.0, 48.0)
+        );
+        assert_eq!((fog.sky_end, fog.cloud_end), (48.0, 48.0));
+        assert_eq!(
+            (fog.render_distance_start, fog.render_distance_end),
+            (100.0, 128.0)
+        );
+        assert_eq!(fog.color, [0.04, 0.02, 0.08, 1.0]);
+        (fog.environmental_start, fog.environmental_end) = (2.0, 5.0);
+        dim_spectator_caves(&mut fog);
+        assert_eq!((fog.environmental_start, fog.environmental_end), (2.0, 5.0));
+    }
+
     #[test]
     fn lava_fog_starts_when_a_near_plane_corner_dips_under_the_surface() {
         // Flowing lava (amount 4) on y 64: the camera sees its surface at 64 + 4/9.
