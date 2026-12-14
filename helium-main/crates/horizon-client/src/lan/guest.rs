@@ -1651,6 +1651,17 @@ fn builtin_component(
             }
         }
         "minecraft:tool" => write_tool(value, ids, &mut w)?,
+        "minecraft:food" => {
+            use horizon_world::datafix::dynamic::{as_bool, as_float, as_int};
+            let nutrition = as_int(value.get("nutrition"), -1);
+            let saturation = as_float(value.get("saturation"), f32::NAN);
+            if nutrition < 0 || !saturation.is_finite() {
+                return None;
+            }
+            w.varint(nutrition);
+            w.f32(saturation);
+            w.bool(as_bool(value.get("can_always_eat"), false));
+        }
         "minecraft:consumable" => write_consumable(value, ids, &mut w)?,
         "minecraft:bees" => write_bees(value, ids, &mut w)?,
         "minecraft:block_state" => write_block_state(value, &mut w)?,
@@ -2367,6 +2378,7 @@ pub(super) fn network_stack(
             // The client predicts mining with the stack's own tool and shows
             // the stack's own attribute modifiers (#14641).
             ("minecraft:tool", horizon_protocol::item::component::TOOL),
+            ("minecraft:food", horizon_protocol::item::component::FOOD),
             (
                 "minecraft:consumable",
                 horizon_protocol::item::component::CONSUMABLE,
