@@ -26,7 +26,7 @@ def verify_windows_window(app, home):
                HORIZON_NO_AUDIO="1", HORIZON_LAUNCHER_TRASH=str(home), HORIZON_LAUNCHER_CLIPBOARD=str(home),
                HORIZON_LAUNCHER_DESKTOP=str(home), HELIUM_TEST_NATIVE=str(app / "bin/helium-launcher-native.exe"))
     # No subcommand and no parent console, as when opening the installed shortcut.
-    bootstrap = subprocess.Popen([entry], cwd=home, env=env, creationflags=subprocess.DETACHED_PROCESS)
+    bootstrap = subprocess.Popen([entry], cwd=app, env=env, creationflags=subprocess.DETACHED_PROCESS)
     try:
         script = r"""
 $ErrorActionPreference = 'Stop'
@@ -47,6 +47,7 @@ throw 'The installed launcher did not open a visible, responsive Helium Launcher
                        env=env, check=True, timeout=90)
         if bootstrap.wait(timeout=30) != 0:
             raise RuntimeError("The desktop launcher failed after closing its window")
+        print("The installed Helium Launcher window opened, responded and closed cleanly.", flush=True)
     except Exception:
         log = launcher / "logs/desktop-startup.log"
         if log.is_file():
