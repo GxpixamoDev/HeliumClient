@@ -10,6 +10,7 @@ mod markers;
 mod nearby;
 mod outline;
 mod party;
+mod party_markers;
 mod quick_text;
 mod quickplay;
 mod screens;
@@ -56,6 +57,7 @@ const SETTINGS: &[(&str, bool)] = &[
     ("container_preview", false),
     ("item_details", false),
     ("locator_players", false),
+    ("party_pings", true),
     ("reduce_loud", false),
     ("quiet_weather", false),
     ("quiet_portals", false),
@@ -354,6 +356,7 @@ impl Hooks for Companion {
         for (name, default) in [
             ("zoom", "key.keyboard.c"),
             ("party", "key.keyboard.unknown"),
+            ("ping_party", "key.keyboard.unknown"),
             ("keys", "key.keyboard.unknown"),
             ("snap", "key.keyboard.unknown"),
             ("timer", "key.keyboard.unknown"),
@@ -489,6 +492,8 @@ impl Hooks for Companion {
             "helium_timer reset",
             "helium_party <link:word>",
             "helium_chat",
+            "helium_ping [label:text]",
+            "helium_unping",
             "helium_location",
             "helium_quickplay",
             "helium_outline <species:word> <color:word>",
@@ -584,6 +589,22 @@ impl Hooks for Companion {
                     notice(host, key);
                 }
             }
+            cmd if cmd == "helium_ping"
+                || cmd.starts_with("helium_ping ")
+                || cmd == "helium_unping" =>
+            {
+                let label = match cmd {
+                    "helium_unping" => None,
+                    "helium_ping" => Some("Ping"),
+                    _ => cmd.strip_prefix("helium_ping "),
+                };
+                let result = state
+                    .link
+                    .as_mut()
+                    .ok_or("helium_companion.party_enable")
+                    .and_then(|link| link.share(host, label));
+                notice(host, result.err().unwrap_or("helium_companion.ping_sent"));
+            }
             "helium_chat" => {
                 if state.link.is_some() {
                     state.screen = None;
@@ -637,6 +658,14 @@ impl Hooks for Companion {
         }
         if host.playing() {
             state.quick_text.tick(host);
+            if host.consume_click(ID, "ping_party") {
+                let result = state
+                    .link
+                    .as_mut()
+                    .ok_or("helium_companion.party_enable")
+                    .and_then(|link| link.share(host, Some("Ping")));
+                notice(host, result.err().unwrap_or("helium_companion.ping_sent"));
+            }
             if host.consume_click(ID, "quickplay") {
                 if quickplay::on_hypixel(host) {
                     state.open_page = Some(Page::Quickplay);
@@ -730,6 +759,9 @@ impl Hooks for Companion {
         state.location = location::Location::default();
         state.item_tracker = item_tracker::ItemTracker::default();
         state.combat_stats = kill_sound::CombatStats::default();
+        if let Some(link) = &mut state.link {
+            link.clear_markers();
+        }
         state.target_outline = None;
         state.labels.clear();
         state.screen = None;
@@ -785,6 +817,11 @@ impl Hooks for Companion {
         if event.stage == RenderLevelStage::AfterLevel {
             let state = self.0.lock().unwrap();
             state.markers.draw(event.draw);
+            if state.enabled.contains("party_pings")
+                && let Some(link) = &state.link
+            {
+                link.draw_markers(event.draw);
+            }
             if let Some(([x, y, z], r)) = state.height_grid {
                 let (x, y, z, r) = (f64::from(x), f64::from(y), f64::from(z), f64::from(r));
                 let mut lines = Vec::with_capacity((r as usize + 1) * 4);

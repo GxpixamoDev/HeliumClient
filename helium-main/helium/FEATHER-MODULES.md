@@ -1,6 +1,6 @@
 # Feather module coverage in Helium
 
-Feather publishes 92 common module names. Some names describe an entire settings page. The table identifies the behavior available in Helium 26.4.6. [Feather module reference](https://docs.feathermc.com/server-api/mods/)
+Feather publishes 92 common module names. Some names describe an entire settings page. The table identifies the behavior available in Helium 26.4.7. [Feather module reference](https://docs.feathermc.com/server-api/mods/)
 
 | Feather modules | Helium controls and scope |
 | --- | --- |
@@ -14,7 +14,7 @@ Feather publishes 92 common module names. Some names describe an entire settings
 | Auto Perspective, Auto Text, Snaplook, Toggle Sprint, Drop Prevention | Companion provides mount perspective, bound messages/commands, snaplook and hotbar slot locks. Minecraft Controls and Client mods expose toggle sprint and sneak. |
 | Autohide HUD, Boss Bar, Custom F3, Scoreboard, Title Tweaker, UI Scaling, ViewModel | Client mods can hide full vitals and the sidebar, simplify debug output, shrink titles/boss bars and use compact hands. GUI Scale changes interface size. |
 | Brightness, Color Saturation, Custom Fog, FOV Changer, Motion Blur, Time Changer, Weather Changer | Controls are spread across PvP & HUD, Video Settings, Client mods and the Helium-Optics shader. Time and weather overrides apply to the local view. |
-| Inventory, Item Counter, Item Despawn, Item Info, Item Physic, Loot Beams, Shulker Tooltips, Tooltips, Totem, UHC Overlay | Client mods and Companion provide inventory tools, counts, item-detail and container tooltips, drop physics, beams, expiry flashing and resized UHC drops. Expiry flashing uses single-player age. Item details appear in tooltips. |
+| Inventory, Item Counter, Item Despawn, Item Info, Item Physic, Loot Beams, Shulker Tooltips, Tooltips, Totem, UHC Overlay | Client mods and Companion provide inventory tools, counts, item-detail and container tooltips, drop physics, beams, expiry flashing and resized UHC drops. Expiry flashing uses single-player age. Enable Show enchantments on item pickup in Client mods for a four-second readout when you collect an enchanted stack. Food and saturation in item tooltips shows consumable values from the effective food component. |
 | Camera, Custom Chat, Dark Mode, Glint, Screenshot, Tablist | Replay Studio supplies camera tools. Other controls cover chat timestamps/search, dark container panels, quieter glint, screenshot browsing and numeric tab ping. |
 | Backups, Cull Logs, Custom Advancements Screen, Keybind Search, Pack Display, Reconnect | The launcher handles world backups. Client mods includes archived-log cleanup, remaining advancement criteria, active pack and reconnect. Controls has binding search. |
 | Death Info, Team Tracker, Tier Tagger, Toast Control, Voice, Waypoints | Companion includes last-death and manual markers, server locator data, saved vanilla tiers and recipe/tutorial notification switches. Helium Party offers voice and nearby voice for connected participants. |
@@ -34,6 +34,8 @@ The controls above also cover Lunar's public HUD, zoom, freelook, replay, waypoi
 | --- | --- |
 | Action Bar and Locator Bar | In Right Shift → PvP & HUD, adjust each bar’s size and vertical position. Set the locator size to zero to hide its markers and background. |
 | Auto Text Actions | Enable Chat phrase actions in Companion Config. For example, `/helium_trigger 1 start Race begins` starts the stopwatch when that phrase arrives. Use `pause` to pause the stopwatch, `bell` for a local alert or `/helium_trigger 1 off` to clear the slot. |
+| Damage Tint | Right Shift → PvP & HUD → Low health tint. Choose the color, maximum opacity and health threshold in hearts. The screen edges fade in as health falls. |
+| Team View and Markers | In Client mods, Online scoreboard teammates shows the players on your vanilla team who are in the server tab list. Nick Hider applies to the roster. Connect your game to Helium Party, bind Ping block to Helium Party or use `/helium_ping Bridge`. Party members on the same multiplayer server and dimension see your marker for two minutes. A new ping replaces it and `/helium_unping` clears it. |
 | Day Counter | Companion Config → World day shows the day from the world's clock. |
 | Momentum and View Angles | Velocity shows movement on each axis in metres per second. Yaw / pitch shows both angles in degrees. |
 | Height Limit | Build height limit shows the highest placeable Y and distance from it. A depth-tested grid marks the ceiling when the player is within eight blocks. The radius is adjustable. Custom server game-mode ceilings require server data. |

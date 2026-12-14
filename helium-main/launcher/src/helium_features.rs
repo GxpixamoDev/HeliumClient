@@ -66,6 +66,9 @@ const GROUPS: &[Group] = &[
                 "hideOtherIdentities",
                 "Nick Hider: mask other players’ names and skins",
             ),
+            ("foodValues", "Food and saturation in item tooltips"),
+            ("pickupEnchants", "Show enchantments on item pickup"),
+            ("teamRoster", "Online scoreboard teammates"),
             ("hypixelStats", "Hypixel match stats from the sidebar"),
             (
                 "bedwarsVitals",

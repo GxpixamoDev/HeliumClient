@@ -273,7 +273,7 @@ impl SharedLink {
     }
 
     /// Get the status of the shared link. See `Status` for details.
-    pub fn status(&self) -> Status {
+    pub fn status(&self) -> Status<'_> {
         match self.inner {
             Inner::Closed(ref err) => Status::Closed(err),
             Inner::InUse(ref map, _) => {

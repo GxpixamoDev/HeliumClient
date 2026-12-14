@@ -1,6 +1,7 @@
 //! Each launcher party creates its own local directory. Messages reach the tunnel
 //! only through that party. No game-server chat or command packet carries their text.
-use mod_api::{ClientHost, ConfigPath, Text};
+use mod_api::{ClientHost, ConfigPath, Text, WorldDrawContext};
+use crate::party_markers::{Ping, SharedMarker, scope};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
@@ -9,16 +10,25 @@ struct Inbox {
     ack: u64,
     lines: Vec<(u64, String, String)>,
     nearby: Option<Vec<String>>,
+    #[serde(default)]
+    markers: Vec<SharedMarker>,
+    #[serde(default)]
+    markers_enabled: bool,
 }
 
 #[derive(Serialize)]
 struct Outbox<'a> {
     sequence: u64,
-    text: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    text: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    marker: Option<&'a Ping>,
 }
 
 pub struct Link {
     inbox: ConfigPath,
+    markers_enabled: bool,
+    markers: Vec<SharedMarker>,
     outbox: ConfigPath,
     hearing: ConfigPath,
     last_hearing: Option<u64>,
@@ -37,6 +47,8 @@ impl Link {
         let state: Inbox = serde_json::from_slice(&host.data_files().read(&inbox).ok()?).ok()?;
         Some(Self {
             inbox,
+            markers_enabled: state.markers_enabled,
+            markers: Vec::new(),
             outbox,
             hearing: ConfigPath::new(&format!("party-{tag}/near.json")).ok()?,
             last_hearing: None,
@@ -54,6 +66,16 @@ impl Link {
             return false;
         };
         self.ack = state.ack;
+        self.markers_enabled = state.markers_enabled;
+        self.markers = state.markers;
+        if self.markers.len() > 9 {
+            self.markers.clear();
+        }
+        if !self.markers.is_empty() {
+            let current = scope(host);
+            self.markers
+                .retain(|marker| Some(marker.scope.as_str()) == current.as_deref());
+        }
         let now = host.millis();
         if let Some(peers) = &state.nearby {
             if peers.len() <= 9
@@ -78,17 +100,55 @@ impl Link {
         true
     }
 
-    pub fn send(&mut self, host: &dyn ClientHost, text: &str) -> Result<(), &'static str> {
-        if self.sent != self.ack {
-            return Err("helium_companion.party_pending");
+    pub fn clear_markers(&mut self) {
+        self.markers.clear();
+    }
+
+    pub fn draw_markers(&self, draw: &mut dyn WorldDrawContext) {
+        for marker in &self.markers {
+            marker.draw(draw);
         }
+    }
+
+    pub fn share(
+        &mut self,
+        host: &dyn ClientHost,
+        label: Option<&str>,
+    ) -> Result<(), &'static str> {
+        if !self.markers_enabled {
+            return Err("helium_companion.ping_upgrade");
+        }
+        let ping = Ping::new(host, label)?;
+        self.submit(host, None, Some(&ping))
+    }
+
+    pub fn send(&mut self, host: &dyn ClientHost, text: &str) -> Result<(), &'static str> {
         let text = text.trim();
         if text.is_empty() || text.chars().count() > 250 {
             return Err("helium_companion.party_error");
         }
-        let sequence = self.sent + 1;
-        let message = serde_json::to_vec(&Outbox { sequence, text })
-            .map_err(|_| "helium_companion.party_error")?;
+        self.submit(host, Some(text), None)
+    }
+
+    fn submit(
+        &mut self,
+        host: &dyn ClientHost,
+        text: Option<&str>,
+        marker: Option<&Ping>,
+    ) -> Result<(), &'static str> {
+        if self.sent != self.ack {
+            return Err("helium_companion.party_pending");
+        }
+        let sequence = self
+            .sent
+            .checked_add(1)
+            .ok_or("helium_companion.party_error")?;
+        let message = serde_json::to_vec(&Outbox {
+            sequence,
+            text,
+            marker,
+        })
+        .map_err(|_| "helium_companion.party_error")?;
         host.data_files()
             .write(&self.outbox, &message)
             .map_err(|_| "helium_companion.party_error")?;

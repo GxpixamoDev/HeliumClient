@@ -69,12 +69,14 @@ pub(super) struct Pickups {
     pub live: Vec<Pickup>,
     added: Vec<Pickup>,
     /// The particles made so far, by kind of taken entity (for horizon-ctl).
+    pub(in crate::game) enchant_notice: Option<(std::time::Instant, String)>,
     made: std::collections::BTreeMap<&'static str, u64>,
 }
 impl Pickups {
     pub fn clear(&mut self) {
         self.live.clear();
         self.added.clear();
+        self.enchant_notice = None;
     }
     pub fn made(&self) -> &std::collections::BTreeMap<&'static str, u64> {
         &self.made
@@ -112,6 +114,29 @@ impl Game<'_> {
     /// `handleTakeItemEntity`: `particleEngine.add(new ItemPickupParticle(...))` when the
     /// collector is known; it joins the group at the end of the next particle tick.
     pub(in crate::game) fn add_pickup(&mut self, taken: Taken, collector: Collector) {
+        if self.settings.extras.pickup_enchants
+            && matches!(collector, Collector::Player)
+            && let Taken::Item(item) = &taken
+        {
+            let display = horizon_client::item_tooltip::tooltip_display(&item.stack);
+            let enchantments = horizon_client::item_tooltip::enchantment_lines(
+                &item.stack,
+                &display,
+                self.active_enchantment_definitions(),
+            );
+            if !enchantments.is_empty() {
+                let names: Vec<_> = enchantments
+                    .iter()
+                    .take(4)
+                    .map(|(name, _)| name.as_str())
+                    .collect();
+                let title = self.stack_hover_name(&item.stack);
+                self.pickups.enchant_notice = Some((
+                    std::time::Instant::now(),
+                    format!("{title} · {}", names.join(", ")),
+                ));
+            }
+        }
         // The clients add the particle from ClientboundTakeItemEntityPacket;
         // the server's own is never drawn, so a mob's take has to be sent (#12493).
         if let (Collector::Mob(id), Some(host), None) = (collector, &self.lan, &self.remote) {

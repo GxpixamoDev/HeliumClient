@@ -87,6 +87,8 @@ impl Game<'_> {
                 || prefs.target_health
                 || prefs.tnt_timer
                 || prefs.pvp.tweaks.cooldown_hud
+                || prefs.pickup_enchants
+                || prefs.team_roster
                 || prefs.hypixel_stats
                 || prefs.server_tps
                 || prefs.mouse_motion
@@ -112,6 +114,36 @@ impl Game<'_> {
                 for (group, ticks) in groups.iter().take(6) {
                     let name = group.trim_start_matches("minecraft:").replace('_', " ");
                     labels.push(format!("{name}  {:.1} s", f64::from(*ticks) / 20.));
+                }
+            }
+            if prefs.pickup_enchants
+                && let Some((at, message)) = &self.pickups.enchant_notice
+                && now.saturating_duration_since(*at) < Duration::from_secs(4)
+            {
+                labels.push(message.clone());
+            }
+            if prefs.team_roster
+                && let (Some(team), Some(remote)) = (self.player_team(), self.remote.as_ref())
+            {
+                let own = self.acting_player_name();
+                let mut members: Vec<_> = remote
+                    .listed_tab_players()
+                    .into_iter()
+                    .filter(|player| player.name != own && team.players.contains(&player.name))
+                    .map(|player| {
+                        self.chat
+                            .nicknames
+                            .alias(&player.name)
+                            .unwrap_or(&player.name)
+                            .to_owned()
+                    })
+                    .collect();
+                if !members.is_empty() {
+                    members.sort_unstable();
+                    labels.push(format!("Teammates ({})", members.len()));
+                    for group in members[..members.len().min(8)].chunks(4) {
+                        labels.push(group.join(" · "));
+                    }
                 }
             }
             if prefs.hypixel_stats {
