@@ -2691,15 +2691,16 @@ impl HudBatch {
         const CELLS: usize = 12;
         let white = atlas.white;
         let uv = [(white.u0 + white.u1) * 0.5, (white.v0 + white.v1) * 0.5];
-        let strength = (argb >> 24) as f32;
+        let [alpha, red, green, blue] = argb.to_be_bytes();
+        let strength = f32::from(alpha);
         let [w, h] = [self.width, self.height];
         let corner = |x: usize, y: usize| {
             let u = x as f32 / CELLS as f32;
             let v = y as f32 / CELLS as f32;
             let radius = (2. * u - 1.).hypot(2. * v - 1.);
             let t = ((radius - 0.45) / 0.85).clamp(0., 1.);
-            let a = (strength * t * t * (3. - 2. * t)).round() as u32;
-            ([u * w, v * h], (argb & 0x00ff_ffff) | (a << 24))
+            let opacity = (strength * t * t * (3. - 2. * t)).round() as u8;
+            ([u * w, v * h], rgba(red, green, blue, opacity))
         };
         let start = self.vertices.len();
         let mut top = std::array::from_fn::<_, { CELLS + 1 }, _>(|x| corner(x, 0));
@@ -7415,6 +7416,24 @@ texture=wide",
                 );
             }
         }
+    }
+
+    #[test]
+    fn helium_health_vignette_preserves_the_selected_color_and_fades_inward() {
+        let root = two_glyph_font("health-vignette");
+        let atlas = HudAtlas::build(&ResourceSource::directory(root.clone())).unwrap();
+        let _ = fs::remove_dir_all(&root);
+        let mut batch = HudBatch::new(
+            [400, 300],
+            GuiScale {
+                requested: 1,
+                unicode: false,
+            },
+        );
+        batch.health_vignette(&atlas, 0xAA_F4_32_19);
+        let corner = batch.vertices.iter().find(|v| v.pos == [0., 0.]).unwrap();
+        assert_eq!(corner.color.to_le_bytes(), [0xF4, 0x32, 0x19, 0xAA]);
+        assert!(batch.vertices.iter().any(|v| v.color >> 24 == 0));
     }
 
     #[test]
