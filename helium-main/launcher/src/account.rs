@@ -2371,6 +2371,12 @@ pub fn session_for_game(game_home: &Path) -> Result<GameSession, NoOwner> {
     if let Err(e) = accounts.save_renewed() {
         eprintln!("Helium: the accounts are not saved: {e}");
     }
+    let mut env = env;
+    if pass.session.is_none() {
+        env.extend(helium_skin::launch_look(
+            accounts.selected().map_or("local", |a| a.uuid.as_str()),
+        ));
+    }
     Ok(session_file(game_home, pass, env))
 }
 

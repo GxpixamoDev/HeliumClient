@@ -2628,6 +2628,7 @@ dependencies = [
  "tempfile",
  "unicode-bidi",
  "ureq",
+ "url",
  "wgpu",
  "winit",
  "zip",

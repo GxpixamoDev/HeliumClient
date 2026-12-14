@@ -30,7 +30,7 @@ impl Render for Launcher {
         let performance = self.settings.performance();
         // Performance mode's plates are solid: no glass, no blur, nothing sampled from the scene.
         // So are an OLED theme's, over its own black sky.
-        let sunset = self.theme.glass && self.theme.dark && self.theme.scene;
+        let sunset = self.theme.scene;
         glass::set_plain(
             performance || (self.theme.dark && !self.theme.scene),
             self.theme.edge,
@@ -126,6 +126,8 @@ impl Render for Launcher {
             back: window_root::Back {
                 side: t.side,
                 sunset,
+                blur,
+                tint,
                 rains,
                 // The sunset is Home's scenery; elsewhere it is dimmed behind the work.
                 dim: sunset && self.page != Page::Play,

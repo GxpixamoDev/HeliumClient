@@ -149,6 +149,7 @@ pub mod shader_ui;
 pub mod signs;
 pub mod skins;
 pub mod wardrove;
+pub mod wardrove_directory;
 pub mod social;
 pub mod sound_engine;
 pub mod sound_events;

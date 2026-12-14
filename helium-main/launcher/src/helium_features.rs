@@ -209,3 +209,24 @@ pub fn set(key: &str, value: &str) -> Result<(), String> {
     tmp.persist(path).map_err(|e| e.to_string())?;
     Ok(())
 }
+
+/// Check game leases before the desktop wrapper removes launcher-owned data.
+pub fn uninstall_preflight() -> Result<(), String> {
+    let registry =
+        Registry::open().map_err(|e| format!("Could not check game activity ({e:?})."))?;
+    let mut homes = crate::instances::list()
+        .into_iter()
+        .map(|i| i.home)
+        .collect::<Vec<_>>();
+    homes.push(backend::game_home());
+    homes.sort();
+    homes.dedup();
+    for home in homes.into_iter().filter(|p| p.is_dir()) {
+        let tree = cap_std::fs::Dir::open_ambient_dir(&home, cap_std::ambient_authority())
+            .map_err(|e| e.to_string())?;
+        let _claim = registry
+            .lock(&tree, LockMode::Exclusive)
+            .map_err(|_| "Close all running Helium games before uninstalling.".to_owned())?;
+    }
+    Ok(())
+}

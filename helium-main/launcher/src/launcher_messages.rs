@@ -31,11 +31,15 @@ impl Launcher {
             changed = true;
             match msg {
                 Msg::DesktopUpdate(result) => {
-                    self.desktop_updating=false;
+                    self.desktop_updating = false;
                     match result {
                         Ok(true) if !self.desktop_busy() => Self::restart_launcher(cx),
-                        Ok(true) => crate::glass_toast::say(tr("Launcher updated. It will open on your next start.").to_string()),
-                        Ok(false) => crate::glass_toast::say(tr("Your launcher is up to date.").to_string()),
+                        Ok(true) => crate::glass_toast::say(
+                            tr("Launcher updated. It will open on your next start.").to_string(),
+                        ),
+                        Ok(false) => {
+                            crate::glass_toast::say(tr("Your launcher is up to date.").to_string())
+                        }
                         Err(e) => crate::glass_toast::say(e),
                     }
                 }

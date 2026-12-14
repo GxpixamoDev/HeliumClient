@@ -258,7 +258,7 @@ def package(native, output):
         for path in ["helium/brand", "helium/launcher", "helium/shaders", "helium/network", "helium/party", "LICENSES", "mods/horizon/src/test/java/dev/horizonlab/parity"]:
             shutil.copytree(ROOT / path, root / path, ignore=shutil.ignore_patterns("node_modules"))
         node_runtime(temp, root, suffix)
-        for path in ["helium/desktop/start.mjs", "helium/desktop/updates.mjs", "helium/desktop/uninstall.mjs", "helium/platform.mjs", "helium/site/public/village.jpg", "helium/LICENSE", "research-lock.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]:
+        for path in ["helium/desktop/start.mjs", "helium/desktop/updates.mjs", "helium/desktop/uninstall.mjs", "helium/desktop/sessions.mjs", "helium/platform.mjs", "helium/site/public/village.jpg", "helium/LICENSE", "research-lock.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]:
             copy(ROOT / path, root / path)
         copy(ROOT / "helium/README.md", root / "README.md")
         copy(ROOT / "helium/desktop/README.md", root / "START-HERE.md")

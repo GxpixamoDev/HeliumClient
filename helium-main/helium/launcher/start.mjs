@@ -20,7 +20,7 @@ const files = new Map([
   ["/launcher.js", ["helium/launcher/ui.js", "text/javascript"]],
   ["/theme.css", ["helium/launcher/theme.css", "text/css"]],
   ["/mark.png", ["helium/brand/mark-256.png", "image/png"]],
-  ["/scenery.jpg", ["helium/site/public/village.jpg", "image/jpeg"]],
+  ["/scenery.jpg", ["helium/brand/observatory.jpg", "image/jpeg"]],
 ]);
 function reply(res, status, data, type = "application/json") {
   res.writeHead(status, {

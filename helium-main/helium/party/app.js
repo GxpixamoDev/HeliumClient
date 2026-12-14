@@ -230,7 +230,13 @@ ws.onmessage = (event) => {
   }
   if (m.type === "account") {
     who = m.account;
-    el("account").textContent = who.name + (who.online ? " · Minecraft account" : " · Helium appearance");
+    el("account").textContent =
+      who.name + (who.online ? " · Minecraft account" : " · Helium appearance");
+    el("worn").textContent =
+      "Helium skin · " +
+      (who.skin || "Default") +
+      "   /   Cape · " +
+      (who.cape || "Default");
     el("officialCapeArea").hidden = !who.online;
     el("localWear").disabled = !el("saved").value;
     el("wear").hidden = !who.online;
@@ -243,7 +249,12 @@ ws.onmessage = (event) => {
     el("directory").value = m.value.directory || "";
   }
   if (m.type === "officialCapes" && who?.online) {
-    el("ownedCapes").replaceChildren(new Option("No official cape","none"),...(m.items || []).map(c=>new Option(c.alias || c.id,c.id,false,c.state==="ACTIVE")));
+    el("ownedCapes").replaceChildren(
+      new Option("No official cape", "none"),
+      ...(m.items || []).map(
+        (c) => new Option(c.alias || c.id, c.id, false, c.state === "ACTIVE"),
+      ),
+    );
     el("officialCape").disabled = false;
   }
   if (m.type === "skins") {
@@ -341,7 +352,10 @@ el("import").onsubmit = async (e) => {
     const file = el("file").files[0];
     if (file.size > 65536) throw Error("Choose a PNG smaller than 64 KiB.");
     const image = await createImageBitmap(file);
-    if (image.width !== 64 || ![32, 64].includes(image.height)) {
+    if (
+      image.width !== 64 ||
+      !(el("model").value === "cape" ? [32] : [32, 64]).includes(image.height)
+    ) {
       image.close();
       throw Error("Choose a 64×32 or 64×64 skin.");
     }
@@ -360,11 +374,27 @@ el("import").onsubmit = async (e) => {
   }
 };
 el("localWear").onclick = () => {
-  if (who && preview) tell("localLook",{uuid:who.uuid,slot:preview.model === "cape" ? "cape" : "skin",id:el("saved").value});
+  if (who && preview)
+    tell("localLook", {
+      uuid: who.uuid,
+      slot: preview.model === "cape" ? "cape" : "skin",
+      id: el("saved").value,
+    });
 };
-for(const [button,slot] of [["clearSkin","skin"],["clearCape","cape"]]) el(button).onclick=()=>{if(who) tell("localLook",{uuid:who.uuid,slot,id:null});};
-el("loadCapes").onclick=()=>{if(who?.online) tell("officialCapes",{uuid:who.uuid});};
-el("officialCape").onclick=()=>{if(who?.online) tell("officialCapes",{uuid:who.uuid,id:el("ownedCapes").value});};
+for (const [button, slot] of [
+  ["clearSkin", "skin"],
+  ["clearCape", "cape"],
+])
+  el(button).onclick = () => {
+    if (who) tell("localLook", { uuid: who.uuid, slot, id: null });
+  };
+el("loadCapes").onclick = () => {
+  if (who?.online) tell("officialCapes", { uuid: who.uuid });
+};
+el("officialCape").onclick = () => {
+  if (who?.online)
+    tell("officialCapes", { uuid: who.uuid, id: el("ownedCapes").value });
+};
 el("wear").onclick = () => {
   if (who && confirm("Wear this skin on " + who.name + "?"))
     tell("wear", { id: el("saved").value, uuid: who.uuid });

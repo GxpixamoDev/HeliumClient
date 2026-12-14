@@ -76,6 +76,16 @@ export async function connectionEnv() {
   const env = { ...process.env };
   for (const [key, name] of Object.entries(fields))
     if (!env[name] && saved[key]) env[name] = saved[key];
-  env.HORIZON_MSA_CLIENT_ID ??= (await readFile(new URL("./microsoft-client-id.txt", import.meta.url), "utf8")).trim();
+  env.HORIZON_MSA_CLIENT_ID ??= (
+    await readFile(
+      new URL("./microsoft-client-id.txt", import.meta.url),
+      "utf8",
+    )
+  ).trim();
+  if (!env.HELIUM_NETWORK_ORIGIN && saved.directory) {
+    const url = new URL(saved.directory);
+    url.protocol = url.protocol === "wss:" ? "https:" : "http:";
+    env.HELIUM_NETWORK_ORIGIN = url.origin;
+  }
   return env;
 }

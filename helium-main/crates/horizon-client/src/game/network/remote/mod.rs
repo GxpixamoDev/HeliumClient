@@ -491,9 +491,10 @@ pub(super) struct Remote {
     pub(super) external_server: bool,
     cui: horizon_client_render::worldedit_cui::Selections,
     cui_announced: bool,
+    directory: horizon_client_render::wardrove_directory::Directory,
     wardrove_hello: bool,
     wardrove_sent: bool,
-    looks: HashMap<u128,(u64,std::sync::Arc<Vec<u8>>)>,
+    looks: HashMap<u128, (u64, std::sync::Arc<Vec<u8>>)>,
     pub brand: String,
     /// A `Brand` event arrived: vanilla's `serverBrand` is non-null from then on, even when the
     /// server sent an empty brand. The `"unknown"` placeholder in `brand` before that is internal

@@ -31,6 +31,7 @@ const files = new Map([
   ["/audio.js", ["audio.js", "text/javascript"]],
   ["/microphone.js", ["microphone.js", "text/javascript"]],
   ["/style.css", ["style.css", "text/css"]],
+  ["/observatory.jpg", ["../brand/observatory.jpg", "image/jpeg"]],
   ["/logo.png", ["../brand/mark-256.png", "image/png"]],
 ]);
 let origin, browser;
@@ -191,11 +192,22 @@ local.on("connection", (ws) => {
           });
           break;
         case "localLook":
-          await skins.local(item.slot,item.id,item.uuid);
-          emit("notice",{note:"Helium appearance saved. Your next game will use it."});
+          await skins.local(item.slot, item.id, item.uuid);
+          emit("account", { account: await skins.account() });
+          emit("notice", {
+            note: "Helium appearance saved. Your next game will use it.",
+          });
           break;
         case "officialCapes":
-          emit("officialCapes",{items:JSON.parse(await skins.command(["--helium-capes",item.uuid,...(typeof item.id === "string" ? [item.id] : [])]))});
+          emit("officialCapes", {
+            items: JSON.parse(
+              await skins.command([
+                "--helium-capes",
+                item.uuid,
+                ...(typeof item.id === "string" ? [item.id] : []),
+              ]),
+            ),
+          });
           break;
         case "list":
           emit("skins", { items: await skins.list() });

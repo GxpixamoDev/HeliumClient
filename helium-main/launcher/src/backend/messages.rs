@@ -1,7 +1,7 @@
 use super::*;
 
 pub enum Msg {
-    DesktopUpdate(Result<bool,String>),
+    DesktopUpdate(Result<bool, String>),
     Playing(Option<u64>),
     OfficialPlayers(Option<u64>),
     Storage(Result<Box<crate::storage::Report>, String>),

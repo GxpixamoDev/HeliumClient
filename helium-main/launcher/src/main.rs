@@ -691,6 +691,9 @@ fn main() {
     let mut args = std::env::args_os().skip(1);
     let command = args.next();
     let result = match command.as_deref().and_then(|arg| arg.to_str()) {
+        Some("--helium-uninstall-preflight") => {
+            horizon_launcher::helium_features::uninstall_preflight()
+        }
         Some("--helium-feature-list") => {
             horizon_launcher::helium_features::list().map(|v| println!("{v}"))
         }
@@ -703,19 +706,32 @@ fn main() {
             let challenge=args.next().unwrap_or_default();
             helium_skin::friend_proof(&challenge.to_string_lossy()).map(|name|println!("{name}"))
         }
-        Some("--helium-skin-account") => {println!("{}", helium_skin::profile()); Ok(())}
+        Some("--helium-skin-account") => {
+            println!("{}", helium_skin::profile());
+            Ok(())
+        }
         Some("--helium-capes") => {
             let uuid = args.next().unwrap_or_default();
             let choice = args.next();
-            helium_skin::capes(&uuid.to_string_lossy(), choice.as_deref().and_then(|s| s.to_str()))
-                .map(|value| println!("{value}"))
+            helium_skin::capes(
+                &uuid.to_string_lossy(),
+                choice.as_deref().and_then(|s| s.to_str()),
+            )
+            .map(|value| println!("{value}"))
         }
         Some("--helium-apply-skin") => {
             let uuid = args.next().unwrap_or_default();
             let model = args.next().unwrap_or_default();
             helium_skin::apply(&uuid.to_string_lossy(), &model.to_string_lossy())
         }
-        _ => {startup::run(); let action=helium_desktop::exit_action(); if action != 0 {std::process::exit(action);} return;},
+        _ => {
+            startup::run();
+            let action = helium_desktop::exit_action();
+            if action != 0 {
+                std::process::exit(action);
+            }
+            return;
+        }
     };
     if let Err(error) = result {
         eprintln!("{error}");
