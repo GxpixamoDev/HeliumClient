@@ -68,6 +68,7 @@ impl Render for Launcher {
         let content = match shown {
             Page::Play => self.play_page(cx),
             Page::Versions => self.versions_page(cx),
+            Page::Wardrove => self.wardrove_page(cx),
             Page::Mods => self.mods_page(cx),
             Page::Servers => self.servers_page(cx),
             Page::Settings => self.settings_page(cx),
@@ -255,7 +256,7 @@ impl Render for Launcher {
                             line_edit::ALTGR_IS_CTRL_ALT,
                         )
                 };
-                if this.theme.glass && command && !k.modifiers.shift && k.key == "k" {
+                if !this.local_login.open && this.theme.glass && command && !k.modifiers.shift && k.key == "k" {
                     this.palette_toggle(window, cx);
                     cx.stop_propagation();
                     cx.notify();
@@ -357,7 +358,9 @@ impl Render for Launcher {
         } else if self.asking_consent() {
             root = root.child(self.consent_screen(cx));
         }
-        if self.asking_owner() {
+        if self.local_login.open {
+            root = root.child(self.offline_dialog(window, cx));
+        } else if self.asking_owner() {
             root = root.child(self.owner_screen(cx));
         }
         root = root.children(self.toast_float());

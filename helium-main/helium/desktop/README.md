@@ -41,8 +41,12 @@ Choose **Update launcher** in the left sidebar. Helium checks its signed launche
 
 **Settings → Updates → Uninstall Helium and delete data** removes the desktop application, its saved accounts, launcher settings, caches, Helium worlds and instances. The launcher shows a confirmation before removal. External Minecraft installations and unrelated files in a portable installation are kept. Windows setup removes its Start menu shortcut and uninstall registry entry. macOS may ask for administrator access to remove the app and forget its installer receipt.
 
+## Offline accounts
+
+Choose **Sign in → Offline account (Cracked)** or use the player menu. Enter a name with 3–16 letters, numbers or underscores and select **Create account**. Switch players in the top bar and remove local profiles in **Settings → Account**. Offline profiles use installed game files and work in singleplayer and on servers accepting offline players. They have no Microsoft credentials. Microsoft sign-in is required for game downloads, authenticated servers, and official skins and capes.
+
 ## Wardrove
 
-Open **Wardrove** in the top bar. Import a 64×64 or legacy 64×32 skin and choose Classic or Slim, or import a 64×32 cape. **Wear in Helium** saves the override for the selected profile. Home shows the player doll. Restart the game to wear the change. **Reset Helium skin** and **Reset Helium cape** restore the Minecraft appearance.
+Open **Wardrove** in the top bar. The page opens inside Helium. Click **Add classic skin** or **Add slim skin** for a 64×64 or legacy 64×32 skin, or **Add cape** for a 64×32 cape. You can also drop a PNG up to 64 KiB on the matching button. **Wear in Helium** saves the override for the selected profile. Home shows the player doll. Restart the game to wear the change. **Reset Helium skin** and **Reset Helium cape** restore the Minecraft appearance.
 
 Signed-in owners can set their official skin or load and equip capes from their Minecraft account. Local profiles and offline players can use custom textures. The native Helium server exchanges those appearances directly with connected Helium players. On other servers the native client can discover appearances through the Helium network service. It retains a signed-in player's published appearance in memory for three minutes and refreshes it while they play. Offline players can receive looks from that service. The active skin selection is stored on this device.

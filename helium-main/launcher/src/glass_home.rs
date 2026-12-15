@@ -316,9 +316,7 @@ impl Launcher {
                     ],
                 ),
                 // Signed out, the button says "Sign in to play": the line says the same.
-                None if self.owner == Some(false)
-                    && !horizon_launcher::developer_offline::selected() =>
-                {
+                None if self.can_prepare_for_play() == Some(false) => {
                     tr("You haven't played this one yet. Sign in to start.").into()
                 }
                 None => tr("You haven't played this one yet. Press Play to start.").into(),
@@ -711,11 +709,7 @@ impl Launcher {
                 )
             }
             None => {
-                let owner = if horizon_launcher::developer_offline::selected() {
-                    Some(true)
-                } else {
-                    self.owner
-                };
+                let owner = self.can_prepare_for_play();
                 // `HORIZON_LAUNCHER_PREVIEW_OWNER=1`: Play as for an owner with the game's files
                 // ready, to drive Build and play in debug builds without a sign-in.
                 let preview = cfg!(debug_assertions)
@@ -785,7 +779,7 @@ impl Launcher {
                     (None, PlayPress::Nothing) if owner == Some(false) => {
                         main.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.picker.open = false;
-                            this.sign_in_to_play();
+                            this.owner_screen_open = true;
                             cx.notify();
                         }))
                     }
@@ -1134,6 +1128,20 @@ impl Launcher {
             }
             if instance.id == horizon_launcher::instances::DEFAULT {
                 if let Some(entry) = std::env::var_os("HELIUM_LAUNCHER_ENTRY") {
+                    menu = menu.child(
+                        ui::menu_item(
+                            "helium-skins",
+                            tr("Wardrove").into(),
+                            tr("Manage skins and capes").into(),
+                            false,
+                            &t,
+                        )
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.home_menu = HomeMenu::None;
+                            this.go(Page::Wardrove);
+                            cx.notify();
+                        })),
+                    );
                     for (id, label, detail, arg) in [
                         (
                             "helium-client-mods",
@@ -1158,12 +1166,6 @@ impl Launcher {
                             tr("Friends"),
                             tr("Friend requests, messages and invitations"),
                             "--friends",
-                        ),
-                        (
-                            "helium-skins",
-                            tr("Skin library"),
-                            tr("Save and wear Minecraft skins"),
-                            "--skins",
                         ),
                         (
                             "helium-replays",

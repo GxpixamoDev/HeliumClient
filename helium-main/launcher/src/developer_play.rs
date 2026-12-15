@@ -25,8 +25,11 @@ impl Launcher {
                     return;
                 }
             };
+            self.accounts = Accounts::load();
             if let Some(account::GameSession { file, offline, env }) = pass {
-                self.owner = Some(true);
+                if self.accounts.local_player().is_none() {
+                    self.owner = Some(true);
+                }
                 if let Some(file) = file {
                     cmd.arg("--session-file").arg(file);
                 }
@@ -48,7 +51,6 @@ impl Launcher {
                 horizon_launcher::developer_offline::mark(&mut cmd);
                 self.client_error = Some(tr(horizon_launcher::developer_offline::NOTICE).into());
             }
-            self.accounts = Accounts::load();
             // A pack's Play button plays that pack; Play plays the selected instance.
             let pack = self.starting_pack.take();
             let instance = match (&pack, instance_id.as_deref()) {

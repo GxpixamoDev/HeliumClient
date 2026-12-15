@@ -121,8 +121,10 @@ enum ServersCmd {
 }
 #[derive(Subcommand)]
 enum AccountCmd {
-    /// The signed-in accounts and which one plays
+    /// The Microsoft accounts and offline profiles, and which one plays
     List,
+    /// Create or switch to a local profile for installed games
+    Local { name: String },
     /// Sign in with a Microsoft account in your browser (device code). Play needs one that owns
     /// Minecraft: Java Edition
     SignIn {
@@ -879,7 +881,7 @@ enum Cmd {
     Notes { tag: Option<String> },
     /// Show the website, roadmap and documentation links
     Links,
-    /// Microsoft accounts: list them (the default), sign in, sign out, or pick the one that plays
+    /// Microsoft accounts and local players: list, sign in or switch profiles
     Account {
         #[command(subcommand)]
         action: Option<AccountCmd>,
@@ -1995,6 +1997,22 @@ fn account_command(action: AccountCmd, as_json: bool) -> Result<(), String> {
             .ok_or_else(|| format!("No signed-in account {who}. See `helium-launcher account`."))
     };
     match action {
+        AccountCmd::Local { name } => {
+            let existing = accounts.local_profiles()
+                .find(|a| a.name.eq_ignore_ascii_case(name.trim()))
+                .map(|a| a.uuid.clone());
+            if let Some(id) = existing {
+                accounts.select_player(&id)?;
+            } else {
+                accounts.add_local(&name)?;
+            }
+            accounts.save()?;
+            if as_json {
+                json(account::helium_skin::profile());
+            } else {
+                println!("Playing offline as {}.", name.trim());
+            }
+        }
         AccountCmd::List => {
             if as_json {
                 json(serde_json::json!({
@@ -2004,15 +2022,20 @@ fn account_command(action: AccountCmd, as_json: bool) -> Result<(), String> {
                         "authentication": account::session::status(account::store(), &a.uuid),
                     })).collect::<Vec<_>>(),
                     "sign_in_configured": account::client_id().is_some(),
-                    "offline_play": accounts.offline_account().is_some(),
+                    "local_profiles": accounts.local_profiles().map(|a| serde_json::json!({
+                        "name": a.name, "uuid": a.uuid,
+                        "selected": accounts.selected.as_ref() == Some(&a.uuid),
+                    })).collect::<Vec<_>>(),
+                    "offline_play": accounts.local_player().is_some() || accounts.offline_account().is_some(),
                     "owner": accounts.has_owner(account::store()),
                 }));
-            } else if accounts.accounts.is_empty() {
-                println!(
-                    "No Microsoft account signed in. Play needs one that owns Minecraft: Java \
-                     Edition: helium-launcher account sign-in"
-                );
+            } else if accounts.accounts.is_empty() && accounts.local_profiles().next().is_none() {
+                println!("Use helium-launcher account sign-in or helium-launcher account local NAME.");
             } else {
+                for a in accounts.local_profiles() {
+                    let mark = if accounts.selected.as_ref() == Some(&a.uuid) { "*" } else { " " };
+                    println!("{mark} {}  {}  Offline", a.name, a.uuid);
+                }
                 for a in &accounts.accounts {
                     let mark = if accounts.selected.as_ref() == Some(&a.uuid) {
                         "*"
@@ -2027,7 +2050,7 @@ fn account_command(action: AccountCmd, as_json: bool) -> Result<(), String> {
                     };
                     println!("{mark} {}  {}  {}{why}", a.name, a.uuid, status.label());
                 }
-                if !accounts.has_owner(account::store()) {
+                if accounts.local_player().is_none() && !accounts.has_owner(account::store()) {
                     println!(
                         "{} {}",
                         account::NoOwner::default(),

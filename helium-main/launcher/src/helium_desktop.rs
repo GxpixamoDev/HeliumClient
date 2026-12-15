@@ -8,13 +8,6 @@ pub(crate) fn exit_action() -> i32 {
 }
 
 impl Launcher {
-    pub(super) fn open_wardrove(&self) {
-        if let Some(entry) = std::env::var_os("HELIUM_LAUNCHER_ENTRY") {
-            if let Err(e) = std::process::Command::new(entry).arg("--skins").spawn() {
-                crate::glass_toast::say(e.to_string());
-            }
-        }
-    }
     pub(super) fn launcher_check(&mut self, cx: &mut Context<Self>) {
         if self.desktop_updating {
             return;
@@ -45,6 +38,7 @@ impl Launcher {
     }
     pub(super) fn desktop_busy(&self) -> bool {
         self.client.is_some()
+            || self.wardrove.busy
             || self.preparing
             || self.starting_client.is_some()
             || self.pack_busy

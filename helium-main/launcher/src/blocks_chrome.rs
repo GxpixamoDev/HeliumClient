@@ -26,15 +26,10 @@ impl Launcher {
                 ),
             );
         }
-        if std::env::var_os("HELIUM_LAUNCHER_ENTRY").is_some() {
-            nav = nav.child(
-                shell::tab("helium-wardrove", tr("Wardrove"), false, &t)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, _| this.open_wardrove())),
-            );
-        }
+
         // A signed-in account shows its face (its skin, else its UUID's default).
         let (name, how) = self.who_plays();
-        let face = self.accounts.selected().map(|a| a.uuid.clone());
+        let face = self.accounts.playing().map(|a| a.uuid.clone());
         let picture = match face {
             Some(uuid) => (self.profile_heads)
                 .draw(Some(&uuid), 28., self.scale, &t)

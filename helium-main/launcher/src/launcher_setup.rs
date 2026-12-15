@@ -85,6 +85,7 @@ impl Launcher {
             update_error: None,
             // The installer the last Update or close started could not put the new launcher in place.
             doll: Default::default(),
+            wardrove: Default::default(),
             desktop_updating: false,
             self_update: horizon_launcher::update_handoff::take_failure()
                 .map_or(SelfUpdate::Idle, |e| SelfUpdate::Stuck(Some(e))),
@@ -201,6 +202,7 @@ impl Launcher {
             keychain: None,
             owner: None,
             owner_screen_open: false,
+            local_login: local_login::LocalLogin::new(cx),
             starting_client: None,
             starting_instance: None,
             pre_launch_stop: None,
@@ -439,6 +441,9 @@ impl Launcher {
             if page == Page::Mods {
                 self.mods.reset_lists();
             }
+        }
+        if page == Page::Wardrove {
+            self.wardrove.refresh();
         }
         self.picker.open = false;
         self.language_menu = false;

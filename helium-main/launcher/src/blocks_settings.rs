@@ -621,7 +621,7 @@ impl Launcher {
             action,
             &t,
         ));
-        (rows, n)
+        (rows.child(self.local_rows(cx)), n)
     }
 
     /// The Microsoft accounts signed in here: each one's head, name and state, Play as,

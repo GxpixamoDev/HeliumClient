@@ -634,6 +634,31 @@ fn a_no_from_the_services_blocks_at_once() {
 }
 
 #[test]
+fn helium_local_selection_never_uses_a_signed_in_players_token() {
+    let store = MemoryStore::default();
+    let mut accounts = signed_in(&store, &secrets("mc-token", true));
+    let uuid = notch().uuid;
+    accounts.play_offline(&uuid).unwrap();
+    accounts.add_local("Test_Player").unwrap();
+    let local = accounts.playing().unwrap().uuid.clone();
+    assert!(accounts.selected().is_none());
+    assert!(accounts.offline_account().is_none());
+    let player = java_player_with(&offline(), Some("test-client"), &store, &mut accounts).unwrap();
+    assert_eq!(player.name, "Test_Player");
+    assert_eq!(player.uuid, local);
+    assert_eq!(player.token, "0");
+    accounts.select_player(&uuid).unwrap();
+    assert!(accounts.local_player().is_none());
+    assert!(accounts.offline_account().is_none());
+    assert_eq!(accounts.selected().unwrap().name, notch().name);
+    accounts.select_player(&local).unwrap();
+    assert_eq!(accounts.local_player().unwrap().name, "Test_Player");
+    accounts.forget_local(&local);
+    assert_eq!(accounts.accounts.len(), 1);
+    assert!(accounts.has_owner(&store));
+}
+
+#[test]
 fn helium_offline_play_keeps_the_verified_profile_and_omits_online_credentials() {
     let store = MemoryStore::default();
     let mut accounts = signed_in(&store, &secrets("mc-token", true));
