@@ -12,7 +12,7 @@ import {
 import { dirname, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 
-export const bundled = "26.4.11";
+export const bundled = "26.4.12";
 const channel =
   "https://raw.githubusercontent.com/GxpixamoDev/heliumversions/main/launcher.json";
 const key = createPublicKey({
