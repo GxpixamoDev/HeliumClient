@@ -12,7 +12,7 @@ impl Launcher {
     pub(super) fn glass_account(&mut self, cx: &mut Context<Self>) -> Div {
         let wide = self.window_width >= crate::glass_home::WIDE;
         // Signed out, "who plays" would only repeat the Microsoft card's call to sign in.
-        if self.accounts.selected().is_none() {
+        if self.accounts.playing().is_none() {
             return div().child(self.glass_microsoft_card(cx).w_full());
         }
         let left = self.glass_who_plays();
@@ -37,11 +37,11 @@ impl Launcher {
     /// The player now.
     fn glass_who_plays(&self) -> Div {
         let t = self.theme;
-        let (uuid, name, status) = match self.accounts.selected() {
+        let (uuid, name, status) = match self.accounts.playing() {
             Some(a) => (
                 Some(a.uuid.clone()),
                 a.name.clone(),
-                if self.accounts.offline_account().is_some() {
+                if self.accounts.local_player().is_some() || self.accounts.offline_account().is_some() {
                     (Tone::Off, tr("Offline play"))
                 } else {
                     (Tone::Live, tr("Microsoft account · online servers too"))

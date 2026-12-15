@@ -1,7 +1,4 @@
-//! The owner gate in the window (`horizon_launcher::account::launch`): the screen that asks for a
-//! Microsoft account that owns Minecraft: Java Edition. It covers the launcher once for players
-//! without one (those who played offline before the gate), and again whenever Play is refused.
-//! The sign-in runs on it, code and all.
+//! The sign-in chooser offers an installed-game profile alongside Microsoft device login.
 use super::*;
 
 impl Launcher {
@@ -9,8 +6,9 @@ impl Launcher {
     /// hasn't read it yet. The data question comes first.
     pub(crate) fn asking_owner(&self) -> bool {
         (!horizon_launcher::developer_offline::selected() || sign_in_preview())
-            && (self.owner == Some(false) || sign_in_preview())
-            && (self.owner_screen_open || !self.settings.owner_notice_seen || sign_in_preview())
+            && (self.owner_screen_open || sign_in_preview()
+                || (self.owner == Some(false) && self.accounts.local_player().is_none()
+                    && !self.settings.owner_notice_seen))
             && !self.asking_consent()
             && self.opening.is_none()
     }
@@ -27,7 +25,7 @@ impl Launcher {
     }
 
     /// Closes it; it comes back with the next refused Play.
-    fn close_owner_screen(&mut self) {
+    pub(super) fn close_owner_screen(&mut self) {
         self.cancel_sign_in();
         self.owner_screen_open = false;
         if !self.settings.owner_notice_seen {
@@ -66,19 +64,19 @@ impl Launcher {
             .child(
                 shell::text(theme::night::CAPTION, shell::c(n.muted))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(tr("Microsoft account").to_string()),
+                    .child(tr("Helium Client").to_string()),
             )
             .child(
                 shell::text(theme::night::TITLE, shell::c(n.ink))
                     .mb(px(4.))
-                    .child(tr("Sign in to play").to_string()),
+                    .child(tr("Choose how to play").to_string()),
             )
             .child(line(
-                "Helium needs a Microsoft account that owns Minecraft: Java Edition, like other launchers.",
+                "Sign in with Microsoft to download Minecraft and join authenticated servers.",
                 n.ink_soft,
             ))
             .child(line(
-                "After signing in and downloading the game, choose Play offline in the account menu to use your installed games.",
+                "Or create an offline account with a player name to use your installed game files.",
                 n.ink_soft,
             ));
         let raised = || {
@@ -249,6 +247,7 @@ impl Launcher {
         .p(px(32.))
         .child(body)
         .child(answers)
+        .child(self.offline_button("owner-offline",cx).mt(px(12.)))
         .children(waiting);
         // The sky stays behind, dimmed: the sheet is over the launcher, not instead of it.
         div()
@@ -297,7 +296,7 @@ impl Launcher {
             .w(px(560.))
             .max_w_full()
             .p(px(32.))
-            .child(ui::text(13., FontWeight::MEDIUM, ink::QUIET).child(tr("Microsoft account")))
+            .child(ui::text(13., FontWeight::MEDIUM, ink::QUIET).child(tr("Helium Client")))
             .child(
                 div()
                     .mt(px(8.))
@@ -306,7 +305,7 @@ impl Launcher {
                     .text_size(px(28.))
                     .line_height(px(35.))
                     .text_color(white(ink::FULL))
-                    .child(tr("Sign in to play")),
+                    .child(tr("Choose how to play")),
             )
             .child(
                 div()
@@ -315,10 +314,10 @@ impl Launcher {
                     .flex_col()
                     .gap(px(8.))
                     .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(tr(
-                        "Helium needs a Microsoft account that owns Minecraft: Java Edition, like other launchers.",
+                        "Sign in with Microsoft to download Minecraft and join authenticated servers.",
                     )))
                     .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(tr(
-                        "After signing in and downloading the game, choose Play offline in the account menu to use your installed games.",
+                        "Or create an offline account with a player name to use your installed game files.",
 ))),
             );
         card = match state {
@@ -490,6 +489,7 @@ impl Launcher {
                 .children(main)
                 .child(later),
         );
+        card = card.child(self.offline_button("owner-offline",cx).mt(px(12.)));
         if matches!(state, Shown::Code(..)) {
             card = card.child(
                 ui::text(13., FontWeight::NORMAL, ink::QUIET)

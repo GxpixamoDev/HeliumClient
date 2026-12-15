@@ -1000,17 +1000,12 @@ impl Launcher {
                 })),
             );
         }
-        if std::env::var_os("HELIUM_LAUNCHER_ENTRY").is_some() {
-            tabs = tabs.child(
-                ui::nav_tab("helium-wardrove", tr("Wardrove"), false, &t)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, _| this.open_wardrove())),
-            );
-        }
+
         let performance = self.settings.performance();
         let strip = self.nav_strip.render(tabs, &t, performance, window);
 
         let (name, how) = self.who_plays();
-        let face = self.accounts.selected().map(|a| a.uuid.clone());
+        let face = self.accounts.playing().map(|a| a.uuid.clone());
         let open = self.account_menu;
         // Signed out, the chip is only the face: the Sign in with Microsoft button beside it
         // says it once, and the page tabs keep their room.
@@ -1076,8 +1071,8 @@ impl Launcher {
             .child(keyboard(chip, &t))
             .children(self.glass_account_menu(cx));
 
-        // Signing in with Microsoft, while nobody is: the mockup's button.
-        let sign_in = self.accounts.selected().is_none().then(|| {
+        // Offer both sign-in paths before starting a Microsoft device-code request.
+        let sign_in = self.accounts.playing().is_none().then(|| {
             keyboard(
                 div()
                     .id("topbar-sign-in")
@@ -1091,16 +1086,16 @@ impl Launcher {
                     .bg(white(fill::BUTTON))
                     .hover(|s| s.bg(white(fill::BUTTON_HOVER)))
                     .cursor_pointer()
-                    .child(microsoft::logo(16.))
+                    .child(ui::icon("user", 16., white(ink::FULL)))
                     .when(!tight, |d| {
                         d.child(
                             ui::text(14., FontWeight::MEDIUM, ink::FULL)
-                                .child(tr("Sign in with Microsoft")),
+                                .child(tr("Sign in")),
                         )
                     })
-                    .when(tight, |d| d.tooltip(ui::tip(tr("Sign in with Microsoft"))))
+                    .when(tight, |d| d.tooltip(ui::tip(tr("Sign in"))))
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.start_sign_in();
+                        this.owner_screen_open = true;
                         cx.notify();
                     })),
                 &t,
@@ -1199,7 +1194,7 @@ impl Launcher {
         }
         let t = self.theme;
         let soft = self.look.accent_soft;
-        let now = self.accounts.selected().map(|a| a.uuid.clone());
+        let now = self.accounts.playing().map(|a| a.uuid.clone());
         let mut menu = ui::popover(250.)
             .id("account-menu")
             .occlude()
@@ -1280,6 +1275,7 @@ impl Launcher {
                 )),
             );
         }
+        menu = menu.child(self.offline_button("menu-offline", cx));
         menu = menu.child(div().mt(px(4.)).child(
             ui::menu_row("account-manage", "user", tr("Manage accounts"), false, &t).on_click(
                 cx.listener(|this, _: &ClickEvent, _, cx| {

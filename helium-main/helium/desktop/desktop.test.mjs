@@ -24,7 +24,7 @@ const platform = {
   darwin: "macos-arm64",
   win32: "windows-x64",
 }[process.platform];
-function pkg(files, version = "26.4.10") {
+function pkg(files, version = "26.4.20") {
   const header = {
     version,
     platform,
@@ -52,7 +52,7 @@ test("launcher payload excludes the game, checks its version and cannot escape s
     ["helium/party/start.mjs", Buffer.from("sidecar")],
   ];
   assert.equal(
-    unpack(pkg(files), "26.4.10").get(native).toString(),
+    unpack(pkg(files), "26.4.20").get(native).toString(),
     "launcher",
   );
   for (const name of [
@@ -62,7 +62,7 @@ test("launcher payload excludes the game, checks its version and cannot escape s
     native,
   ]) {
     assert.throws(() =>
-      unpack(pkg([...files, [name, Buffer.alloc(0)]]), "26.4.10"),
+      unpack(pkg([...files, [name, Buffer.alloc(0)]]), "26.4.20"),
     );
   }
   assert.throws(() => unpack(pkg(files), bundled));
@@ -72,7 +72,7 @@ test("launcher payload excludes the game, checks its version and cannot escape s
   await mkdir(data, { recursive: true });
   await writeFile(join(data, ".installed"), "original");
   assert.equal((await active(home)).v, bundled);
-  for (const version of ["26.4.10", "26.4.11"]) {
+  for (const version of ["26.4.20", "26.4.21"]) {
     let dir = join(home, "launcher-updates", version, "bin");
     await mkdir(dir, { recursive: true });
     await writeFile(join(home, "launcher-updates", version, native), "native");
@@ -80,8 +80,8 @@ test("launcher payload excludes the game, checks its version and cannot escape s
     await mkdir(scripts, { recursive: true });
     await writeFile(join(scripts, "runtime.mjs"), "runtime");
   }
-  await mkdir(join(home, "launcher-updates", "26.4.12"));
-  assert.equal((await active(home)).v, "26.4.11");
+  await mkdir(join(home, "launcher-updates", "26.4.22"));
+  assert.equal((await active(home)).v, "26.4.21");
   assert.equal(await readFile(join(data, ".installed"), "utf8"), "original");
 });
 test("uninstall removes owned files and keeps shared Minecraft and unrelated portable files", async (t) => {

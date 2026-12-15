@@ -17,7 +17,8 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "26.4.9"
+VERSION = "26.4.9"  # Bundled game version, independent of the launcher.
+LAUNCHER_VERSION = "26.4.10"
 NODE = "24.24.0"
 RUNTIMES = {
     ("Linux", "x86_64"): ("linux-x64.tar.xz", "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"),
@@ -111,7 +112,7 @@ def verify_bundle(app):
             for binary in [entry, bindir / "helium-launcher-native.exe", bindir / "horizon-official.exe"]:
                 verify_windows_icon(binary, (brand / "helium.ico").read_bytes())
         version = subprocess.check_output([str(entry), "--version"], cwd=home, env=env, timeout=60, text=True)
-        if "helium" not in version.lower() or VERSION not in version:
+        if "helium" not in version.lower() or LAUNCHER_VERSION not in version:
             raise RuntimeError(f"Unexpected launcher version: {version!r}")
         for legacy in ("v0.2.97", "nightly-2026-11-10-abcdef0", "helium-local"):
             marker = Path(home) / "launcher/versions" / legacy / ".installed"
@@ -148,6 +149,12 @@ def verify_bundle(app):
         versions = json.loads(listed)
         if versions["installed"] != ["helium-" + VERSION] or versions["selected"] != "helium-" + VERSION:
             raise RuntimeError(f"Unexpected installed catalog: {versions}")
+        local = subprocess.check_output([str(entry), "--json", "account", "local", "Alex"], cwd=home, env=env, timeout=60)
+        profile = subprocess.check_output([str(entry), "--helium-skin-account"], cwd=home, env=env, timeout=60)
+        if json.loads(local) != json.loads(profile) or json.loads(profile) != {
+            "name": "Alex", "uuid": "36532b5ec4423dbba24cc7e55d0f979a", "online": False,
+        }:
+            raise RuntimeError("Offline login did not persist the selected Wardrove profile")
         api = json.loads(subprocess.check_output([str(bindir / ("horizon-official" + ext)), "--launch-api"], cwd=home, env=env, timeout=60))
         if (api["client"], api["minecraft"], api["client_version"]) != ("Helium", "26.4", VERSION):
             raise RuntimeError("The bundled game does not identify as the native Helium 26.4 release")
@@ -199,7 +206,7 @@ def windows_installer(app, temp):
     compiler = os.environ.get("ISCC") or shutil.which("ISCC.exe")
     if not compiler:
         raise RuntimeError("Set ISCC to the path of the Inno Setup compiler (ISCC.exe).")
-    subprocess.run([compiler, f"/DPayload={app}", f"/DHeliumVersion={VERSION}", f"/O{temp}",
+    subprocess.run([compiler, f"/DPayload={app}", f"/DHeliumVersion={LAUNCHER_VERSION}", f"/O{temp}",
                     str(ROOT / "helium/desktop/installer.iss")], check=True)
     return temp / "HeliumClient-windows-x64-setup.exe"
 
@@ -215,7 +222,7 @@ def mac_installer(app, temp):
                         "BundleOverwriteAction": "upgrade"}], out)
     dest = temp / "HeliumClient-macos-arm64.pkg"
     subprocess.run(["pkgbuild", "--root", str(payload), "--component-plist", str(components),
-                    "--identifier", "click.playhelium.client", "--version", VERSION,
+                    "--identifier", "click.playhelium.client", "--version", LAUNCHER_VERSION,
                     "--install-location", "/Applications", "--ownership", "recommended", str(dest)], check=True)
     return dest
 
@@ -224,7 +231,7 @@ def launcher_package(root, temp, label, ext):
     files.extend(root / "helium/desktop" / name for name in ["runtime.mjs", "updates.mjs", "uninstall.mjs", "sessions.mjs"])
     for group in ["party", "launcher", "brand"]:
         files.extend(sorted(p for p in (root / "helium" / group).rglob("*") if p.is_file()))
-    header = {"version":VERSION,"platform":label,"files":[[p.relative_to(root).as_posix(),p.stat().st_size] for p in files]}
+    header = {"version":LAUNCHER_VERSION,"platform":label,"files":[[p.relative_to(root).as_posix(),p.stat().st_size] for p in files]}
     dest = temp / ("HeliumLauncher-" + label + ".gz")
     with gzip.open(dest,"wb",compresslevel=6) as archive:
         archive.write((json.dumps(header,separators=(",", ":")) + "\n").encode())
@@ -281,7 +288,7 @@ def package(native, output):
             with (app / "Contents/Info.plist").open("wb") as out:
                 plistlib.dump({"CFBundleName": "Helium Client", "CFBundleDisplayName": "Helium Client",
                                "CFBundleExecutable": "HeliumClient", "CFBundleIdentifier": "click.playhelium.client",
-                               "CFBundleIconFile": "Helium.icns", "CFBundlePackageType": "APPL", "CFBundleVersion": VERSION, "CFBundleShortVersionString": VERSION,
+                               "CFBundleIconFile": "Helium.icns", "CFBundlePackageType": "APPL", "CFBundleVersion": LAUNCHER_VERSION, "CFBundleShortVersionString": LAUNCHER_VERSION,
                                "NSMicrophoneUsageDescription": "Helium uses the microphone for party voice when you enable it."}, out)
             subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
         verify_bundle(app)

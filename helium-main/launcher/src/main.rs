@@ -77,6 +77,7 @@ mod nav_strip;
 mod new_instance;
 mod notes_cache;
 mod owner_page;
+mod local_login;
 mod packs_page;
 mod perf;
 mod picture_cache;
@@ -97,6 +98,7 @@ mod switch_page;
 mod theme;
 mod themes_page;
 mod titlebar;
+mod wardrove;
 mod welcome;
 mod while_playing;
 mod window_root;
@@ -134,6 +136,7 @@ enum Page {
     /// Mods, resource packs and modpacks (imported ones and the browser's).
     Mods,
     Servers,
+    Wardrove,
     Settings,
 }
 
@@ -148,6 +151,7 @@ impl Page {
             Ok("mods" | "modpacks" | "resourcepacks" | "shaders" | "datapacks") => Page::Mods,
             Ok("servers") => Page::Servers,
             Ok("versions") => Page::Versions,
+            Ok("wardrove") => Page::Wardrove,
             Ok("settings") => Page::Settings,
             _ => Page::Play,
         };
@@ -161,11 +165,12 @@ impl Page {
 
     /// Every page, with its name and icon: the top bar shows all but Settings, which has its
     /// own button.
-    const ALL: [(Page, &'static str, &'static str); 5] = [
+    const ALL: [(Page, &'static str, &'static str); 6] = [
         (Page::Play, "Home", "home"),
         (Page::Mods, "Mods", "package"),
         (Page::Servers, "Servers", "server"),
         (Page::Versions, "Versions", "archive"),
+        (Page::Wardrove, "Wardrove", "user"),
         (Page::Settings, "Settings", "sliders"),
     ];
 
@@ -283,6 +288,7 @@ struct Launcher {
     checked: Option<Instant>,
     update_error: Option<String>,
     doll: player_doll::Doll,
+    wardrove: wardrove::Wardrove,
     desktop_updating: bool,
     self_update: SelfUpdate,
     self_update_hidden: bool,
@@ -484,6 +490,7 @@ struct Launcher {
     owner: Option<bool>,
     /// Play was refused (or Home's Sign in pressed): the owner gate's screen is open.
     owner_screen_open: bool,
+    local_login: local_login::LocalLogin,
     /// The game is waiting for its session (a token renewal), or a Java instance for its files
     /// and Java (`start_java`), before it starts.
     starting_client: Option<String>,

@@ -20,14 +20,18 @@ pub fn friend_proof(challenge: &str) -> Result<String,String> {
 }
 
 pub fn apply(expected: &str, variant: &str) -> Result<(), String> {
-    if !matches!(variant, "classic" | "slim") {
-        return Err("Unknown skin model".into());
-    }
     let mut png = Vec::new();
     io::stdin()
         .take(65537)
         .read_to_end(&mut png)
         .map_err(|e| e.to_string())?;
+    apply_png(expected, variant, &png)
+}
+
+pub fn apply_png(expected: &str, variant: &str, png: &[u8]) -> Result<(), String> {
+    if !matches!(variant, "classic" | "slim") {
+        return Err("Unknown skin model".into());
+    }
     if png.len() > 65536
         || png.get(16..20) != Some(&64_u32.to_be_bytes())
         || ![32_u32, 64]
@@ -36,7 +40,7 @@ pub fn apply(expected: &str, variant: &str) -> Result<(), String> {
     {
         return Err("Choose a 64×32 or 64×64 PNG skin".into());
     }
-    image::load_from_memory_with_format(&png, image::ImageFormat::Png)
+    image::load_from_memory_with_format(png, image::ImageFormat::Png)
         .map_err(|e| e.to_string())?;
     let (ep, secret) = online(expected)?;
     let boundary = format!(
@@ -47,7 +51,7 @@ pub fn apply(expected: &str, variant: &str) -> Result<(), String> {
             .as_nanos()
     );
     let mut body = format!("--{boundary}\r\nContent-Disposition: form-data; name=\"variant\"\r\n\r\n{variant}\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\nContent-Type: image/png\r\n\r\n").into_bytes();
-    body.extend_from_slice(&png);
+    body.extend_from_slice(png);
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
     let url = format!("{}/minecraft/profile/skins", ep.minecraft);
     let response = bearer(request_to("POST", &url), &secret.minecraft_token)
@@ -87,9 +91,9 @@ fn online(expected: &str) -> Result<(Endpoints, Secrets), String> {
 
 pub fn profile() -> serde_json::Value {
     let accounts = Accounts::load();
-    match accounts.selected() {
+    match accounts.playing() {
         Some(a) => serde_json::json!({"name":a.name,"uuid":a.uuid,
-            "online": accounts.offline_account().is_none() && secrets_in(store(), &a.uuid).is_some_and(|s| s.owns)}),
+            "online": accounts.local_player().is_none() && accounts.offline_account().is_none() && secrets_in(store(), &a.uuid).is_some_and(|s| s.owns)}),
         None => serde_json::json!({"name":"Local player","uuid":"local","online":false}),
     }
 }

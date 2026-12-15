@@ -46,10 +46,15 @@ fn project(path: &std::path::Path, slim: bool) -> Option<Vec<[u8; 4]>> {
         return None;
     }
     let skin = image::open(path).ok()?.to_rgba8();
+    Some(front(&skin, slim))
+}
+
+pub(super) fn front(skin: &image::RgbaImage, slim: bool) -> Vec<[u8; 4]> {
+    let h = skin.height();
     let arms = if slim && h == 64 { 3 } else { 4 };
     let mut doll = image::RgbaImage::new(16, 32);
     let mut face = |u, v, w, h, x, y, mirror| {
-        let mut part = image::imageops::crop_imm(&skin, u, v, w, h).to_image();
+        let mut part = image::imageops::crop_imm(skin, u, v, w, h).to_image();
         if mirror {
             image::imageops::flip_horizontal_in_place(&mut part);
         }
@@ -74,11 +79,11 @@ fn project(path: &std::path::Path, slim: bool) -> Option<Vec<[u8; 4]>> {
     if h == 64 || (32..64).any(|x| (0..32).any(|y| skin.get_pixel(x, y)[3] < 128)) {
         face(40, 8, 8, 8, 4, 0, false);
     }
-    Some(doll.pixels().map(|p| p.0).collect())
+    doll.pixels().map(|p| p.0).collect()
 }
 impl Launcher {
     pub(crate) fn player_doll(&mut self) -> Div {
-        let account = self.accounts.selected();
+        let account = self.accounts.playing();
         let id = account.map_or("local", |a| a.uuid.as_str()).to_owned();
         let scale = self.scale;
         let due = self.doll.checked.as_ref().is_none_or(|(t, key, s)| {

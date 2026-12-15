@@ -122,13 +122,14 @@ impl Launcher {
 
         // Not prepared: an owner can have Horizon download Minecraft from Mojang; without an
         // owner there is nothing to play, so signing in comes first.
-        let first = (!prepared && !self.preparing)
+        let first = (!prepared && !self.preparing && self.accounts.local_player().is_none())
             .then_some(self.owner)
             .flatten();
         // No launcher folder with Minecraft on this computer: an owner needs none.
         let no_install = self.settings.minecraft_dir.is_none();
         let resources_value = match first {
             _ if self.preparing => tr("Preparing…").to_string(),
+            _ if !prepared && self.accounts.local_player().is_some() => tr("Offline play uses your existing Minecraft installation.").into(),
             Some(true) if no_install => trf(
                 "Not prepared. Play downloads Minecraft {version} from Mojang for your account and prepares it.",
                 &[("version", &version)],
@@ -199,7 +200,7 @@ impl Launcher {
                 ),
             Some(false) => div().child(microsoft::sign_in_button("prepare-sign-in", &t).on_click(
                 cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.sign_in_to_play();
+                    this.owner_screen_open = true;
                     cx.notify();
                 }),
             )),
@@ -275,7 +276,7 @@ impl Launcher {
         // account that owns the game (Play needs one), or offline. The glass look's top bar has
         // Sign in with Microsoft and says Offline itself.
         if !t.glass {
-            if self.owner == Some(false) {
+            if self.owner == Some(false) && self.accounts.local_player().is_none() {
                 rows = rows.child(index_row(
                     5,
                     tr("Microsoft account"),
@@ -287,7 +288,7 @@ impl Launcher {
                     Some(
                         microsoft::sign_in_button("gate-sign-in", &t)
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.sign_in_to_play();
+                                this.owner_screen_open = true;
                                 cx.notify();
                             }))
                             .into_any_element(),
@@ -300,7 +301,7 @@ impl Launcher {
                     tr("Playing offline"),
                     Some(
                         div()
-                            .child(tr("Online servers need a Microsoft account."))
+                            .child(tr("Authenticated servers need a Microsoft account."))
                             .into_any_element(),
                     ),
                     Some(

@@ -5,8 +5,8 @@ use super::*;
 impl Launcher {
     /// The chip's two lines: the name that plays, and how.
     pub(super) fn who_plays(&self) -> (String, &'static str) {
-        match self.accounts.selected() {
-            Some(a) if self.accounts.offline_account().is_some() => {
+        match self.accounts.playing() {
+            Some(a) if self.accounts.local_player().is_some() || self.accounts.offline_account().is_some() => {
                 (a.name.clone(), tr("Offline play"))
             }
             Some(a) => (a.name.clone(), tr("Microsoft account")),
@@ -23,7 +23,7 @@ impl Launcher {
         let selected = if offline {
             accounts.play_offline(uuid)
         } else {
-            accounts.play_as(uuid)
+            accounts.select_player(uuid)
         };
         let done = selected.and_then(|()| accounts.save());
         match done {
@@ -39,6 +39,7 @@ impl Launcher {
             .accounts
             .iter()
             .map(|a| (a.uuid.clone(), a.name.clone(), tr("Microsoft")))
+            .chain(self.accounts.local_profiles().map(|a| (a.uuid.clone(), a.name.clone(), tr("Offline"))))
             .collect()
     }
 
@@ -48,7 +49,7 @@ impl Launcher {
             return None;
         }
         let t = self.theme;
-        let now = self.accounts.selected().map(|a| a.uuid.clone());
+        let now = self.accounts.playing().map(|a| a.uuid.clone());
         let mut menu = div()
             .id("account-menu")
             .absolute()
@@ -101,7 +102,7 @@ impl Launcher {
                     })),
             );
         }
-        if let Some(uuid) = now {
+        if let Some(uuid) = now.filter(|_| self.accounts.selected().is_some()) {
             let offline = self.accounts.offline_account().is_none();
             menu = menu.child(
                 button(
@@ -120,6 +121,7 @@ impl Launcher {
                 })),
             );
         }
+        menu = menu.child(self.offline_button("menu-offline", cx));
         menu = menu.child(div().my(px(6.)).h(px(1.)).bg(t.rule)).child(
             div()
                 .id("account-manage")

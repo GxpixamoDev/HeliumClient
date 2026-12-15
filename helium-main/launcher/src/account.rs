@@ -6,14 +6,15 @@
 //! reads once (`--session-file`), never on its command line. Tokens never reach logs, errors or
 //! output.
 //!
-//! The owner gate ([`launch`]): the launcher starts the game only while an account in it owns
-//! Minecraft: Java Edition, as other launchers do, and the game plays as the selected account.
-//! The game binary itself, its harnesses and the servers don't go through the launcher's gate.
+//! Microsoft sessions and game downloads require verified ownership. A local player uses
+//! installed files with a name and offline UUID, without a session or split-screen tokens.
 //!
 //! Helium supplies a public Microsoft application ID. A build or run can override it with
 //! `HORIZON_MSA_CLIENT_ID`.
 pub mod session;
 pub mod helium_skin;
+pub mod wardrove;
+mod local;
 
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -1745,7 +1746,10 @@ pub fn in_secrets_file() -> bool {
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Accounts {
     pub accounts: Vec<Account>,
-    /// The UUID of the account the game starts with; none: the first one.
+    /// Local names are never candidates for authentication or ownership checks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    local_profiles: Vec<Account>,
+    /// UUID of the player picked in the account menu, online or local.
     pub selected: Option<String>,
     /// A verified account selected for local play without an online game session.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1823,7 +1827,7 @@ impl Accounts {
         for account in &self.accounts {
             saved.update(account.clone());
         }
-        if saved.selected().is_none() {
+        if saved.playing().is_none() {
             saved.selected = self
                 .selected
                 .clone()
@@ -1925,7 +1929,7 @@ impl Accounts {
     }
 }
 
-/// No account in the launcher owns Minecraft: Java Edition: the game must not start.
+/// No verified owner for an operation that requires a Microsoft account.
 #[derive(Debug, Default, PartialEq)]
 pub struct NoOwner {
     /// Why a sign-in couldn't be read, when the keyring didn't give it (#12179), or why the
@@ -2337,10 +2341,12 @@ pub struct GameSession {
     pub env: Vec<(&'static str, String)>,
 }
 
-/// The owner gate for the game about to start, then the selected account's session in a file
-/// for it, and the other accounts' for its splitscreen players.
+/// Local profiles supply only a name and appearance. Microsoft profiles use verified sessions.
 pub fn session_for_game(game_home: &Path) -> Result<GameSession, NoOwner> {
     let mut accounts = Accounts::load();
+    if let Some(player) = accounts.local_player() {
+        return Ok(local::offline_session(player));
+    }
     let pass = launch_for_game(
         &Endpoints::live(),
         client_id().as_deref(),
@@ -2348,19 +2354,10 @@ pub fn session_for_game(game_home: &Path) -> Result<GameSession, NoOwner> {
         &mut accounts,
     )?;
     if let Some(player) = accounts.offline_account() {
-        let mut session = GameSession {
-            file: None,
-            offline: Some(format!("{} selected offline play.", player.name)),
-            env: vec![
-                ("HORIZON_PLAYER_NAME", player.name.clone()),
-                ("HORIZON_ACCOUNT_SESSIONS", String::new()),
-                ("HORIZON_SESSION_FILE", String::new()),
-            ],
-        };
+        let session = local::offline_session(player);
         if let Err(e) = accounts.save_renewed() {
             eprintln!("Helium: the accounts are not saved: {e}");
         }
-        session.env.extend(helium_skin::launch_look(&player.uuid));
         return Ok(session);
     }
     let env = split_sessions(
@@ -2584,7 +2581,7 @@ fn account_sessions_until(
     )]
 }
 
-/// Who plays the real Minecraft: Java Edition (a Java instance), past the owner gate itself
+/// The Java player for installed files. Microsoft sessions pass the owner gate itself
 /// ([`launch`]): the selected account when it owns the game, else one that does. With no answer
 /// from the services, an account that owned it plays with its last token. Mojang's game takes the
 /// token on its command line, as Mojang's launcher gives it; that command is never logged.
@@ -2596,8 +2593,10 @@ pub fn java_player() -> Result<crate::java_launch::Player, String> {
         store(),
         &mut accounts,
     );
-    if let Err(e) = accounts.save_renewed() {
-        eprintln!("Helium: the accounts are not saved: {e}");
+    if accounts.local_player().is_none() {
+        if let Err(e) = accounts.save_renewed() {
+            eprintln!("Helium: the accounts are not saved: {e}");
+        }
     }
     player
 }
@@ -2610,9 +2609,8 @@ fn java_player_with(
 ) -> Result<crate::java_launch::Player, String> {
     if accounts.offline_account().is_some() {
         launch_for_game(ep, client_id, store, accounts).map_err(|e| e.to_string())?;
-        let account = accounts
-            .offline_account()
-            .ok_or_else(|| NoOwner::default().to_string())?;
+    }
+    if let Some(account) = accounts.local_player().or_else(|| accounts.offline_account()) {
         return Ok(crate::java_launch::Player {
             name: account.name.clone(),
             uuid: account.uuid.clone(),
