@@ -202,6 +202,7 @@ impl Launcher {
             keychain: None,
             owner: None,
             owner_screen_open: false,
+            pending_setup: None,
             local_login: local_login::LocalLogin::new(cx),
             starting_client: None,
             starting_instance: None,

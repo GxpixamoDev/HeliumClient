@@ -2223,12 +2223,18 @@ pub fn discard_unread_sessions() {
     }
 }
 
+enum SignInPurpose {
+    Add,
+    Renew(Account),
+    Prepare(String),
+}
+
 /// Called under the account-operation lock, after the final profile is known. Rejected or
 /// cancelled sign-ins must not save a credential, add another identity, or change selection.
 fn accept_sign_in(
     accounts: &mut Accounts,
     store: &dyn SecretStore,
-    expected: Option<&Account>,
+    purpose: &SignInPurpose,
     account: Account,
     secrets: &Secrets,
     cancelled: &dyn Fn() -> bool,
@@ -2237,7 +2243,12 @@ fn accept_sign_in(
     if cancelled() {
         return Err("Sign-in cancelled.".into());
     }
-    if let Some(expected) = expected {
+    if let SignInPurpose::Prepare(player) = purpose {
+        if accounts.local_player().is_none_or(|a| a.uuid != *player) || account.uuid == *player {
+            return Err(crate::i18n::tr("The offline player changed. Start setup again.").into());
+        }
+    }
+    if let SignInPurpose::Renew(expected) = purpose {
         if expected.uuid != account.uuid {
             return Err(format!(
                 "Signed in as {} instead of {}. Use the Microsoft account for {} and try again.",
@@ -2249,10 +2260,13 @@ fn accept_sign_in(
         }
     }
     let selected = accounts.selected.clone();
+    let offline_player = accounts.offline_player.clone();
     progress(session::Phase::Saving);
     accounts.keep_sign_in(store, account, secrets)?;
-    if expected.is_some() {
+    // Save both profiles in a single write. Setup must never switch the game identity.
+    if !matches!(purpose, SignInPurpose::Add) {
         accounts.selected = selected;
+        accounts.offline_player = offline_player;
     }
     Ok(())
 }
@@ -2275,15 +2289,20 @@ pub struct SignIn {
 
 impl SignIn {
     pub fn start() -> Self {
-        Self::start_expected(None)
+        Self::start_with(SignInPurpose::Add)
+    }
+
+    /// Authorize a download while leaving the selected offline profile in place.
+    pub fn start_for_setup(player: String) -> Self {
+        Self::start_with(SignInPurpose::Prepare(player))
     }
 
     /// Restore this exact Minecraft identity without changing who currently plays.
     pub fn start_for(account: Account) -> Self {
-        Self::start_expected(Some(account))
+        Self::start_with(SignInPurpose::Renew(account))
     }
 
-    fn start_expected(expected: Option<Account>) -> Self {
+    fn start_with(purpose: SignInPurpose) -> Self {
         use std::sync::atomic::Ordering;
         let state = std::sync::Arc::new(Mutex::new(SignInState::Starting));
         let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -2307,7 +2326,7 @@ impl SignIn {
                 accept_sign_in(
                     &mut accounts,
                     store,
-                    expected.as_ref(),
+                    &purpose,
                     account.clone(),
                     &secrets,
                     &|| thread_cancel.load(Ordering::Relaxed),

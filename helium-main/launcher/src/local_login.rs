@@ -109,7 +109,7 @@ impl Launcher {
                 cx.notify();
             }));
         let field = line_edit::mouse(field, cx, |this| &mut this.local_login.name);
-        let detail = tr("Play singleplayer or join offline servers using installed game files. Authenticated servers require Microsoft sign-in.");
+        let detail = tr("Play singleplayer or join offline servers. Helium can reuse installed files. Downloading Minecraft requires a Microsoft account that owns Java Edition.");
         let hint =
             self.local_login.error.clone().unwrap_or_else(|| {
                 tr("Use 3–16 letters (A–Z), numbers or underscores.").to_owned()

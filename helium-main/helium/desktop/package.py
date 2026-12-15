@@ -18,7 +18,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "26.4.9"  # Bundled game version, independent of the launcher.
-LAUNCHER_VERSION = "26.4.10"
+LAUNCHER_VERSION = "26.4.11"
 NODE = "24.24.0"
 RUNTIMES = {
     ("Linux", "x86_64"): ("linux-x64.tar.xz", "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"),

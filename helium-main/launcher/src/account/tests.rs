@@ -2344,7 +2344,7 @@ fn targeted_sign_in_rejects_another_identity_without_writing_or_selecting_it() {
     let err = accept_sign_in(
         &mut accounts,
         &store,
-        Some(&notch()),
+        &SignInPurpose::Renew(notch()),
         wrong.clone(),
         &secrets("wrong", true),
         &|| false,
@@ -2370,7 +2370,7 @@ fn targeted_sign_in_preserves_the_selected_account() {
     accept_sign_in(
         &mut accounts,
         &store,
-        Some(&notch()),
+        &SignInPurpose::Renew(notch()),
         notch(),
         &secrets("renewed", true),
         &|| false,
@@ -2389,7 +2389,7 @@ fn cancelled_or_removed_targeted_sign_in_keeps_credentials_unchanged() {
     assert!(accept_sign_in(
         &mut accounts,
         &store,
-        Some(&notch()),
+        &SignInPurpose::Renew(notch()),
         notch(),
         &secrets("new", true),
         &|| true,
@@ -2401,7 +2401,7 @@ fn cancelled_or_removed_targeted_sign_in_keeps_credentials_unchanged() {
     assert!(accept_sign_in(
         &mut accounts,
         &store,
-        Some(&notch()),
+        &SignInPurpose::Renew(notch()),
         notch(),
         &secrets("new", true),
         &|| false,
@@ -2444,7 +2444,7 @@ fn refresh_reports_real_service_steps_in_order() {
     accept_sign_in(
         &mut accounts,
         &store,
-        Some(&notch()),
+        &SignInPurpose::Renew(notch()),
         account,
         &secrets,
         &|| false,
@@ -2630,4 +2630,44 @@ fn a_launch_saving_late_keeps_sign_ins_and_outs_made_meanwhile() {
         .collect();
     assert_eq!(names, [std::ffi::OsString::from("accounts.json")]);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn helium_setup_saves_owner_without_switching_offline_player() {
+    let store = MemoryStore::default();
+    let mut accounts = Accounts::default();
+    accounts.add_local("Local_Alex").unwrap();
+    let player = accounts.local_player().unwrap().clone();
+    let setup = SignInPurpose::Prepare(player.uuid.clone());
+    let (_, ep) = mock(|_| {});
+    let code = device_code(&ep, "test-client").unwrap();
+    let ms = wait_for_sign_in(&ep, "test-client", &code, &|| false).unwrap();
+    let (owner, credentials) = finish_sign_in(&ep, ms).unwrap();
+    let authorize = |accounts: &mut Accounts, cancel: bool| {
+        accept_sign_in(
+            accounts,
+            &store,
+            &setup,
+            owner.clone(),
+            &credentials,
+            &|| cancel,
+            &|_| {},
+        )
+    };
+    assert!(authorize(&mut accounts, true).is_err());
+    accounts.add_local("Other_Player").unwrap();
+    assert!(authorize(&mut accounts, false).is_err());
+    assert!(accounts.accounts.is_empty());
+    assert!(store.get(&notch().uuid).unwrap().is_none());
+    accounts.select_player(&player.uuid).unwrap();
+    authorize(&mut accounts, false).unwrap();
+    let mut saved: Accounts =
+        serde_json::from_str(&serde_json::to_string(&accounts).unwrap()).unwrap();
+    let pass = launch(&ep, Some("test-client"), &store, &mut saved).unwrap();
+    assert!(pass.owner.is_some());
+    assert!(pass.session.is_none());
+    assert!(saved.has_owner(&store));
+    assert_eq!(saved.local_player(), Some(&player));
+    assert!(saved.selected().is_none());
+    assert!(local::offline_session(&player).file.is_none());
 }
