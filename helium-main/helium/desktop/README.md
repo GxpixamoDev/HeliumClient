@@ -41,6 +41,10 @@ Choose **Update launcher** in the left sidebar. Helium checks its signed launche
 
 **Settings → Updates → Uninstall Helium and delete data** removes the desktop application, its saved accounts, launcher settings, caches, Helium worlds and instances. The launcher shows a confirmation before removal. External Minecraft installations and unrelated files in a portable installation are kept. Windows setup removes its Start menu shortcut and uninstall registry entry. macOS may ask for administrator access to remove the app and forget its installer receipt.
 
+## Play without a purchase
+
+Choose **Download free trial** on the sign-in or setup screen to get the official Minecraft Launcher for your computer. Sign in there with a free Microsoft account to try Java Edition for about 100 minutes. Online servers are unavailable in the trial. **Trial details** opens [Minecraft’s official trial page](https://www.minecraft.net/en-us/free-trial) with alternate downloads. The trial runs separately from Helium and keeps your selected profile and game version unchanged.
+
 ## Offline accounts
 
 Choose **Sign in → Offline account (Cracked)** or use the player menu. Enter a name with 3–16 letters, numbers or underscores and select **Create account**. Switch players in the top bar and remove local profiles in **Settings → Account**. Press **Prepare & play**. Helium reuses existing game files. On a new computer, sign in when prompted with a Microsoft account that owns Minecraft Java Edition. Helium downloads and verifies the files, sets up Java if needed and starts the game with your offline name. No other launcher is needed. You can also choose an existing Minecraft folder. Offline profiles work in singleplayer and on servers that accept offline players.
