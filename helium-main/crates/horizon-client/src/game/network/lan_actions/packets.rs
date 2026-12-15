@@ -131,6 +131,50 @@ impl Game<'_> {
 
     /// A packet from a guest that the hub does not handle itself.
     pub(in crate::game) fn lan_guest_packet(&mut self, conn: u32, packet: S) {
+        if let S::CustomPayload(p) = &packet
+            && p.channel == horizon_client_render::wardrove::CHANNEL
+        {
+            let Some(host) = self.lan.as_mut() else {
+                return;
+            };
+            let guests = &mut host.hub.guests;
+            let Some(i) = guests.iter().position(|g| g.conn == conn) else {
+                return;
+            };
+            let packet = |data: Vec<u8>| {
+                horizon_protocol::packets::play::Clientbound::CustomPayload(
+                    horizon_protocol::packets::configuration::CustomPayload {
+                        channel: horizon_client_render::wardrove::CHANNEL.into(),
+                        data,
+                    },
+                )
+            };
+            if p.data.is_empty() && guests[i].helium_look.is_none() {
+                guests.update(i, |g| g.helium_look = Some(Vec::new()));
+                guests[i].send(&packet(Vec::new()));
+                for other in guests.iter().filter(|g| g.conn != conn) {
+                    if let Some(look) = other.helium_look.as_ref().filter(|a| !a.is_empty()) {
+                        let mut data = other.uuid.to_be_bytes().to_vec();
+                        data.extend(look);
+                        guests[i].send(&packet(data));
+                    }
+                }
+            } else if horizon_client_render::wardrove::valid(&p.data)
+                && guests[i].helium_look.as_ref().is_some_and(Vec::is_empty)
+            {
+                let mut data = guests[i].uuid.to_be_bytes().to_vec();
+                data.extend_from_slice(&p.data);
+                guests.update(i, |g| g.helium_look = Some(p.data.clone()));
+                let message = packet(data);
+                for other in guests
+                    .iter()
+                    .filter(|g| g.conn != conn && g.helium_look.is_some())
+                {
+                    other.send(&message);
+                }
+            }
+            return;
+        }
         // A crossing the hub's move check passed; a dead player's is refused, not dropped.
         if let S::CustomPayload(p) = &packet
             && p.channel == horizon_protocol::passage_sync::CROSS_CHANNEL

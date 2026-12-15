@@ -19,6 +19,37 @@ impl Game<'_> {
                     r.cui.receive(&p.data);
                 }
             }
+            C::CustomPayload(p)
+                if p.channel == horizon_client_render::wardrove::CHANNEL
+                    && !self.replay.standalone =>
+            {
+                if let Some(r) = self.remote.as_mut() {
+                    if p.data.is_empty() && r.wardrove_hello && !r.wardrove_sent {
+                        r.wardrove_sent = true;
+                        let data = horizon_client_render::wardrove::outfit();
+                        if horizon_client_render::wardrove::valid(&data) {
+                            r.session.send(S::CustomPayload(
+                                horizon_protocol::packets::configuration::CustomPayload {
+                                    channel: p.channel,
+                                    data,
+                                },
+                            ));
+                        }
+                    } else if let Some((uuid, data)) = p.data.split_at_checked(16)
+                        && horizon_client_render::wardrove::valid(data)
+                    {
+                        use std::hash::{Hash, Hasher};
+                        let uuid = u128::from_be_bytes(uuid.try_into().unwrap());
+                        if uuid != r.profile && (r.looks.len() < 256 || r.looks.contains_key(&uuid))
+                        {
+                            let mut hash = std::collections::hash_map::DefaultHasher::new();
+                            data.hash(&mut hash);
+                            r.looks
+                                .insert(uuid, (hash.finish(), std::sync::Arc::new(data.to_vec())));
+                        }
+                    }
+                }
+            }
             C::Ping(p) => self.send(S::Pong(p)),
             // The server's next generation of mod registries: all of it or the connection.
             C::CustomPayload(p) if p.channel == horizon_client::datapack_net::CHANNEL => {
@@ -1945,6 +1976,9 @@ impl Game<'_> {
                     for u in p.uuids {
                         r.players.remove(&u);
                         r.tab_players.remove(&u);
+                        if !r.level_players.values().any(|id| *id == u) {
+                            r.looks.remove(&u);
+                        }
                         r.chat_sessions.remove(&u);
                         r.chat_validators.remove(&u);
                         r.skin_textures.remove(&u);

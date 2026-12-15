@@ -53,8 +53,7 @@ impl Launcher {
         let scene = cx.new(|_| scene::Scene::new());
         let sky = cx.new(|cx| sky::SkyView::new(window, cx));
         let rain = cx.new(|_| rain::Rain::new());
-        let backdrop =
-            cx.new(|_| window_root::Backdrop::new(scene.clone(), sky.clone(), rain.clone()));
+        let backdrop = cx.new(|_| window_root::Backdrop::new(sky.clone(), rain.clone()));
         let mut this = Self {
             theme: crate::theme::from_settings(&settings, window.appearance()),
             page: Page::from_env(),
@@ -85,6 +84,8 @@ impl Launcher {
             checked: None,
             update_error: None,
             // The installer the last Update or close started could not put the new launcher in place.
+            doll: Default::default(),
+            desktop_updating: false,
             self_update: horizon_launcher::update_handoff::take_failure()
                 .map_or(SelfUpdate::Idle, |e| SelfUpdate::Stuck(Some(e))),
             self_update_hidden: false,

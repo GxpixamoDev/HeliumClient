@@ -621,6 +621,7 @@ impl Launcher {
         let n = 0;
         let account = section(2).child(self.glass_account(cx));
         let updates = section(3)
+            .when(std::env::var_os("HELIUM_LAUNCHER_ENTRY").is_some(),|d| d.child(self.uninstall_button(cx)))
             .child(self.update_tiles(b.horizon, b.horizon_action, b.launcher, b.launcher_action))
             .child(index_row(
                 0,

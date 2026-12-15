@@ -205,6 +205,8 @@ pub(super) struct MoveOrigin {
 }
 
 pub struct Guest {
+    /// Appearance data belongs to the authenticated game connection.
+    pub helium_look: Option<Vec<u8>>,
     /// Identity generation and journal binding
     pub residency: crate::join_seq::residency::member::Member,
     pub kind: GuestKind,
@@ -852,6 +854,7 @@ impl Guest {
         view_distance: i32,
     ) -> Self {
         Self {
+            helium_look: None,
             residency: Default::default(),
             kind,
             conn: j.conn,

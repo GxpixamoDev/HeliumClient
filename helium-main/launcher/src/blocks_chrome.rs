@@ -26,6 +26,12 @@ impl Launcher {
                 ),
             );
         }
+        if std::env::var_os("HELIUM_LAUNCHER_ENTRY").is_some() {
+            nav = nav.child(
+                shell::tab("helium-wardrove", tr("Wardrove"), false, &t)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, _| this.open_wardrove())),
+            );
+        }
         // A signed-in account shows its face (its skin, else its UUID's default).
         let (name, how) = self.who_plays();
         let face = self.accounts.selected().map(|a| a.uuid.clone());
@@ -215,6 +221,21 @@ impl Launcher {
             )
         };
         let mut foot = div().mt_auto().flex().flex_col().gap(px(2.)).pt(px(12.));
+        if std::env::var_os("HELIUM_LAUNCHER_ENTRY").is_some() {
+            foot = foot.child(
+                button(
+                    "helium-sidebar-update",
+                    if self.desktop_updating {
+                        "Checking launcher…"
+                    } else {
+                        "Update launcher"
+                    },
+                    Kind::Secondary,
+                    &t,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.launcher_check(cx))),
+            );
+        }
         let update = |line: String| {
             plate::plate(&n)
                 .flex()

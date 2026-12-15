@@ -115,7 +115,14 @@ impl Launcher {
                 None => backend::VERSION.to_string(),
             },
         };
+        let desktop_controls = std::env::var_os("HELIUM_LAUNCHER_ENTRY").is_some();
+        let launcher = if desktop_controls { backend::VERSION.to_string() } else { launcher };
         let launcher_action = match &self.self_update {
+            _ if desktop_controls => Some(
+                button("update-desktop-settings", "Update launcher", Kind::Secondary, &t)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.launcher_check(cx)))
+                    .into_any_element(),
+            ),
             SelfUpdate::Ready(_) => Some(
                 button("update-settings", "Update now", Kind::Secondary, &t)
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
@@ -214,6 +221,7 @@ impl Launcher {
                     .child(group("Account", "user").mt_0())
                     .child(accounts)
                     .child(group("Updates", "reload"))
+                    .when(std::env::var_os("HELIUM_LAUNCHER_ENTRY").is_some(), |d|d.child(self.uninstall_button(cx)))
                     .child(index_row(n + 1, "Helium", Some(plain(&horizon)), horizon_action, &t))
                     .child(index_row(
                         n + 1,

@@ -6,6 +6,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 
 from package import verify_bundle
 
@@ -59,6 +60,51 @@ throw 'The installed launcher did not open a visible, responsive Helium Launcher
             bootstrap.wait(timeout=15)
 
 
+def verify_uninstall(app):
+    windows = os.name == "nt"
+    root = app if windows else app / "Contents/Resources"
+    launcher = root / "bin" / ("helium-launcher-native.exe" if windows else "helium-launcher-native")
+    with tempfile.TemporaryDirectory() as folder:
+        home = Path(folder)
+        data, config, cache = (home / name for name in ("data", "config", "cache"))
+        game = data / "helium/game"
+        private = [data / "helium-launcher", game / "saves/test", config / "helium-launcher", cache / "helium-client"]
+        unrelated = data / "minecraft/saves/other"
+        for path in [*private, unrelated]:
+            path.mkdir(parents=True)
+            (path / "sentinel").write_text("fixture")
+        isolated = dict(HOME=str(home), XDG_DATA_HOME=str(data), XDG_CONFIG_HOME=str(config),
+                        XDG_CACHE_HOME=str(cache), HORIZON_HOME=str(game), HELIUM_GAME_DIR=str(game),
+                        HORIZON_LAUNCHER_HOME=str(data / "helium-launcher"),
+                        HORIZON_LAUNCHER_LOCATION_FILE=str(config / "helium-launcher/location.json"))
+        script = ("import {pathToFileURL} from 'node:url';"
+                  "const [file,...args]=process.argv.slice(1);"
+                  "await (await import(pathToFileURL(file))).uninstall(...args);")
+        command = [str(root / "bin" / ("node.exe" if windows else "node")), "--input-type=module",
+                   "-e", script, str(root / "helium/desktop/uninstall.mjs"), str(root), str(launcher),
+                   str(data), str(config)]
+        if not windows:
+            command = ["sudo", "-n", "/usr/bin/env", *(f"{key}={value}" for key, value in isolated.items()), *command]
+        subprocess.run(command, cwd=home, env={**os.environ, **isolated}, check=True, timeout=180)
+        for _ in range(180):
+            if not app.exists():
+                break
+            time.sleep(0.5)
+        if app.exists() or any(path.exists() for path in private) or (unrelated / "sentinel").read_text() != "fixture":
+            raise RuntimeError("Settings uninstall did not clean the installed launcher and its private data")
+        if windows:
+            import winreg
+            key = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\click.playhelium.client_is1"
+            for view in (winreg.KEY_WOW64_32KEY, winreg.KEY_WOW64_64KEY):
+                try:
+                    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key, 0, winreg.KEY_READ | view):
+                        raise RuntimeError("Settings uninstall left its Windows uninstall registration")
+                except FileNotFoundError:
+                    pass
+        elif subprocess.run(["pkgutil", "--pkg-info", "click.playhelium.client"], stdout=subprocess.DEVNULL).returncode == 0:
+            raise RuntimeError("Settings uninstall left its macOS installer receipt")
+
+
 def verify(installer):
     if os.name == "nt":
         with tempfile.TemporaryDirectory() as directory:
@@ -68,7 +114,7 @@ def verify(installer):
             verify_bundle(app)
             with tempfile.TemporaryDirectory() as home:
                 verify_windows_window(app, Path(home))
-            subprocess.run([str(app / "unins000.exe"), *silent], check=True, timeout=300)
+            verify_uninstall(app)
             if (app / "HeliumClient.exe").exists():
                 raise RuntimeError("Uninstall left the Helium executable behind")
     elif platform.system() == "Darwin":
@@ -80,6 +126,7 @@ def verify(installer):
         subprocess.run(["pkgutil", "--pkg-info", "click.playhelium.client"], check=True)
         subprocess.run(["codesign", "--verify", "--strict", str(app)], check=True)
         verify_bundle(app)
+        verify_uninstall(app)
     else:
         raise RuntimeError("Use the Windows or macOS runner matching the installer")
 

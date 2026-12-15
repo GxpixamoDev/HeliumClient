@@ -208,17 +208,6 @@ pub(super) fn backdrop(title: &Title, atlas: &HudAtlas, batch: &mut HudBatch, w:
     let u = unit(w, h);
     let cx = w * 0.5;
     let cy = h * 0.5;
-    let bw = w.max(h * 16.0 / 9.0);
-    let bh = bw * 9.0 / 16.0;
-    batch.sprite_scaled(
-        atlas,
-        "horizon/home-landscape",
-        (w - bw) * 0.5,
-        (h - bh) * 0.5,
-        bw,
-        bh,
-        u32::MAX,
-    );
     batch.fill_gradient(
         atlas,
         (0.0, 0.0, w, h * 0.55),

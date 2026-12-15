@@ -204,3 +204,8 @@ input[type="checkbox"] {
   background: #191820;
   border-radius: 0.6rem;
 }
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(100deg, rgba(6,13,25,.93), rgba(6,13,25,.80)), url("/observatory.jpg") center / cover fixed;
+}

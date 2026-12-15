@@ -908,11 +908,11 @@ pub fn menu_background(
     h: f32,
     in_world: bool,
 ) {
-    let sprite = if in_world {
-        "gui/inworld_menu_background"
-    } else {
-        "gui/menu_background"
-    };
+    if !in_world {
+        batch.fill(atlas, x, y, w, h, rgba(7, 13, 24, 88));
+        return;
+    }
+    let sprite = "gui/inworld_menu_background";
     if atlas.sprites.contains_key(sprite) {
         // Screen.extractMenuBackgroundTexture: u and v 0.
         batch.pack_blit(
@@ -966,11 +966,18 @@ pub fn list_background(
     bottom: f32,
     in_world: bool,
 ) {
-    let sprite = if in_world {
-        "gui/inworld_menu_list_background"
-    } else {
-        "gui/menu_list_background"
-    };
+    if !in_world {
+        batch.fill(
+            atlas,
+            0.,
+            top,
+            batch.width,
+            (bottom - top).max(0.),
+            rgba(7, 13, 24, 75),
+        );
+        return;
+    }
+    let sprite = "gui/inworld_menu_list_background";
     let (w, h) = (batch.width, bottom - top);
     // AbstractSelectionList.extractListBackground: u the list's right edge, v its bottom plus the
     // scroll amount, which these lists don't pass (their native tiles start at 0 too).

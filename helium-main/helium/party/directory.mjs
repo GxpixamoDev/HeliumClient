@@ -1,6 +1,7 @@
 // Friends service. TLS may terminate at a reverse proxy.
 import { createServer } from "node:http";
 import { isIP } from "node:net";
+import { appearanceService } from "./wardrove-service.mjs";
 import { joinedProfile } from "./profile.mjs";
 import { createHash, randomUUID, randomBytes } from "node:crypto";
 import {
@@ -42,22 +43,42 @@ function remote(req) {
   if (process.env.HELIUM_TRUST_LOOPBACK_PROXY === "1" && ["127.0.0.1","::1","::ffff:127.0.0.1"].includes(peer) && typeof forwarded === "string" && isIP(forwarded)) return forwarded;
   return peer;
 }
-const http = createServer({requestTimeout:15000,headersTimeout:10000}, (req,res) => {
-  const address=remote(req), time=Date.now();
-  let bucket=quotas.get(address);
-  if (!bucket || time>=bucket.until) {
-    if (quotas.size>=8192) for (const [key,v] of quotas) if (time>=v.until) quotas.delete(key);
-    if (quotas.size>=8192 && !bucket) {res.writeHead(429);return res.end();}
-    bucket={until:time+60000,count:0};quotas.set(address,bucket);
-  }
-  if(++bucket.count>600){res.writeHead(429,{"Retry-After":"60"});return res.end();}
-  if (req.method === "GET" && req.url === "/health") {
-    res.writeHead(200, {"Content-Type":"application/json", "Cache-Control":"no-store"});
-    return res.end(JSON.stringify({service:"helium-network", version:1}));
-  }
-  res.writeHead(404);
-  res.end();
-});
+const appearances = appearanceService();
+const http = createServer(
+  { requestTimeout: 15000, headersTimeout: 10000 },
+  (req, res) => {
+    const address = remote(req),
+      time = Date.now();
+    let bucket = quotas.get(address);
+    if (!bucket || time >= bucket.until) {
+      if (quotas.size >= 8192)
+        for (const [key, v] of quotas) if (time >= v.until) quotas.delete(key);
+      if (quotas.size >= 8192 && !bucket) {
+        res.writeHead(429);
+        return res.end();
+      }
+      bucket = { until: time + 60000, count: 0 };
+      quotas.set(address, bucket);
+    }
+    if (++bucket.count > 600) {
+      res.writeHead(429, { "Retry-After": "60" });
+      return res.end();
+    }
+    if (req.url.startsWith("/wardrove/")) {
+      void appearances(req, res, address);
+      return;
+    }
+    if (req.method === "GET" && req.url === "/health") {
+      res.writeHead(200, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      });
+      return res.end(JSON.stringify({ service: "helium-network", version: 1 }));
+    }
+    res.writeHead(404);
+    res.end();
+  },
+);
 const server = new WebSocketServer({
   server:http,
   path: "/friends",

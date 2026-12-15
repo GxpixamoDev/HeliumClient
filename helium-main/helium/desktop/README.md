@@ -34,3 +34,15 @@ The installed app uses rounded Helium icons on Windows, Apple Silicon macOS and 
 In **PvP & HUD → General** or launcher **Client mods → Display mods**, Nick Hider can mask your own profile, other players, or both. In **Resource Packs**, nested folders appear in pack names. In **Helium Companion → Config**, enable world day, yaw and pitch, velocity, the build-height grid or the healing inventory counter.
 
 Enable **Mumble positional audio** for voice with other Helium players using Mumble Link on the same server and dimension. Enable **WorldEdit selection outlines** in Client mods to see selections sent by a WorldEdit server.
+
+## Launcher updates and uninstall
+
+Choose **Update launcher** in the left sidebar. Helium checks its signed launcher feed, downloads the package for your system, and restarts when the launcher is idle. If the game is running, the update takes effect the next time you start the launcher. The game selected under Versions stays selected.
+
+**Settings → Updates → Uninstall Helium and delete data** removes the desktop application, its saved accounts, launcher settings, caches, Helium worlds and instances. The launcher shows a confirmation before removal. External Minecraft installations and unrelated files in a portable installation are kept. Windows setup removes its Start menu shortcut and uninstall registry entry. macOS may ask for administrator access to remove the app and forget its installer receipt.
+
+## Wardrove
+
+Open **Wardrove** in the top bar. Import a 64×64 or legacy 64×32 skin and choose Classic or Slim, or import a 64×32 cape. **Wear in Helium** saves the override for the selected profile. Home shows the player doll. Restart the game to wear the change. **Reset Helium skin** and **Reset Helium cape** restore the Minecraft appearance.
+
+Signed-in owners can set their official skin or load and equip capes from their Minecraft account. Local profiles and offline players can use custom textures. The native Helium server exchanges those appearances directly with connected Helium players. On other servers the native client can discover appearances through the Helium network service. It retains a signed-in player's published appearance in memory for three minutes and refreshes it while they play. Offline players can receive looks from that service. The active skin selection is stored on this device.
