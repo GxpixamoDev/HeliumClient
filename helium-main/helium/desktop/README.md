@@ -8,7 +8,7 @@ On Apple Silicon, open `HeliumClient-macos-arm64.pkg` and follow Installer. Open
 
 On Linux x86-64, extract the complete archive and run `./HeliumClient`. If you use a portable Windows or macOS ZIP, extract it completely before opening the executable or app.
 
-Choose the Helium instance and press **Play**. Fresh resource preparation requires Java 25 and Minecraft Java Edition 26.4 from your own installation. Existing prepared resources can be selected using `HORIZON_RESOURCES`. Microsoft sign-in uses Helium’s bundled public application ID. You can override it in **Connections** or through `HORIZON_MSA_CLIENT_ID`. The Versions page gets signed Helium game packages from [heliumversions](https://github.com/GxpixamoDev/heliumversions/releases).
+Choose the Helium instance and press **Play**. Helium finds Minecraft Java Edition 26.4 and Java 25 or sets them up on first use. Existing prepared resources can be selected using `HORIZON_RESOURCES`. Microsoft sign-in uses Helium’s bundled public application ID. You can override it in **Connections** or through `HORIZON_MSA_CLIENT_ID`. The Versions page gets signed Helium game packages from [heliumversions](https://github.com/GxpixamoDev/heliumversions/releases).
 
 Replay Studio needs FFmpeg and FFprobe on your PATH, with H.264 and AAC encoding enabled. Node.js is included with the desktop download. On Linux, the game needs a supported graphics driver, ALSA and libudev. The launcher also uses the X11/XCB, xkbcommon-x11, Wayland, Vulkan and fontconfig runtime libraries.
 
@@ -43,7 +43,7 @@ Choose **Update launcher** in the left sidebar. Helium checks its signed launche
 
 ## Offline accounts
 
-Choose **Sign in → Offline account (Cracked)** or use the player menu. Enter a name with 3–16 letters, numbers or underscores and select **Create account**. Switch players in the top bar and remove local profiles in **Settings → Account**. Offline profiles use installed game files and work in singleplayer and on servers accepting offline players. They have no Microsoft credentials. Microsoft sign-in is required for game downloads, authenticated servers, and official skins and capes.
+Choose **Sign in → Offline account (Cracked)** or use the player menu. Enter a name with 3–16 letters, numbers or underscores and select **Create account**. Switch players in the top bar and remove local profiles in **Settings → Account**. Press **Prepare & play**. Helium reuses existing game files. On a new computer, sign in when prompted with a Microsoft account that owns Minecraft Java Edition. Helium downloads and verifies the files, sets up Java if needed and starts the game with your offline name. No other launcher is needed. You can also choose an existing Minecraft folder. Offline profiles work in singleplayer and on servers that accept offline players.
 
 ## Wardrove
 

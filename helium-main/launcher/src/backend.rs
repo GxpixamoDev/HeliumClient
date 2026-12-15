@@ -2044,7 +2044,10 @@ fn refill_own_store(tag: &str) {
     };
     let fetch = crate::downloads::install_metadata;
     if let Err(e) = download_for_owner(&pins, &own, &fetch, &|line| eprintln!("{line}")) {
-        eprintln!("{tag}: the missing assets were not downloaded: {e}");
+        eprintln!(
+            "{tag}: the missing assets were not downloaded: {}",
+            e.message
+        );
     }
 }
 
@@ -2183,6 +2186,38 @@ fn preparer_binary(dir: &Path) -> Option<PathBuf> {
     binary.is_file().then_some(binary)
 }
 
+/// Keep authentication separate from download, service and keychain failures.
+#[derive(Debug)]
+pub struct PrepareFailure {
+    pub message: String,
+    pub setup: Option<(String, String)>, // local UUID, Minecraft version
+}
+
+impl From<String> for PrepareFailure {
+    fn from(message: String) -> Self {
+        Self {
+            message,
+            setup: None,
+        }
+    }
+}
+
+impl From<&str> for PrepareFailure {
+    fn from(message: &str) -> Self {
+        message.to_owned().into()
+    }
+}
+
+fn setup_player(
+    accounts: &account::Accounts,
+    pass: &Result<account::Launch, account::NoOwner>,
+) -> Option<String> {
+    match pass {
+        Err(account::NoOwner { keyring: None }) => accounts.local_player().map(|a| a.uuid.clone()),
+        _ => None,
+    }
+}
+
 /// Downloads the pinned version from Mojang into `dir` when an account in the launcher owns
 /// Minecraft (asked again now), else says what signing in would do, as the last line of the
 /// not-found error.
@@ -2191,7 +2226,7 @@ fn download_for_owner(
     dir: &Path,
     fetch: sources::Fetch,
     log: &dyn Fn(String),
-) -> Result<(), String> {
+) -> Result<(), PrepareFailure> {
     let mut accounts = account::Accounts::load();
     // Any account that owns the game may download it (`launch`), not only the one that plays.
     let pass = account::launch(
@@ -2203,7 +2238,9 @@ fn download_for_owner(
     if let Err(e) = accounts.save_renewed() {
         log(format!("Helium: the accounts are not saved: {e}"));
     }
+    let setup = setup_player(&accounts, &pass).map(|player| (player, pins.version.clone()));
     download_for(pins, dir, pass, !accounts.accounts.is_empty(), fetch, log)
+        .map_err(|message| PrepareFailure { message, setup })
 }
 
 /// Downloads Minecraft `id` (any version on Mojang's list, its version file's sha1 from it) into
@@ -2218,7 +2255,7 @@ pub fn download_version_for_owner(
     let fetch = crate::downloads::install_metadata;
     let pins = sources::Pins::for_version(id, manifest_sha1);
     download_for_owner(&pins, &dir, &fetch, log)
-        .map_err(|e| e.trim_start_matches("\n  • ").to_string())?;
+        .map_err(|e| e.message.trim_start_matches("\n  • ").to_string())?;
     Ok(dir)
 }
 
@@ -2571,10 +2608,20 @@ pub fn preparer(
     from: MinecraftFrom,
     log: &dyn Fn(String),
 ) -> Result<(Preparer, PathBuf), String> {
+    interactive_preparer(tag, minecraft, from, log).map_err(|error| error.message)
+}
+
+/// Preserve the reason for a missing download so the window can offer sign-in.
+pub fn interactive_preparer(
+    tag: &str,
+    minecraft: &Path,
+    from: MinecraftFrom,
+    log: &dyn Fn(String),
+) -> Result<(Preparer, PathBuf), PrepareFailure> {
     set_prepare_step(PrepareStep::Files);
     // Deleted while the window was open: never the folder's OS error from the steps below.
     if !is_installed(tag) {
-        return Err(version_gone(tag));
+        return Err(version_gone(tag).into());
     }
     MOJANG_OFFERED.store(false, std::sync::atomic::Ordering::Relaxed);
     let version = game_version(tag);
@@ -2597,8 +2644,10 @@ pub fn preparer(
         let linked = data_dir().join(sources::LINKED);
         if from == MinecraftFrom::Mojang {
             // Straight from Mojang (what is already there and whole is kept), for an owner only.
-            download_for_owner(&pins, &own, &fetch, log)
-                .map_err(|e| e.trim_start_matches("\n  • ").to_string())?;
+            download_for_owner(&pins, &own, &fetch, log).map_err(|mut error| {
+                error.message = error.message.trim_start_matches("\n  • ").to_string();
+                error
+            })?;
             own
         } else {
             // Reused game files need only the assets: a folder missing libraries still has them.
@@ -2620,8 +2669,15 @@ pub fn preparer(
                 match resolved? {
                     sources::Resolved::Folder(dir) => dir,
                     sources::Resolved::NotFound(checked, incomplete) => {
-                        download_for_owner(&pins, &own, &fetch, log).map_err(|e| {
-                            incomplete_or_not_found(&version, &checked, minecraft, incomplete, &e)
+                        download_for_owner(&pins, &own, &fetch, log).map_err(|mut error| {
+                            error.message = incomplete_or_not_found(
+                                &version,
+                                &checked,
+                                minecraft,
+                                incomplete,
+                                &error.message,
+                            );
+                            error
                         })?;
                         own
                     }
@@ -4980,6 +5036,24 @@ mod tests {
             assert_eq!(dir.parent(), Some(default.as_path()));
             assert!(ascii(&dir));
         }
+    }
+
+    #[test]
+    fn helium_setup_only_prompts_for_a_local_player_missing_a_sign_in() {
+        let mut accounts = account::Accounts::default();
+        let no_owner = Err(account::NoOwner::default());
+        assert_eq!(setup_player(&accounts, &no_owner), None);
+        accounts.add_local("Alex").unwrap();
+        assert_eq!(setup_player(&accounts, &no_owner), accounts.selected);
+        let locked = Err(account::NoOwner {
+            keyring: Some("locked".into()),
+        });
+        assert_eq!(setup_player(&accounts, &locked), None);
+        let offline = Ok(account::Launch {
+            offline: Some("offline".into()),
+            ..Default::default()
+        });
+        assert_eq!(setup_player(&accounts, &offline), None);
     }
 
     /// The launcher downloads Mojang's game files (client jar, libraries, assets) only for an

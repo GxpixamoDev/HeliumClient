@@ -1,13 +1,142 @@
 //! The sign-in chooser offers an installed-game profile alongside Microsoft device login.
 use super::*;
 
+/// While the setup sheet is open the original preparation owns its slot, including
+/// any queued Play or native build. Only a successful continuation may reuse it.
+#[derive(Clone, PartialEq)]
+pub(super) struct PendingSetup {
+    pub player: String,
+    version: String,
+    tag: String,
+}
+
+impl PendingSetup {
+    fn still_current(
+        &self,
+        player: Option<&account::Account>,
+        queued: Option<&(String, String)>,
+        selected: Option<&String>,
+        instance: Option<&str>,
+    ) -> bool {
+        player.is_some_and(|a| a.uuid == self.player)
+            && queued.is_none_or(|(tag, id)| {
+                tag == &self.tag && selected == Some(tag) && instance == Some(id.as_str())
+            })
+    }
+}
+
+impl Launcher {
+    fn setup_current(&self, setup: &PendingSetup) -> bool {
+        setup.still_current(
+            self.accounts.local_player(),
+            self.play_when_prepared.as_ref(),
+            self.selected(),
+            self.selected_instance().map(|i| i.id.as_str()),
+        )
+    }
+
+    pub(super) fn offer_setup(&mut self, player: String, version: String) {
+        let Some(tag) = self.prepare_tag.clone() else {
+            return;
+        };
+        let setup = PendingSetup {
+            player,
+            version,
+            tag,
+        };
+        self.prepare_started = None;
+        if !self.setup_current(&setup) {
+            self.end_setup(
+                &setup,
+                tr("Your player or version changed. Start setup again."),
+            );
+            return;
+        }
+        self.cancel_sign_in();
+        self.pending_setup = Some(setup);
+        self.owner_screen_open = true;
+    }
+
+    fn end_setup(&mut self, setup: &PendingSetup, why: &str) {
+        self.preparing = false;
+        self.prepare_tag = None;
+        self.play_when_prepared = None;
+        self.start_next_install();
+        self.native_look_again(Some(&backend::prepared_in(&setup.tag)), Some(why));
+    }
+
+    pub(super) fn resume_setup(&mut self, from: backend::MinecraftFrom) {
+        let Some(setup) = self.pending_setup.take() else {
+            return;
+        };
+        self.owner_screen_open = false;
+        self.preparing = false;
+        if self.setup_current(&setup) && self.prepare_version(setup.tag.clone(), from) {
+            return;
+        }
+        let why =
+            tr("Setup could not resume. Check the selected player and version and try again.");
+        self.end_setup(&setup, why);
+        self.prepare_error.get_or_insert_with(|| why.into());
+    }
+
+    fn owner_copy(&self) -> (String, String, String) {
+        if let Some(setup) = &self.pending_setup {
+            let player = self.accounts.local_player().map_or("", |a| a.name.as_str());
+            return (
+                trf("Set up Minecraft {version}", &[("version", &setup.version)]),
+                tr("Sign in with a Microsoft account that owns Minecraft: Java Edition. Helium will download and verify the game files and install Java if needed.").into(),
+                trf(
+                    if self.play_when_prepared.is_some() {
+                        "When setup finishes, you’ll play offline as {name}."
+                    } else {
+                        "Your offline player will stay selected as {name}."
+                    },
+                    &[("name", player)],
+                ),
+            );
+        }
+        (
+            tr("Choose how to play").into(),
+            tr("Sign in with Microsoft to download Minecraft and join authenticated servers.").into(),
+            tr("Or create an offline account. Helium can reuse installed files or ask you to sign in for the first download.").into(),
+        )
+    }
+
+    fn owner_alternative(&self, state: Shown, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
+        if self.pending_setup.is_none() {
+            return Some(self.offline_button("owner-offline", cx).mt(px(12.)));
+        }
+        matches!(state, Shown::Idle | Shown::Error(_)).then(|| {
+            button(
+                "setup-folder",
+                "Use an existing Minecraft folder",
+                Kind::Secondary,
+                &self.theme,
+            )
+            .mt(px(12.))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.choose_folder(cx)))
+        })
+    }
+
+    fn owner_cancel_label(&self) -> &'static str {
+        if self.pending_setup.is_some() {
+            tr("Cancel")
+        } else {
+            tr("Not now")
+        }
+    }
+}
+
 impl Launcher {
     /// Whether the screen covers the window: no owner, and either Play was refused or the player
     /// hasn't read it yet. The data question comes first.
     pub(crate) fn asking_owner(&self) -> bool {
         (!horizon_launcher::developer_offline::selected() || sign_in_preview())
-            && (self.owner_screen_open || sign_in_preview()
-                || (self.owner == Some(false) && self.accounts.local_player().is_none()
+            && (self.owner_screen_open
+                || sign_in_preview()
+                || (self.owner == Some(false)
+                    && self.accounts.local_player().is_none()
                     && !self.settings.owner_notice_seen))
             && !self.asking_consent()
             && self.opening.is_none()
@@ -27,6 +156,9 @@ impl Launcher {
     /// Closes it; it comes back with the next refused Play.
     pub(super) fn close_owner_screen(&mut self) {
         self.cancel_sign_in();
+        if let Some(setup) = self.pending_setup.take() {
+            self.end_setup(&setup, tr("Setup cancelled."));
+        }
         self.owner_screen_open = false;
         if !self.settings.owner_notice_seen {
             self.settings.owner_notice_seen = true;
@@ -51,10 +183,11 @@ impl Launcher {
         if crate::glass_ui::on() {
             return self.glass_owner_screen(state, configured, cx);
         }
-        let line = |s: &str, color: u32| {
+        let (title, first, second) = self.owner_copy();
+        let line = |s: String, color: u32| {
             shell::text(theme::night::UI, shell::c(color))
                 .relative()
-                .child(tr(s).to_string())
+                .child(s)
         };
         let mut body = div()
             .relative()
@@ -69,16 +202,10 @@ impl Launcher {
             .child(
                 shell::text(theme::night::TITLE, shell::c(n.ink))
                     .mb(px(4.))
-                    .child(tr("Choose how to play").to_string()),
+                    .child(title),
             )
-            .child(line(
-                "Sign in with Microsoft to download Minecraft and join authenticated servers.",
-                n.ink_soft,
-            ))
-            .child(line(
-                "Or create an offline account with a player name to use your installed game files.",
-                n.ink_soft,
-            ));
+            .child(line(first, n.ink_soft))
+            .child(line(second, n.ink_soft));
         let raised = || {
             div()
                 .relative()
@@ -225,7 +352,7 @@ impl Launcher {
             .children(main)
             .child(
                 shell::action("owner-later", shell::Action::Quiet, &t)
-                    .child(shell::label(tr("Not now").to_string()))
+                    .child(shell::label(self.owner_cancel_label().to_string()))
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                         this.close_owner_screen();
                         cx.notify();
@@ -247,7 +374,7 @@ impl Launcher {
         .p(px(32.))
         .child(body)
         .child(answers)
-        .child(self.offline_button("owner-offline",cx).mt(px(12.)))
+        .children(self.owner_alternative(state, cx))
         .children(waiting);
         // The sky stays behind, dimmed: the sheet is over the launcher, not instead of it.
         div()
@@ -280,6 +407,7 @@ impl Launcher {
         use crate::glass_ui::{self as ui, white};
         use horizon_theme::glass::{ink, radius};
         let t = self.theme;
+        let (title, first, second) = self.owner_copy();
         let panel = || {
             div()
                 .mt(px(20.))
@@ -305,7 +433,7 @@ impl Launcher {
                     .text_size(px(28.))
                     .line_height(px(35.))
                     .text_color(white(ink::FULL))
-                    .child(tr("Choose how to play")),
+                    .child(title),
             )
             .child(
                 div()
@@ -313,12 +441,8 @@ impl Launcher {
                     .flex()
                     .flex_col()
                     .gap(px(8.))
-                    .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(tr(
-                        "Sign in with Microsoft to download Minecraft and join authenticated servers.",
-                    )))
-                    .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(tr(
-                        "Or create an offline account with a player name to use your installed game files.",
-))),
+                    .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(first))
+                    .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(second)),
             );
         card = match state {
             Shown::Code(uri, user_code) => {
@@ -473,13 +597,18 @@ impl Launcher {
                 .into_any_element(),
             ),
         };
-        let later = ui::button("owner-later".into(), tr("Not now").into(), Kind::Ghost, &t)
-            .h(px(44.))
-            .px(px(20.))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.close_owner_screen();
-                cx.notify();
-            }));
+        let later = ui::button(
+            "owner-later".into(),
+            self.owner_cancel_label().into(),
+            Kind::Ghost,
+            &t,
+        )
+        .h(px(44.))
+        .px(px(20.))
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.close_owner_screen();
+            cx.notify();
+        }));
         card = card.child(
             div()
                 .flex()
@@ -489,7 +618,7 @@ impl Launcher {
                 .children(main)
                 .child(later),
         );
-        card = card.child(self.offline_button("owner-offline",cx).mt(px(12.)));
+        card = card.children(self.owner_alternative(state, cx));
         if matches!(state, Shown::Code(..)) {
             card = card.child(
                 ui::text(13., FontWeight::NORMAL, ink::QUIET)
@@ -560,5 +689,33 @@ mod tests {
             super::short_link("https://login.live.com/oauth20_remoteconnect.srf"),
             "login.live.com/oauth20_remoteconnect.srf"
         );
+    }
+}
+
+#[cfg(test)]
+mod setup_tests {
+    use super::*;
+
+    #[test]
+    fn only_resume_play_for_the_same_player_version_and_instance() {
+        let mut accounts = Accounts::default();
+        accounts.add_local("Alex").unwrap();
+        let setup = PendingSetup {
+            player: accounts.local_player().unwrap().uuid.clone(),
+            version: "26.4".into(),
+            tag: "helium-26.4".into(),
+        };
+        let play = (setup.tag.clone(), "world".to_string());
+        let valid = |a: &Accounts, tag: &String, instance: &str| {
+            setup.still_current(a.local_player(), Some(&play), Some(tag), Some(instance))
+        };
+        assert!(valid(&accounts, &setup.tag, "world"));
+        assert!(!valid(&accounts, &setup.tag, "another"));
+        assert!(!valid(&accounts, &"old".into(), "world"));
+        // Preparation alone doesn't depend on an active Play target.
+        assert!(setup.still_current(accounts.local_player(), None, None, None));
+        accounts.add_local("Steve").unwrap();
+        assert!(!valid(&accounts, &setup.tag, "world"));
+        assert!(!setup.still_current(None, None, None, None));
     }
 }

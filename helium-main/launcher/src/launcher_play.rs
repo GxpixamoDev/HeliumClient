@@ -307,6 +307,8 @@ impl Launcher {
             return false;
         }
         self.prepare_tag = Some(tag.clone());
+        let local = self.accounts.local_player().map(|a| a.uuid.clone());
+        backend::set_prepare_step(backend::PrepareStep::Files);
         horizon_launcher::mojang::CANCEL.store(false, Ordering::Relaxed);
         let minecraft = self
             .settings
@@ -326,20 +328,32 @@ impl Launcher {
             };
             // A native build reads its base's files: those are the ones prepared.
             let tag = backend::prepared_in(&tag);
-            let result = backend::preparer(&tag, &minecraft, from, &log)
-                .inspect(|(_, minecraft)| backend::sounds(&tag, minecraft, &log))
-                .map(|(p, _)| {
-                    backend::set_prepare_step(backend::PrepareStep::Prepare);
-                    p
-                })
-                .and_then(|p| match p {
-                    backend::Preparer::Process(cmd) => {
-                        backend::spawn(Job::Prepare, cmd, tx.clone()).map(|_running| false)
+            let (preparer, minecraft) =
+                match backend::interactive_preparer(&tag, &minecraft, from, &log) {
+                    Ok(ready) => ready,
+                    Err(error) => {
+                        if let Some((player, version)) = error.setup.filter(|(id, _)| {
+                            local.as_ref() == Some(id)
+                                && !horizon_launcher::developer_offline::selected()
+                                && !horizon_launcher::mojang::CANCEL.load(Ordering::Relaxed)
+                        }) {
+                            let _ = tx.send(Msg::PrepareSignIn { player, version });
+                        } else {
+                            let _ = tx.send(Msg::Exit(Job::Prepare, Err(error.message)));
+                        }
+                        return;
                     }
-                    backend::Preparer::InProcess(options) => {
-                        backend::prepare_in_process(&options, &log).map(|_| true)
-                    }
-                });
+                };
+            backend::sounds(&tag, &minecraft, &log);
+            backend::set_prepare_step(backend::PrepareStep::Prepare);
+            let result = match preparer {
+                backend::Preparer::Process(cmd) => {
+                    backend::spawn(Job::Prepare, cmd, tx.clone()).map(|_running| false)
+                }
+                backend::Preparer::InProcess(options) => {
+                    backend::prepare_in_process(&options, &log).map(|_| true)
+                }
+            };
             match result {
                 // A process sends its own Exit when it ends.
                 Ok(false) => {}
@@ -739,7 +753,10 @@ impl Launcher {
         });
         self.sign_in = Some(match &target {
             Some(account) => SignIn::start_for(account.clone()),
-            None => SignIn::start(),
+            None => match &self.pending_setup {
+                Some(setup) => SignIn::start_for_setup(setup.player.clone()),
+                None => SignIn::start(),
+            },
         });
         self.sign_in_target = target;
         self.sign_in_state = Some(SignInState::Starting);
@@ -754,6 +771,7 @@ impl Launcher {
     }
 
     pub(crate) fn choose_folder(&mut self, cx: &mut Context<Self>) {
+        let setup = self.pending_setup.clone();
         let paths = cx.prompt_for_paths(PathPromptOptions {
             files: false,
             directories: true,
@@ -764,8 +782,15 @@ impl Launcher {
             if let Ok(Ok(Some(mut paths))) = paths.await {
                 if let Some(path) = paths.pop() {
                     let _ = this.update(cx, |this, cx| {
+                        if setup != this.pending_setup {
+                            return;
+                        }
                         this.settings.minecraft_dir = Some(path);
                         this.save_settings();
+                        if setup.is_some() {
+                            this.cancel_sign_in();
+                            this.resume_setup(backend::MinecraftFrom::Install);
+                        }
                         cx.notify();
                     });
                 }

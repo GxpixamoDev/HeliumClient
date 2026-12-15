@@ -470,7 +470,7 @@ impl Launcher {
                     Some((tr("Waiting for another download").into(), None))
                 }
                 (_, true, _) => Some((
-                    tr("Preparing").into(),
+                    tr(backend::prepare_step().name()).into(),
                     horizon_launcher::mojang::progress().map(|(d, n)| d as f32 / n.max(1) as f32),
                 )),
                 (_, _, true) => Some((
@@ -874,7 +874,7 @@ impl Launcher {
                     })
                     .into(),
                     trf(
-                        "Read {version}'s files from your own copy",
+                        "Find or download Minecraft {version} automatically",
                         &[("version", &version)],
                     ),
                     locked,

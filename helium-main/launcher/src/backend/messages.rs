@@ -20,6 +20,8 @@ pub enum Msg {
     Pruned(Vec<String>),
     /// What each installed version takes on disk (`disk_use`).
     DiskUse(Vec<(String, u64)>),
+    /// A local player needs to authorize the initial Minecraft download.
+    PrepareSignIn { player: String, version: String },
     Line(Job, String),
     Exit(Job, Result<(), String>),
     /// Boxed: two releases, the largest message by far.

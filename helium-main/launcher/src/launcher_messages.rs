@@ -440,6 +440,7 @@ impl Launcher {
                         );
                     }
                 }
+                Msg::PrepareSignIn { player, version } => self.offer_setup(player, version),
                 Msg::Exit(job, result) => {
                     // A preparation (or a build) ended: the disk may have changed under the pages.
                     backend::forget_prepared();
@@ -603,6 +604,7 @@ impl Launcher {
                     self.owner = Some(true);
                     self.owner_screen_open = false;
                     self.client_error = None;
+                    self.resume_setup(backend::MinecraftFrom::Mojang);
                     if !self.settings.owner_notice_seen {
                         self.settings.owner_notice_seen = true;
                         self.save_settings();
