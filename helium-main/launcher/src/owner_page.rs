@@ -119,50 +119,6 @@ impl Launcher {
         })
     }
 
-    /// Offer the trial before sign-in and after a failed ownership check. Keep
-    /// device codes and active sign-in attempts free of competing download actions.
-    fn owner_trial(&self, state: Shown, cx: &mut Context<Self>) -> Option<Div> {
-        matches!(state, Shown::Idle | Shown::Error(_)).then(|| self.trial_options(cx))
-    }
-
-    pub(super) fn trial_options(&self, cx: &mut Context<Self>) -> Div {
-        use horizon_launcher::minecraft_versions::{trial_download, TRIAL_PAGE};
-
-        let t = self.theme;
-        let download = button("trial-download", "Download free trial", Kind::Secondary, &t)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                // Hand off to the browser. A pending Prepare & play must not
-                // start the full game when the player chooses the trial.
-                if this.asking_owner() {
-                    this.close_owner_screen();
-                    cx.notify();
-                }
-                cx.open_url(trial_download());
-            }));
-        let details = button("trial-details", "Trial details", Kind::Ghost, &t)
-            .on_click(|_, _, cx| cx.open_url(TRIAL_PAGE));
-        div()
-            .w_full()
-            .mt(px(14.))
-            .flex()
-            .flex_col()
-            .gap(px(8.))
-            .child(
-                text(theme::UI)
-                    .text_color(t.ink)
-                    .child(tr("Try Java Edition for about 100 minutes without buying it. Download the official Minecraft Launcher and sign in there with a free Microsoft account.")),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .gap(px(8.))
-                    .child(download)
-                    .child(details),
-            )
-    }
-
     fn owner_cancel_label(&self) -> &'static str {
         if self.pending_setup.is_some() {
             tr("Cancel")
@@ -419,7 +375,6 @@ impl Launcher {
         .child(body)
         .child(answers)
         .children(self.owner_alternative(state, cx))
-        .children(self.owner_trial(state, cx))
         .children(waiting);
         // The sky stays behind, dimmed: the sheet is over the launcher, not instead of it.
         div()
@@ -663,9 +618,7 @@ impl Launcher {
                 .children(main)
                 .child(later),
         );
-        card = card
-            .children(self.owner_alternative(state, cx))
-            .children(self.owner_trial(state, cx));
+        card = card.children(self.owner_alternative(state, cx));
         if matches!(state, Shown::Code(..)) {
             card = card.child(
                 ui::text(13., FontWeight::NORMAL, ink::QUIET)

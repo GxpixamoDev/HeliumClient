@@ -9,23 +9,6 @@ use std::path::{Path, PathBuf};
 
 const MANIFEST: &str = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 
-/// Official Java Edition trial downloads. Only the official launcher handles trial
-/// authentication, installation and play. Nothing here enters Helium's full-game cache.
-pub const TRIAL_PAGE: &str = "https://www.minecraft.net/en-us/free-trial";
-
-pub fn trial_download() -> &'static str {
-    trial_for(std::env::consts::OS, std::env::consts::ARCH)
-}
-
-fn trial_for(os: &str, arch: &str) -> &'static str {
-    match (os, arch) {
-        ("windows", "x86_64") => "https://aka.ms/minecraftClientGameCoreWindows",
-        ("macos", "aarch64" | "x86_64") => "https://launcher.mojang.com/download/Minecraft.dmg",
-        ("linux", "x86_64") => "https://launcher.mojang.com/download/Minecraft.tar.gz",
-        _ => TRIAL_PAGE,
-    }
-}
-
 /// What kind of version it is, as Mojang lists it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -143,26 +126,6 @@ fn load_with(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn trial_links_offer_the_official_launcher_for_each_desktop() {
-        assert_eq!(
-            trial_for("windows", "x86_64"),
-            "https://aka.ms/minecraftClientGameCoreWindows"
-        );
-        for arch in ["x86_64", "aarch64"] {
-            assert_eq!(
-                trial_for("macos", arch),
-                "https://launcher.mojang.com/download/Minecraft.dmg"
-            );
-        }
-        assert_eq!(
-            trial_for("linux", "x86_64"),
-            "https://launcher.mojang.com/download/Minecraft.tar.gz"
-        );
-        assert_eq!(trial_for("linux", "aarch64"), TRIAL_PAGE);
-        assert_eq!(trial_for("unknown", "x86_64"), TRIAL_PAGE);
-    }
 
     const LIST: &str = r#"{
       "latest": {"release": "1.21.4", "snapshot": "25w02a"},

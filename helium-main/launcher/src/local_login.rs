@@ -225,8 +225,6 @@ impl Launcher {
                 );
             panel = panel.child(row);
         }
-        panel.when(self.owner != Some(true), |panel| {
-            panel.child(self.trial_options(cx))
-        })
+        panel
     }
 }

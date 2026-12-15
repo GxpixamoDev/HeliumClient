@@ -12,7 +12,7 @@ defaults:
     working-directory: helium-main
 env:
   HORIZON_VERSION: "26.4.9"
-  HORIZON_LAUNCHER_VERSION: "26.4.12"
+  HORIZON_LAUNCHER_VERSION: "26.4.11"
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_FAST_INCREMENTAL: "false"
   CARGO_PROFILE_FAST_STRIP: debuginfo
@@ -73,14 +73,14 @@ jobs:
           sudo apt-get install -y libudev-dev libasound2-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev libvulkan-dev mesa-vulkan-drivers
       - name: Compile and check native binaries
         run: bash helium/desktop/build-native "${{ matrix.part }}"
-      - name: Test trial downloads, Minecraft setup, offline profiles, Fabric zoom and Wardrove
+      - name: Test Fabric zoom, offline profiles and Wardrove
         if: runner.os == 'Linux' && matrix.part == 'launcher'
         run: |
           cargo test --locked --release --manifest-path launcher/Cargo.toml --lib browser::java_instance::tests::fabric_default
           cargo test --locked --release --manifest-path launcher/Cargo.toml --lib account::tests::helium_
           cargo test --locked --release --manifest-path launcher/Cargo.toml --lib account::local::tests
           cargo test --locked --release --manifest-path launcher/Cargo.toml --lib account::wardrove::tests
-          cargo test --locked --release --manifest-path launcher/Cargo.toml --lib -- backend::tests::helium_setup backend::tests::mojang_downloads_only_for_an_owner mojang::tests:: minecraft_versions::tests::
+          cargo test --locked --release --manifest-path launcher/Cargo.toml --lib -- backend::tests::helium_setup backend::tests::mojang_downloads_only_for_an_owner mojang::tests::
       - name: Test the Minecraft protocol and vanilla world compatibility
         if: runner.os == 'Linux' && matrix.part == 'game'
         run: |
