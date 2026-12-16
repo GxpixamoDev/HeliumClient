@@ -51,7 +51,7 @@ env.HELIUM_BUNDLED_CLIENT = "1";
 env.HORIZON_LAUNCHER_DESKTOP_EXEC = env.HELIUM_LAUNCHER_ENTRY;
 env.HORIZON_LAUNCHER_DESKTOP_ENTRY = "1";
 
-const { update } = await import("./updates.mjs");
+const { update, finishWardroveUpdate } = await import("./updates.mjs");
 env.HELIUM_NATIVE_LAUNCHER = join(
   launcherRoot === root ? env.HELIUM_BIN_DIR : join(launcherRoot, "bin"),
   process.platform === "win32"
@@ -217,6 +217,7 @@ if (tracked) {
 const { enter } = await import("./sessions.mjs");
 const usage = tracked ? await enter(env.HORIZON_LAUNCHER_HOME) : null;
 try {
+  if (tracked) await finishWardroveUpdate(env.HORIZON_LAUNCHER_HOME);
   if (args[0] === "--helium-update-launcher") {
     console.log(
       (await update(env.HORIZON_LAUNCHER_HOME)) ? "updated" : "current",

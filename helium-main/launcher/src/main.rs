@@ -491,6 +491,8 @@ struct Launcher {
     /// Play was refused (or Home's Sign in pressed): the owner gate's screen is open.
     owner_screen_open: bool,
     pending_setup: Option<owner_page::PendingSetup>,
+    /// Identifies the current asynchronous folder picker/validation request.
+    folder_check: Option<Instant>,
     local_login: local_login::LocalLogin,
     /// The game is waiting for its session (a token renewal), or a Java instance for its files
     /// and Java (`start_java`), before it starts.

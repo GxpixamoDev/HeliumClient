@@ -49,7 +49,15 @@ Choose **Download free trial** on the sign-in or setup screen to get the officia
 
 Choose **Sign in → Offline account (Cracked)** or use the player menu. Enter a name with 3–16 letters, numbers or underscores and select **Create account**. Switch players in the top bar and remove local profiles in **Settings → Account**. Press **Prepare & play**. Helium reuses existing game files. On a new computer, sign in when prompted with a Microsoft account that owns Minecraft Java Edition. Helium downloads and verifies the files, sets up Java if needed and starts the game with your offline name. No other launcher is needed. You can also choose an existing Minecraft folder. Offline profiles work in singleplayer and on servers that accept offline players.
 
+### Using a custom Minecraft folder
+
+In **Set up Minecraft**, select **Use an existing Minecraft folder**. If the system picker does not open, copy the full folder path and click **Paste folder path**. Helium checks the installation before changing your saved folder. It resumes the original **Prepare & play** request with the same offline player.
+
+Choose the installation that contains `versions`, `libraries` and `assets`, or the parent of a `.minecraft` or `minecraft` folder. For Prism and Modrinth you can also select an instance inside the original launcher directory. A copied profile containing only options, saves or mods does not include the shared game files. First setup may still need internet access for Java, metadata and server resources.
+
 ## Wardrove
+
+Helium keeps your library and each player's selected skin and cape under `helium-skins` in the launcher data directory. Launcher updates stage a temporary safety copy and keep newer selections and resets. Older offline PNGs are copied into the library without deleting the originals. If a selected PNG or its library entry goes missing, Helium can recreate it from the other copy. **Uninstall and delete data** also removes your library.
 
 Open **Wardrove** in the top bar. The page opens inside Helium. Click **Add classic skin** or **Add slim skin** for a 64×64 or legacy 64×32 skin, or **Add cape** for a 64×32 cape. You can also drop a PNG up to 64 KiB on the matching button. **Wear in Helium** saves the override for the selected profile. Home shows the player doll. Restart the game to wear the change. **Reset Helium skin** and **Reset Helium cape** restore the Minecraft appearance.
 

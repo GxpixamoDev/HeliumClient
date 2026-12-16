@@ -7,7 +7,7 @@ use super::*;
 pub(super) struct PendingSetup {
     pub player: String,
     version: String,
-    tag: String,
+    pub(super) tag: String,
 }
 
 impl PendingSetup {
@@ -26,7 +26,7 @@ impl PendingSetup {
 }
 
 impl Launcher {
-    fn setup_current(&self, setup: &PendingSetup) -> bool {
+    pub(super) fn setup_current(&self, setup: &PendingSetup) -> bool {
         setup.still_current(
             self.accounts.local_player(),
             self.play_when_prepared.as_ref(),
@@ -85,7 +85,7 @@ impl Launcher {
             let player = self.accounts.local_player().map_or("", |a| a.name.as_str());
             return (
                 trf("Set up Minecraft {version}", &[("version", &setup.version)]),
-                tr("Sign in with a Microsoft account that owns Minecraft: Java Edition. Helium will download and verify the game files and install Java if needed.").into(),
+                tr("Choose an existing installation to play offline. To download Minecraft, sign in with a Microsoft account that owns Java Edition.").into(),
                 trf(
                     if self.play_when_prepared.is_some() {
                         "When setup finishes, you’ll play offline as {name}."
@@ -103,19 +103,33 @@ impl Launcher {
         )
     }
 
-    fn owner_alternative(&self, state: Shown, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
+    fn owner_alternative(&self, state: Shown, cx: &mut Context<Self>) -> Option<Div> {
         if self.pending_setup.is_none() {
-            return Some(self.offline_button("owner-offline", cx).mt(px(12.)));
+            return Some(
+                div()
+                    .mt(px(12.))
+                    .child(self.offline_button("owner-offline", cx)),
+            );
         }
         matches!(state, Shown::Idle | Shown::Error(_)).then(|| {
-            button(
+            let select = button(
                 "setup-folder",
                 "Use an existing Minecraft folder",
                 Kind::Secondary,
                 &self.theme,
             )
-            .mt(px(12.))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.choose_folder(cx)))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.choose_folder(cx)));
+            let paste = button("setup-paste", "Paste folder path", Kind::Ghost, &self.theme)
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, _, cx| this.paste_minecraft_folder(cx)),
+                );
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(8.))
+                .mt(px(12.))
+                .child(select)
+                .child(paste)
         })
     }
 
@@ -217,6 +231,10 @@ impl Launcher {
         // The screenshot preview shows a code without asking Microsoft for one.
         let state = match &self.sign_in_state {
             _ if sign_in_preview() => Shown::Code("https://www.microsoft.com/link", "K7Q-4MXR"),
+            _ if self.folder_check.is_some() && self.pending_setup.is_some() => {
+                Shown::Starting("Checking Minecraft folder…")
+            }
+            Some(SignInState::Done(Err(e))) if self.pending_setup.is_some() => Shown::Error(e),
             _ if !configured => Shown::Error(tr(account::NOT_CONFIGURED)),
             Some(SignInState::Starting) => Shown::Starting("Asking Microsoft…"),
             Some(SignInState::Working(phase)) => Shown::Starting(phase.label()),

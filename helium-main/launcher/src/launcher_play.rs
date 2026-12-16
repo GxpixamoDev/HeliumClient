@@ -763,6 +763,7 @@ impl Launcher {
     }
 
     pub(crate) fn cancel_sign_in(&mut self) {
+        self.folder_check = None;
         if let Some(old) = self.sign_in.take() {
             old.cancel();
         }
@@ -771,33 +772,113 @@ impl Launcher {
     }
 
     pub(crate) fn choose_folder(&mut self, cx: &mut Context<Self>) {
-        let setup = self.pending_setup.clone();
         let paths = cx.prompt_for_paths(PathPromptOptions {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Choose".into()),
+            prompt: Some(tr("Choose").into()),
         });
+        self.check_folder(async move {
+            match paths.await {
+                Ok(Ok(paths)) => Ok(paths.and_then(|mut paths| paths.pop())),
+                _ => Err(tr("Could not open the folder picker. Copy the installation path and choose Paste folder path.").to_owned()),
+            }
+        }, cx);
+    }
+
+    pub(super) fn paste_minecraft_folder(&mut self, cx: &mut Context<Self>) {
+        let path = cx
+            .read_from_clipboard()
+            .and_then(|c| c.text())
+            .and_then(|text| pasted_folder(&text))
+            .ok_or_else(|| {
+                tr("Copy the full path of your Minecraft installation first.").to_owned()
+            });
+        self.check_folder(async move { path.map(Some) }, cx);
+    }
+
+    fn check_folder(
+        &mut self,
+        picker: impl std::future::Future<Output = Result<Option<std::path::PathBuf>, String>> + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let setup = self.pending_setup.clone();
+        let tag = setup
+            .as_ref()
+            .map(|s| s.tag.clone())
+            .or_else(|| self.selected().cloned());
+        let request = Instant::now();
+        self.folder_check = Some(request);
+        cx.notify();
         cx.spawn(async move |this, cx| {
-            if let Ok(Ok(Some(mut paths))) = paths.await {
-                if let Some(path) = paths.pop() {
-                    let _ = this.update(cx, |this, cx| {
-                        if setup != this.pending_setup {
-                            return;
-                        }
+            let result = match picker.await {
+                Ok(Some(path)) => {
+                    cx.background_executor()
+                        .spawn(async move {
+                            match tag {
+                                Some(tag) => backend::check_minecraft_folder(&tag, &path).map(Some),
+                                None if path.is_dir() => Ok(Some(path)),
+                                None => Err(tr("Choose an existing Minecraft folder.").to_owned()),
+                            }
+                        })
+                        .await
+                }
+                other => other,
+            };
+            let _ = this.update(cx, |this, cx| {
+                if this.folder_check != Some(request) {
+                    return;
+                }
+                this.folder_check = None;
+                cx.notify();
+                if setup != this.pending_setup
+                    || setup.as_ref().is_some_and(|s| !this.setup_current(s))
+                {
+                    return;
+                }
+                match result {
+                    Ok(None) => (),
+                    Err(error) if setup.is_some() => {
+                        this.cancel_sign_in();
+                        this.sign_in_state = Some(SignInState::Done(Err(error)));
+                    }
+                    Err(error) => crate::glass_toast::say(error),
+                    Ok(Some(path)) => {
+                        let label = path.display().to_string();
                         this.settings.minecraft_dir = Some(path);
                         this.save_settings();
                         if setup.is_some() {
                             this.cancel_sign_in();
                             this.resume_setup(backend::MinecraftFrom::Install);
+                        } else {
+                            crate::glass_toast::say(trf(
+                                "Minecraft folder set to {path}",
+                                &[("path", &label)],
+                            ));
                         }
-                        cx.notify();
-                    });
+                    }
                 }
-            }
+            });
         })
         .detach();
     }
+}
+
+/// File managers can copy a quoted path or a file URI. Never interpret shell syntax.
+fn pasted_folder(text: &str) -> Option<std::path::PathBuf> {
+    let path = text.trim().trim_matches('"');
+    if path.contains(['\r', '\n', '\0']) {
+        return None;
+    }
+    if path.starts_with("file://") {
+        let url = reqwest::Url::parse(path).ok()?;
+        if url.host_str().is_some() {
+            return None;
+        }
+        return url.to_file_path().ok();
+    }
+    let path = std::path::PathBuf::from(path);
+    path.is_absolute().then_some(path)
 }
 
 fn clear_install_error_for(error: &mut Option<(String, String)>, tag: &str) {
@@ -871,6 +952,22 @@ mod tests {
 
     fn queued() -> Option<(String, String)> {
         Some(("nightly-2026-11-19".into(), "instance-1".into()))
+    }
+
+    #[test]
+    fn pasted_minecraft_directory_accepts_quoted_paths_and_file_urls_only() {
+        let dir = std::env::temp_dir()
+            .join("Offline games")
+            .join("Minecraft 26.4");
+        assert_eq!(
+            super::pasted_folder(&format!("\"{}\"", dir.display())),
+            Some(dir.clone())
+        );
+        let url = reqwest::Url::from_file_path(&dir).unwrap();
+        assert_eq!(super::pasted_folder(url.as_str()), Some(dir));
+        for bad in ["", "data/game", "https://example.com", "/a\n/b"] {
+            assert_eq!(super::pasted_folder(bad), None);
+        }
     }
 
     fn request(tag: &str, source: InstallSource) -> QueuedInstall {

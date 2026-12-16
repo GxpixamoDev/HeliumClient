@@ -393,24 +393,64 @@ pub fn incomplete(version: &str, file: &str) -> String {
     )
 }
 
-/// A Minecraft folder in the official launcher's layout holding the pinned version: the
-/// chosen folder when it is one, else the files found in the chosen folder, a folder above it
-/// (a launcher's instance folder may be chosen, and the launcher root above a Prism or MultiMC
-/// `instances` folder is looked in too) or any launcher's default folder, linked into `linked`.
-/// With `whole` (the folder the version's import keeps its files in), a folder whose pinned
-/// version file lists a library it lacks, and that import doesn't already hold, is passed over
-/// for the next one, as Prepare prefers a complete folder (#13872): the official launcher's
-/// download that stopped after the jar would otherwise be the one handed to Prepare, which then
-/// fails. None when the game's files are reused and only the assets are needed.
-pub fn resolve(
+/// Only inspect known layouts. Never recursively walk unrelated user directories.
+fn selected_dirs(chosen: &Path) -> Vec<PathBuf> {
+    let mut dirs = vec![chosen.to_owned()];
+    if !chosen.is_dir() {
+        return dirs;
+    }
+    for name in [".minecraft", "minecraft", "Minecraft"] {
+        let child = chosen.join(name);
+        if child.is_dir() {
+            dirs.push(child);
+        }
+    }
+    // A shortcut may point at an instance. Its shared files are above the real
+    // directory, not necessarily above the shortcut.
+    let real = fs::canonicalize(chosen).ok().map(crate::backend::plain);
+    for path in std::iter::once(chosen).chain(real.as_deref()) {
+        for root in path
+            .ancestors()
+            .take(4)
+            .map(Path::to_path_buf)
+            .chain(instance_root(path))
+            .chain(dawn_root(path))
+        {
+            if !dirs.contains(&root) {
+                dirs.push(root);
+            }
+        }
+    }
+    dirs
+}
+
+type Missing = (Vec<(PathBuf, String)>, Option<String>);
+
+/// Validate before persisting a manual selection. No network, links, or fallback
+/// to another launcher's default installation are involved in this check.
+pub(crate) fn chosen_install(
+    chosen: &Path,
+    pins: &Pins,
+    imported: Option<&Path>,
+) -> Result<PathBuf, String> {
+    locate(chosen, pins, &[], imported)
+        .map(|(_, found)| found.base)
+        .map_err(|(checked, missing)| match missing {
+            Some(file) => incomplete(&pins.version, &file),
+            None => checked
+                .into_iter()
+                .next()
+                .map(|(_, why)| why)
+                .unwrap_or_default(),
+        })
+}
+
+fn locate(
     chosen: &Path,
     pins: &Pins,
     known: &[(&'static str, PathBuf)],
-    linked: &Path,
     whole: Option<&Path>,
-    fetch: Fetch,
-    log: &dyn Fn(String),
-) -> Result<Resolved, String> {
+) -> Result<(&'static str, Found), Missing> {
     let mut checked = Vec::new();
     let mut found = None;
     let mut incomplete = None;
@@ -424,16 +464,7 @@ pub fn resolve(
         incomplete.get_or_insert_with(|| file.into_owned());
         Err(missing)
     };
-    // The chosen folder, the folders above it (an instance's own folder may be chosen), and,
-    // when it is inside a Prism or MultiMC instance tree or a Dawn Client folder, the launcher
-    // root that holds their shared `libraries` (#693).
-    let mut dirs: Vec<PathBuf> = chosen.ancestors().take(4).map(Path::to_path_buf).collect();
-    if let Some(root) = instance_root(chosen).or_else(|| dawn_root(chosen)) {
-        if !dirs.contains(&root) {
-            dirs.push(root);
-        }
-    }
-    for dir in dirs {
+    for dir in selected_dirs(chosen) {
         match look(&dir) {
             Ok(f) => {
                 found = Some(("the chosen folder", f));
@@ -453,8 +484,30 @@ pub fn resolve(
             Err(missing) => checked.push((dir.clone(), format!("{name}: {missing}"))),
         }
     }
-    let Some((name, found)) = found else {
-        return Ok(Resolved::NotFound(checked, incomplete));
+    found.ok_or((checked, incomplete))
+}
+
+/// A Minecraft folder in the official launcher's layout holding the pinned version: the
+/// chosen folder when it is one, else the files found in the chosen folder, a folder above it
+/// (a launcher's instance folder may be chosen, and the launcher root above a Prism or MultiMC
+/// `instances` folder is looked in too) or any launcher's default folder, linked into `linked`.
+/// With `whole` (the folder the version's import keeps its files in), a folder whose pinned
+/// version file lists a library it lacks, and that import doesn't already hold, is passed over
+/// for the next one, as Prepare prefers a complete folder (#13872): the official launcher's
+/// download that stopped after the jar would otherwise be the one handed to Prepare, which then
+/// fails. None when the game's files are reused and only the assets are needed.
+pub fn resolve(
+    chosen: &Path,
+    pins: &Pins,
+    known: &[(&'static str, PathBuf)],
+    linked: &Path,
+    whole: Option<&Path>,
+    fetch: Fetch,
+    log: &dyn Fn(String),
+) -> Result<Resolved, String> {
+    let (name, found) = match locate(chosen, pins, known, whole) {
+        Ok(found) => found,
+        Err((checked, incomplete)) => return Ok(Resolved::NotFound(checked, incomplete)),
     };
     log(format!(
         "Using Minecraft {} from {name} ({})",

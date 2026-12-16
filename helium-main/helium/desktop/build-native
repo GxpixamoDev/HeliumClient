@@ -7,7 +7,7 @@ mkdir -p "$out"
 ext=""
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ext=".exe";; esac
 # The same profile used for the HD 520 game, without incremental object files.
-export HORIZON_VERSION="${HORIZON_VERSION:-26.4.9}" HORIZON_LAUNCHER_VERSION="${HORIZON_LAUNCHER_VERSION:-26.4.12}"
+export HORIZON_VERSION="${HORIZON_VERSION:-26.4.9}" HORIZON_LAUNCHER_VERSION="${HORIZON_LAUNCHER_VERSION:-26.4.13}"
 export CARGO_PROFILE_FAST_INCREMENTAL=false
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-1}"
 if [[ -z "${RUSTFLAGS+x}" ]]; then export RUSTFLAGS="-Zthreads=1"; fi
