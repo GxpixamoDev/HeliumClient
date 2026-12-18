@@ -224,7 +224,7 @@ in/out changed 371/287 to 21/24 per entity; in-game host calls 46 to 33, offline
 cost about 260k and delta comparison added about 127k. Post-collection live heap
 rose 1.1 to 6.2 MB. **All results still used one call per entity; batching was
 not measured.** They motivate cache experiments and GC accounting, not a claimed
-Horizon batching speedup.
+Helium batching speedup.
 
 Existing measurements are
 `crates/horizon-mod-wasm/tests/bench.rs:84` (1000 fake in-memory dispatches) and

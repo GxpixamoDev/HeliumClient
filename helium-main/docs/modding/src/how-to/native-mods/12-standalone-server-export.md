@@ -12,7 +12,7 @@ consent is saved. Optional flags include `--profile PROFILE` and `--allow-jar-do
 The command exports a standalone dedicated-server engine into `DIR`, which must not exist. `FOLDER` (a mod folder or a
 folder of them) is required. The export does not select, edit or launch an instance.
 It uses the pinned prebuilt dedicated-server SDK and builds only the mods and native
-function-replacement libraries, never the game. `--version` pins the Horizon release/Nightly
+function-replacement libraries, never the game. `--version` pins the Helium release/Nightly
 for reproducibility. The export holds the engine executable, prepared resources,
 `horizon-native-mods/<id>/` projects and provenance `native-mods.json`, and prints the exported engine executable's path. Use that value for `engine.path`.
 It runs on the same OS/architecture as the host and requires an installed launcher base.

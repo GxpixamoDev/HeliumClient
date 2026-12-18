@@ -756,5 +756,6 @@ pub fn markdown() -> String {
         MAX_WGSL >> 10,
         MAX_TOTAL >> 20
     );
-    out
+    // Keep the Helium reference consistent across the prose and the generated field tables.
+    out.replace("Horizon", "Helium")
 }

@@ -11,7 +11,7 @@ Ari's answer on arismoko/horizon#2554 set two starting points:
 
 The same answer says NeoForge has no API for this: its biome modifiers change biomes that already generate and cannot add a biome to a dimension's layout, and the region mechanism is a third-party library. So there is no NeoForge contract to mirror. This note did not read that library's source and claims nothing about its behaviour.
 
-## Horizon today
+## Helium today
 
 | Fact | Where |
 | --- | --- |

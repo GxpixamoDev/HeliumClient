@@ -14,7 +14,7 @@ Replies go only to the player who ran the command. The same controls work throug
 
 ## The profile file
 
-Open the file in [Firefox Profiler](https://profiler.firefox.com) and look at its Marker Table. Horizon never uploads
+Open the file in [Firefox Profiler](https://profiler.firefox.com) and look at its Marker Table. Helium never uploads
 it.
 
 - The file is written atomically and is at most 8 MiB. If saving fails, the command says so and the summary stays

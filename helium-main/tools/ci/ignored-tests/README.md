@@ -5,7 +5,7 @@ policy (`parity-harness.txt`, `wasm-fixture.txt`, `gpu.txt`, `flaky.txt`, ...) o
 its issue (`issue-2177.txt`). A lane that adds a known failure writes its own file; fixing it deletes that file.
 A test may be listed in one file only: a second listing fails naming both files.
 
-Horizon keeps its own CI workflows; the fork-only daily, wasm-mods and launcher-windows-check workflows are not
+Helium keeps its own CI workflows; the fork-only daily, wasm-mods and launcher-windows-check workflows are not
 adopted here. This catalogue describes the standalone runners' selections, not automatic CI coverage. Run the
 full matrix explicitly with prepared data where available; `by-hand` rows require an explicit local invocation
 and their stated inputs. A workflow owner is valid only when that workflow exists in `.github/workflows/`.

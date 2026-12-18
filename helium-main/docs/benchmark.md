@@ -1,4 +1,6 @@
-# Benchmark: Horizon vs vanilla 26.3
+# Helium engineering archive · Client performance tests for Minecraft 26.3
+
+> This is a historical upstream reference. Measurements and service details describe the recorded build. For current Helium packages, see the [desktop guide](https://github.com/GxpixamoDev/HeliumClient#download-the-desktop-preview).
 
 `tools/perf_bench.py` measures Horizon, the vanilla 26.3 client, and vanilla with performance mods on the same machine, world, and camera path, computing every number with the same code. This page says what it measures, how it keeps the comparison fair, what it can't control, and how to reproduce it. The results are in [Results](#results).
 

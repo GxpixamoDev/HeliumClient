@@ -37,7 +37,7 @@ costs. Their current proportions have not been measured here. Cache reuse across
 build-script executables or fresh targets must be measured, not assumed.
 
 Vanilla 26.3 is the gameplay specification; this Rust SDK generation facility is
-Horizon-specific and changes no vanilla call site. No vanilla declaration is
+Helium-specific and changes no vanilla call site. No vanilla declaration is
 claimed as a point-artifact contract. The [NeoForge public documentation](https://docs.neoforged.net/)
 separately documents its modding API and Gradle toolchain; no equivalent 26.3
 point/type/site artifact contract was verified. The public

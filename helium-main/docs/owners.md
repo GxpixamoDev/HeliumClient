@@ -41,7 +41,7 @@ formats, so going back to a vanilla server works too.
 | `hardcore` | `[world] hardcore` | `false` |
 
 Two details differ from vanilla's file: `white-list` becomes `whitelist`, and a seed may be a number or any
-text (vanilla hashes text), written as a string. The three `horizon-` keys are Horizon's own: vanilla has no
+text (vanilla hashes text), written as a string. The three `horizon-` keys are Helium's own: vanilla has no
 such keys, and the server writes them into `server.properties` for the game.
 
 ## Every other key
@@ -78,7 +78,7 @@ These belong to `horizon-server`, not to the game:
   `max_players` and the `[backups]` and `[updates]` settings at once, and says which settings wait for the next
   start. There is no full live reload yet.
 
-## Planned: limiting a server to Horizon clients
+## Planned: limiting a server to Helium clients
 
 The design ([server-next.md](server-next.md#6-who-can-join), section 6) adds one more setting. It is not in
 `server.toml` yet.
@@ -88,6 +88,6 @@ The design ([server-next.md](server-next.md#6-who-can-join), section 6) adds one
 allow = "any"        # "any" (vanilla Java and Horizon) or "horizon" (Horizon clients only)
 ```
 
-With `"horizon"` the server refuses a client that does not identify as Horizon. This is a convenience filter,
-not security: Horizon's client is open source, so a modified client can claim to be Horizon. The real gate
+With `"horizon"` the server refuses a client that does not identify as Helium. This is a convenience filter,
+not security: Helium's client is open source, so a modified client can claim to be Helium. The real gate
 stays `online_mode`, plus the whitelist and bans on top of it.

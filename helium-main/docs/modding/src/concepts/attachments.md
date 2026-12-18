@@ -102,7 +102,7 @@ recipient predicate or partial synchronization updates. The default is `fn() -> 
 copying uses the declared policy, and synchronization uses the disk codec rather
 than a separate wire codec.
 
-A type with `sync: true` sends its value to Horizon clients when `get` creates the
+A type with `sync: true` sends its value to Helium clients when `get` creates the
 default, on `set` and `remove`, and on demand with `AttachmentType::sync_data(host,
 holder)`; changes made in one tick are sent once, at its end. The recipients are the
 players who track the holder: guests who were sent a chunk for a chunk or block entity,

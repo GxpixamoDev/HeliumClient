@@ -1,17 +1,16 @@
-# Publishing your mod
+# Sharing a mod for Helium
 
-Horizon's registry lists mods, modpacks, resource packs and shader packs made for Horizon. Players find them at
-[playhorizon.dev/mods](https://playhorizon.dev/mods) and in the launcher. Each file is checked before installation.
+Build the package and run `cargo horizon-mod check target/horizon-mod/<id>.hmod` with your mod’s ID. Test it in a clean instance on the game build you plan to support.
 
-1. Run `cargo horizon-mod check target/horizon-mod/<id>.hmod` on your package and put its source in a public repository under a suitable licence.
-2. Attach the file to a GitHub release of that repository and open a pull request on [horizon-rust/horizon-mods](https://github.com/horizon-rust/horizon-mods) that adds your page and version record, as its README's [Publishing without the form](https://github.com/horizon-rust/horizon-mods#publishing-without-the-form) describes. A maintainer reviews it and stages the file. The form at [playhorizon.dev/mods/submit](https://playhorizon.dev/mods/submit) can't take `.hmod` files made with this SDK yet.
-3. Publish each new version the same way, with a new `[[versions]]` record. Published versions are pinned and never replaced: submit a new version instead.
+## Share a package
 
-Submit explicit version files; the registry refuses entries that follow repositories. The full rules are in [the registry index](../reference/registry-index.md).
+1. Publish the checked `.hmod` and its source in your project’s own release.
+2. List the supported game builds, dependencies and operating systems. Include the SHA-256 hash so players can verify the download.
+3. Give every changed package a new version. Keep older files available for people using the earlier build.
 
-Once it is published, its page and its card in the launcher show its rating: players signed in with GitHub on its
-page give it 1 to 5 stars, one rating per account, which they can change. Its owners can't rate it, and nobody sees
-who rated.
+## Optional registry publication
+
+The [upstream registry](https://github.com/horizon-rust/horizon-mods) has its own review and file format requirements. Follow its [registry index](../reference/registry-index.md) for submissions. The Helium game catalog is reserved for client versions.
 
 ## Integrity and signing
 

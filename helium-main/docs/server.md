@@ -1,6 +1,6 @@
-# Hosting a Horizon server: design
+# Hosting a Helium server: design
 
-Horizon's dedicated server should be the easiest and lightest Minecraft 26.3 server to host. It should be one
+Helium's dedicated server should be the easiest and lightest Minecraft 26.3 server to host. It should be one
 small native program with no Java and no Python, one command to install it, one config file, and a CLI, a web
 panel and a control API to manage it. At the same view and simulation distance and with the same players, it
 should beat vanilla, Paper and Fabric + Lithium on TPS/MSPT, RAM, CPU, chunk generation and start time.
@@ -31,7 +31,7 @@ The dedicated server is the game itself, run headless:
   online. It supports `pause-when-empty-seconds`, `player-idle-timeout` and the autosave.
 - **Console (stdin).** `stop`, `save-all`, `save-on`/`save-off`, `list [uuids]`, `op`/`deop`,
   `whitelist on|off|list|reload|add|remove`, `ban`, `ban-ip`, `pardon`, `pardon-ip`, `banlist`, `kick` and
-  `say` behave as in `DedicatedServer`. `tempban <player> <duration> [reason]` is Horizon's own: a ban that
+  `say` behave as in `DedicatedServer`. `tempban <player> <duration> [reason]` is Helium's own: a ban that
   ends by itself ([hosting](hosting.md#temporary-bans)). Every other command goes to the game's own dispatcher as the
   server (permission level 4). The log follows vanilla's Log4j pattern, in `logs/latest.log` and on stdout.
 - **Player names.** `usercache.json` in the universe folder works as vanilla's `CachedUserNameToIdResolver`.
@@ -44,7 +44,7 @@ The dedicated server is the game itself, run headless:
 ### Scale
 
 Measured against vanilla on equal work (section 9): 20 TPS up to 50 bots, 9 to 11 TPS at 100, where vanilla's
-watchdog stops it. Horizon is ahead with few players and when exploring; with 25 to 50 players near spawn
+watchdog stops it. Helium is ahead with few players and when exploring; with 25 to 50 players near spawn
 vanilla's tick is shorter. What the dedicated server checks against vanilla (online mode, secure chat,
 dimensions, remote players' gameplay) is in its harnesses: `python3 tools/parity.py dedicated_server online_mode
 secure_chat server_dimension_players server_player_combat server_player_damage`.
@@ -264,7 +264,7 @@ by default; see below). The parts, in the order the reply lists them, and what e
 
 A part that is not asked for keeps what the held player has, which is what this server loaded for it when it logged
 in: its own file, or a new player's defaults. An imported inventory or ender chest replaces the held player's whole: a
-slot the record leaves empty is empty afterwards. The keys of the compound that Horizon does not model, the values
+slot the record leaves empty is empty afterwards. The keys of the compound that Helium does not model, the values
 mods attached to the player, and the last death, the post effects and the credits, are taken only when every part
 is. Only the compound of the record is read: the fields above it (`position`, `rotation`, `velocity`, `dimension`)
 are for whoever reads the record.
@@ -467,31 +467,7 @@ A server-only `prepare` (from `server.jar` alone, without the client jar or a JD
 removes the last Java step. It needs a list of which prepared files the server really reads, and that list
 comes out of the headless-engine work.
 
-**One-command install** (`packaging/server/`):
-
-- Linux and macOS:
-  `curl -fsSL https://raw.githubusercontent.com/horizon-rust/horizon/main/packaging/server/install.sh | sh`
-  The script picks the release archive for the OS and architecture (on Linux x86_64 the server archive,
-  on macOS arm64 the game's), downloads it from GitHub Releases, and checks it against the release's signed
-  `SHA256SUMS` when OpenSSL 3 is installed, else against the SHA-256 GitHub publishes for each asset
-  (docs/security.md). It never asks for sudo. Options: `--version vX.Y.Z`, `--dir` (default
-  `~/.local/share/horizon`), `--bin` (default `~/.local/bin`), and `--archive FILE` to install an archive
-  already on the machine (a build of your own; no download and no checksum).
-  A Linux release from before the server archive installs the full game, which links ALSA's and udev's
-  libraries (`libasound.so.2`, `libudev.so.1`); minimal server images often lack them (Debian and Ubuntu:
-  `sudo apt install libasound2 libudev1`, `libasound2t64` on Ubuntu 24.04 and later). Then the script lists
-  any that are missing, `init` warns, and `run` stops at once with what to install, rather than restarting
-  a game that can't load.
-- Windows:
-  `irm https://raw.githubusercontent.com/horizon-rust/horizon/main/packaging/server/install.ps1 | iex`
-  The script does the same into `%LOCALAPPDATA%\Horizon` (`-Version`, `-Dir`), with junctions instead of
-  links (no admin rights), and adds `bin` to the user's PATH. It finds OpenSSL 3 on the PATH or in Git for
-  Windows to check the signature.
-- **Layout.** Each release goes to `<dir>/releases/<tag>` and `<dir>/current` points at the one in use, so an
-  update or a rollback is one link. `<bin>/horizon-server` and `<bin>/horizon-prepare` are two-line launchers
-  that run `current`. The prepared game files live in `<dir>/game-files/horizon-client` and each release's
-  `.local/horizon-client` links there, so updates keep them. The script then prints the next steps
-  (`horizon-prepare`, `horizon-server init`).
+**Local installation.** Follow the [server build instructions](hosting.md#1-install) for this checkout. The desktop installers package the launcher and game. The historical scripts in `packaging/server/` target upstream releases.
 
 **Docker** (`packaging/server/Dockerfile`, built the same way as the relay's image): a multi-stage build that
 ends on `debian:bookworm-slim` as user `horizon`, with the server build as `horizon-engine`, so the image needs
@@ -694,7 +670,7 @@ path as `horizon-server update` (section 7) and then shows how it went.
 the modpack work).
 
 **Tech:** one HTML page with plain JS and CSS (`crates/horizon-server/panel/`), embedded in the binary with
-`include_str!`. No build step, no framework, no CDN. It uses Horizon's design system tokens (`horizon-theme`'s
+`include_str!`. No build step, no framework, no CDN. It uses Helium's design system tokens (`horizon-theme`'s
 colours, light and dark) and draws charts on a canvas. It polls the control API's routes once a second
 (`status`, `metrics?since=`, `logs?since=`), served by the same small HTTP code on `std::net`, with no async
 runtime or new dependency. Server-sent events can replace the polling later if a tab ever costs too much.
@@ -750,7 +726,7 @@ runtime or new dependency. Server-sent events can replace the polling later if a
   newer release a minute after it starts and then every 6 hours, and only says so, in its log, in `status`
   and in the panel (`HORIZON_NO_UPDATE_CHECK=1` turns the check off). `update --check` asks GitHub once.
   `update`:
-  1. downloads the current Nightly's archive for this computer (the only build Horizon ships since 2026-10-28;
+  1. downloads the current Nightly's archive for this computer (the only build Helium ships since 2026-10-28;
      GitHub's latest release while there is none; on Linux the server build; `--version` picks another: a
      `vX.Y.Z` release, or a `nightly-<date>` of the last 7 days) and checks it against its SHA256SUMS, whose Ed25519
      signature must check with a key built into `horizon-server` (docs/release-flow.md, "Signed checksums"),
@@ -834,13 +810,13 @@ runtime or new dependency. Server-sent events can replace the polling later if a
   echoed as lossy UTF-8.
 - **Vanilla's own management protocol.** Vanilla 26.3 has a server management protocol: JSON-RPC over a
   WebSocket, set up by the `management-server-*` keys in server.properties, so tools written for vanilla can
-  manage a Horizon server too. The supervisor serves it (`management.rs`, the WebSocket in `websocket.rs`, std
+  manage a Helium server too. The supervisor serves it (`management.rs`, the WebSocket in `websocket.rs`, std
   only like `http.rs`; TLS, on by default as in vanilla, through rustls in `management_tls.rs`, from a PKCS12
-  keystore, or a self-signed one Horizon makes when none is set), so it answers while the game restarts
+  keystore, or a self-signed one Helium makes when none is set), so it answers while the game restarts
   (`server/status` says `started: false` then); calls that change the game go through its console.
   Authentication, errors and replies follow vanilla's `net.minecraft.server.jsonrpc` (`AuthenticationHandler`,
   `Connection`, `methods/*Service`), and `rpc.discover` gives vanilla's OpenRPC document (`management_schema.rs`).
-  `tools/test_management_protocol_parity.py` sends vanilla's server and Horizon's the same messages over TLS
+  `tools/test_management_protocol_parity.py` sends vanilla's server and Helium's the same messages over TLS
   (one keystore for both) and compares the answers, and the document with the data generator's
   `json-rpc-api-schema.json`.
   - built: the WebSocket and its authentication, TLS, `rpc.discover`, `players`, `players/kick`,
@@ -879,7 +855,7 @@ The goal is the published claim: "runs 50–100 players on hardware where vanill
 reproducible by anyone, and show the same gameplay on both sides.
 
 - **Servers:**
-  - Horizon (`horizon-server`);
+  - Helium (`horizon-server`);
   - vanilla 26.3 (the owner's `server.jar`);
   - Paper (a jar the owner downloads; Paper's defaults are kept, and noted as non-vanilla);
   - optionally Fabric + Lithium (via the pinned `tools/benchmark-deps/mods.lock.json`).
@@ -915,7 +891,7 @@ reproducible by anyone, and show the same gameplay on both sides.
   on one machine.
 - **Measured** (once a second, for 5 minutes after the last bot joins, after a 1-minute warm-up):
   - TPS and MSPT (average, P50/P95/P99), from each server's own `/tick query` (vanilla's
-    `ServerTickRateManager`; Horizon implements the same command and clock), so every server measures itself
+    `ServerTickRateManager`; Helium implements the same command and clock), so every server measures itself
     the same way;
   - RSS and CPU (process tree, `horizon_bench::rss_bytes`/`cpu_seconds`);
   - chunk generation: chunks per second while the `explore` bots run, and time until each new bot has its
@@ -929,28 +905,28 @@ reproducible by anyone, and show the same gameplay on both sides.
   published like the client benchmark, with the machine, the versions and the exact commands. TPS is derived
   from `/tick query`'s average (20 while it fits in 50 ms), since the command reports times, not the rate.
 - **Published four-way results.** The comparison against vanilla, Paper and Fabric + Lithium is
-  [performance/server-vs-vanilla.md](performance/server-vs-vanilla.md); the newer Horizon-versus-Pumpkin run is in
+  [performance/server-vs-vanilla.md](performance/server-vs-vanilla.md); the newer Helium-versus-Pumpkin run is in
   [performance/server-vs-pumpkin.md](performance/server-vs-pumpkin.md). `tools/server_bench.py` reruns both.
-- **First run (PR 5,** on a busy shared Mac mini, so the numbers are noisy). With 1 bot Horizon ticks in
-  3.5 ms against vanilla's 11.2 ms and uses 1.6 GB against 3.6 GB. At 10 and 25 `mixed` bots Horizon falls
+- **First run (PR 5,** on a busy shared Mac mini, so the numbers are noisy). With 1 bot Helium ticks in
+  3.5 ms against vanilla's 11.2 ms and uses 1.6 GB against 3.6 GB. At 10 and 25 `mixed` bots Helium falls
   to about 10 TPS where vanilla keeps 20, and at 50 both land at about 15 TPS. The work isn't equal yet:
-  - Vanilla pulls fast players back when it lags (`moved too quickly`), which Horizon never does, so
+  - Vanilla pulls fast players back when it lags (`moved too quickly`), which Helium never does, so
     vanilla's `explore` bots generated less terrain.
   - Vanilla's chunk sending yields under load.
-  - Horizon sent each nearby `walk` bot 1.5–4 times as many chunks.
+  - Helium sent each nearby `walk` bot 1.5–4 times as many chunks.
 
-  Horizon sent 2–4 times the chunks per second in every multi-bot run.
+  Helium sent 2–4 times the chunks per second in every multi-bot run.
 - **Equal-work run (2026-10-17,** `benchmarks/server-equal-work-2026-10-17/`, on the ThinkPad with the bots
-  on the Mac mini). Horizon now checks moves and paces chunks as vanilla does (arismoko/horizon#586), the bots wait for the
+  on the Mac mini). Helium now checks moves and paces chunks as vanilla does (arismoko/horizon#586), the bots wait for the
   chunk they stand in, an `--explore-speed` pass keeps both servers at the same rate, and vanilla runs with
-  `gamerule locator_bar false` (Horizon had no locator bar when this ran; since arismoko/horizon#692, merged the same day,
+  `gamerule locator_bar false` (Helium had no locator bar when this ran; since arismoko/horizon#692, merged the same day,
   it sends one to vanilla clients). Results:
-  - Memory: Horizon's RSS is 1.9 to 2.6 times smaller in every run (vanilla's heap is fixed at 4 GB).
-  - Walking near spawn: Horizon's tick is shorter with 1 and 10 bots (5.5 against 18.3 ms, 11.5 against
+  - Memory: Helium's RSS is 1.9 to 2.6 times smaller in every run (vanilla's heap is fixed at 4 GB).
+  - Walking near spawn: Helium's tick is shorter with 1 and 10 bots (5.5 against 18.3 ms, 11.5 against
     16.8), and longer with 25 and 50 (20.7 against 16.0, 31.4 against 20.5). Both keep 20 TPS up to 50.
-  - Exploring at the same rate: Horizon's tick is about half of vanilla's (13.5 against 29.2 ms at 10 bots,
+  - Exploring at the same rate: Helium's tick is about half of vanilla's (13.5 against 29.2 ms at 10 bots,
     20.2 against 37.0 at 25).
-  - At 100 bots: vanilla's watchdog stops it in every pass; Horizon runs at 9 to 11 TPS.
+  - At 100 bots: vanilla's watchdog stops it in every pass; Helium runs at 9 to 11 TPS.
 
   Two server costs were found and fixed on the way: every chunk section was encoded once per player (arismoko/horizon#623),
   and every packet woke its connection's writer thread (arismoko/horizon#649). Together they took the 50-bot walking tick
@@ -958,48 +934,48 @@ reproducible by anyone, and show the same gameplay on both sides.
   ticks, both of which grow with players (the README has the profile).
 - **Mixed bots, as installed (2026-10-18,** `benchmarks/server-mixed-2026-10-18/`, the first published
   run for the working version). It used the v2026.10.18.15 release as `install.sh` installs it, against
-  vanilla 26.3, with 1, 10, 25 and 50 `mixed` bots and vanilla's default game rules on both (Horizon has
+  vanilla 26.3, with 1, 10, 25 and 50 `mixed` bots and vanilla's default game rules on both (Helium has
   the locator bar now). The servers ran on the ThinkPad and the bots on the Mac mini. Results:
   - Both kept 20 TPS in every run.
-  - Horizon's RSS was 3.7 to 5.2 times smaller (1.0 GB against 4.0 GB at 50).
-  - Horizon's average tick was shorter with 1, 10 and 25 bots (2.4 against 17.9 ms, 12.4 against 34.5,
+  - Helium's RSS was 3.7 to 5.2 times smaller (1.0 GB against 4.0 GB at 50).
+  - Helium's average tick was shorter with 1, 10 and 25 bots (2.4 against 17.9 ms, 12.4 against 34.5,
     24.0 against 31.6) and longer with 50 (35.2 against 29.7). Its P99 was lower at every count.
-  - Horizon also did more work: it kept up with the exploring bots, so it generated 1.9 to 2.9 times
+  - Helium also did more work: it kept up with the exploring bots, so it generated 1.9 to 2.9 times
     the new terrain a second.
 - **Mixed bots, equal work (2026-10-18,** `benchmarks/server-equal-mixed-2026-10-18/`). This is the same
   run with the load made equal. The explore bots fly at 0.8 blocks a second, so every bot follows the same
   path on both servers and none waits for terrain. A 300-second warm-up lets both finish the bots' first
   views before the measurement. `server_bench.py` now prints a work table that compares each count's chunks
-  a second across servers and flags a run that isn't equal. Horizon ran as `horizon-engine`, the server
+  a second across servers and flags a run that isn't equal. Helium ran as `horizon-engine`, the server
   build, installed from its archive. Results, on the ThinkPad again (the desktop didn't wake):
   - The work was equal at 1 and 10 bots. At 25 the chunks sent a second were equal (158.6 against 157.6),
     and vanilla still sent 2.5 more first-time chunks a second while it caught up.
   - Tick: 1.8 against 11.3 ms at 1 bot, 4.7 against 34.3 at 10, 11.7 against 50.5 at 25 (vanilla 19.8 TPS).
-    At 50 Horizon ran at 23.8 ms. Vanilla's watchdog stopped its server 30 s after the last bot joined (a
+    At 50 Helium ran at 23.8 ms. Vanilla's watchdog stopped its server 30 s after the last bot joined (a
     60-second tick). This is one pass, to repeat on a bigger machine.
-  - Horizon's RSS was 4.1 to 4.9 times smaller (1.03 GB at 50).
+  - Helium's RSS was 4.1 to 4.9 times smaller (1.03 GB at 50).
   - Served in full, vanilla's walking bots got 5400 to 6100 chunks each, against 640 to 1100 in the first
     run. That is why vanilla held 50 bots there and not here.
 - **Four servers, equal work (2026-10-19,** `benchmarks/server-four-way-2026-10-19/`). The same load
   against vanilla, Paper (build 205, its defaults except the connection throttle, which refused bots that
-  share an address) and vanilla on Fabric with Lithium. Horizon was release v2026.10.19, which spawns mobs
+  share an address) and vanilla on Fabric with Lithium. Helium was release v2026.10.19, which spawns mobs
   and ticks blocks around every player as vanilla does (arismoko/horizon#950, arismoko/horizon#931), so it now does vanilla's work away
   from spawn too. Results, on the ThinkPad (the desktop didn't wake):
   - The work was equal on all four at every count (chunks a second within 4 %).
-  - Horizon's RSS was 3.8 to 4.8 times smaller (0.72 to 1.11 GB). It started in 8.2 to 8.5 s, against
+  - Helium's RSS was 3.8 to 4.8 times smaller (0.72 to 1.11 GB). It started in 8.2 to 8.5 s, against
     14.7 to 22.4 s for the Java servers. From 10 bots up it used the least CPU.
-  - Average tick: Paper was ahead of Horizon at every count (10.3 against 13.7 ms at 1 bot, 28.3 against
+  - Average tick: Paper was ahead of Helium at every count (10.3 against 13.7 ms at 1 bot, 28.3 against
     30.9 at 25, 46.9 against 47.8 at 50). Fabric + Lithium was ahead at 1 and 10 bots (12.5 and 20.2
     against 13.7 and 22.9), behind at 25, and fell to 17.2 TPS at 50. Vanilla was slowest, and its
     watchdog stopped it at 50.
-  - Horizon's P99 was the lowest from 10 bots up (73 ms at 50, against Paper's 110 and Fabric's 174), and
+  - Helium's P99 was the lowest from 10 bots up (73 ms at 50, against Paper's 110 and Fabric's 174), and
     its worst single P99 the lowest at every count.
 - **Ownership.** perf-server-1 owns making the tick faster. This work only measures it, files what it finds,
   and fixes startup, RAM and packaging.
 
 ## 10. Working version for 2026-10-23
 
-Goal: `horizon-server` installs with one command, starts from a clean config, serves Horizon and vanilla 26.3
+Goal: `horizon-server` installs with one command, starts from a clean config, serves Helium and vanilla 26.3
 clients, backs up and restores, has a CLI and a basic web panel, and has a first published benchmark against
 vanilla.
 

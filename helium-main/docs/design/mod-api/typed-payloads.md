@@ -84,11 +84,11 @@ A missing required declaration refuses admission. Matching protocol/id declarati
 must agree on version and direction even when optional; mismatches refuse with the
 id, reason and both declarations. Only one-sided optional absence permits admission,
 and send then returns `UnsupportedPeer`
-without a packet. Horizon-branded peers must also answer the global raw transport
+without a packet. Helium-branded peers must also answer the global raw transport
 revision mark on `horizon:payloads`, even with empty or all-optional declarations.
 Query is `[0, 1]`; Offer starts `[1, 1]` followed by the record count. A missing
 response or wrong revision refuses admission with a named raw-protocol cause. One
-exception: a client meeting a Horizon server that sent nothing on `horizon:payloads`
+exception: a client meeting a Helium server that sent nothing on `horizon:payloads`
 (a build from before this negotiation) joins it like a vanilla server, with nothing
 negotiated. This applies only to the connection's initial configuration; a
 reconfiguration without a response still refuses. Once that initial configuration
@@ -99,7 +99,7 @@ local declaration the server lacks still refuses admission.
 In the initial configuration each end first names its build on `horizon:build` (one
 string, `Nightly 2026-11-18 · 0c02067`): the server before its Query, the client before
 its first message on `horizon:payloads`. A refusal then says which builds met
-("This server runs Horizon X; your game is Horizon Y.", which side to update when two
+("This server runs Helium X; your game is Helium Y.", which side to update when two
 nightlies or two releases meet, and the raw-protocol cause below it); an end that never named its build is
 older than this. Vanilla clients discard the payload, as they discard the Query.
 This is not a build authentication mechanism. Non-Horizon vanilla peers retain
@@ -163,7 +163,7 @@ declaring it by its exact id: `registrar.play_raw(PayloadId(id), Some(handler))`
 or `None` for a channel the mod only sends on. A raw declaration is a server's
 unnegotiated policy for that channel, not a payload: it is not in the
 negotiation offer, makes no client mod-required, and a raw-only mod needs no
-Horizon peer. `PlayerRef::send_payload` sends the exact bytes in a vanilla
+Helium peer. `PlayerRef::send_payload` sends the exact bytes in a vanilla
 custom payload to any client in play; above vanilla's clientbound limit
 (1,048,576 bytes) it returns `PayloadTooLarge`. What a client sends on the
 channel reaches every mod that declared it with a handler, once each, in mod
@@ -312,7 +312,7 @@ get no separate networking implementation.
 
 An engine service that sends on a registered channel declares it in the same negotiated
 table as a mod (`raw_payloads::engine` in `horizon-client`). Every installation offers
-its engine declarations, so a Horizon peer's Offer carries them even with no mods; each
+its engine declarations, so a Helium peer's Offer carries them even with no mods; each
 is optional, so a peer without one is admitted and a send returns `UnsupportedPeer`
 without a packet. The channel stays reserved: no mod may declare it, and the generic
 packet API refuses it. With only engine declarations a client does not open negotiation

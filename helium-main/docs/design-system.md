@@ -1,42 +1,14 @@
-# Horizon's design system
+# Helium design system
 
-One design language for the launcher, the website and the few overlays the game draws that
-vanilla has no screen for (the on-screen keyboard a controller types with). Every game screen
-and the HUD are not part of it: they are vanilla's, because parity is the point of the game, and
-Horizon's own settings are pages built from vanilla's widgets, the way mods add theirs.
+![Helium’s desktop layout with the instance selector, player menu and primary action](media/helium/home.png)
 
-The tokens live in one place, `crates/horizon-theme`. The launcher (`launcher/src/theme.rs`)
-and the game (`crates/horizon-client/src/ui_theme.rs`) read them as Rust constants, and the
-website reads them as CSS custom properties generated from the same crate
-(`cargo run -p xtask -- tokens` writes `crates/horizon-theme/tokens.css`, which the website's build
-reads from main; a test fails when the file is out of date). Change a value in the crate and all three follow.
-
-## Where it comes from
-
-The direction was set by [mkdir.directory](https://mkdir.directory/), a directory site that is
-almost nothing but type. What we take from it is its restraint rather than its content:
-
-1. **Type is the interface.** One family, Geist, and its mono. Large, tight display type
-   (medium weight, -2 % tracking) carries the hierarchy, so there is no need for boxes, icons or
-   colour to say what matters. Instrument Serif is gone.
-2. **Lists, not cards.** Content is a numbered list: a small mono index on the left (`01`,
-   `02`…), the name large, a mono detail on the right, and a 1 px rule between rows. Versions,
-   settings, worlds, servers, release notes and the parity table are all this one component.
-3. **One accent, used once.** Neutrals do the work. The violet marks the single main action on a
-   screen (Play, Download), focus, links and progress; selection is shown in ink, not in colour.
-4. **Space instead of borders.** Generous margins (64 px on wide screens, 16 px on phones), no
-   shadows, no gradients, no outlines around groups. A surface tint appears only under the
-   pointer or behind something that must stand apart (a console, a dialog).
-5. **Quiet motion.** Things arrive with a short fade and an 8 px rise, a few tens of
-   milliseconds apart, eased out, never bouncy. Hovers fade a soft plate in behind the row.
-6. **A signature.** A giant, faint wordmark: at the foot of the website, behind the launcher's
-   opening and the game's title screen.
+The desktop Home page brings the active player, instance and **Prepare & play** action together. Use the [Helium mark and icon files](media/brand/README.md) for current work. The layout notes below cover both the current glass interface and older surfaces retained in the source tree.
 
 ## Tokens
 
 ### Colour
 
-Cool, slightly blue neutrals in two appearances with the same restraint, and Horizon's violet.
+Cool, slightly blue neutrals in two appearances with the same restraint, and Helium's violet.
 Every text colour passes WCAG AA (4.5:1) on every background it is used on; the tests in
 `horizon-theme` check each pair in both palettes.
 
@@ -118,7 +90,7 @@ Geist (400, 500, 600) and Geist Mono (400), bundled under the SIL Open Font Lice
   written in mono beside the label, not on the track.
 - **Segmented control / tabs**: a `plate_soft` pill; the selected segment is an `ink` pill with
   `page` text that slides over `move`.
-- **Navigation**: text only. Launcher: a top bar with the mark and "Horizon" on the left and
+- **Navigation**: text only. Launcher: a top bar with the mark and "Helium" on the left and
   the pages on the right, `label` size, `muted`, the current one `ink` on a soft pill. Game
   menus keep their sidebar layout (it suits a controller), but as a plain column of text items
   under the mark, with no panel tint and no border: the current one `ink` on a soft pill that
@@ -141,20 +113,16 @@ Geist (400, 500, 600) and Geist Mono (400), bundled under the SIL Open Font Lice
   landscape banner with the hero, the version picker and Play; Mods holds the mod, resource pack
   and modpack tabs; Versions and Patch notes are lists of panels; Settings is
   grouped panels of rows. Dark by default, Light or System in Settings (Appearance).
-- **Website** (horizon-rust/horizon-site): the Blocks look below. The same page structure as before (what it
-  is, screenshots, parity, launcher, patch notes, community), headings in Pixelify Sans, lists as
-  stacks of panels, the stone texture behind the page and Horizon's pixel landscape (a dawn or a
-  sunset) behind the hero. Light and dark follow the system, with a toggle. A giant wordmark in
-  pixels sits in the footer.
+- **Website** uses the [Helium website source](https://github.com/GxpixamoDev/HeliumClient/tree/main/helium-main/helium/site) on `main`. Use the [Helium brand files](media/brand/README.md) for shared marks and app icons.
 - **Game**: vanilla's screens. The on-screen keyboard is a rounded plate of keys in the page
-  colour, the focused key in the accent. Horizon's graphics, controller, Extras and Shaders
+  colour, the focused key in the accent. Helium's graphics, controller, Extras and Shaders
   settings screens take the Blocks palette below in a lighter form (`graphics_style.rs`, through
   the shared `settings_shell.rs`); with no style given, they draw on vanilla's own surfaces
   ([docs/ui-kit.md](ui-kit.md#its-look)).
 
 ## Blocks
 
-A blocky, Minecraft-like look in Horizon's purple, for the website, the redesigned launcher and
+A blocky, Minecraft-like look in Helium's purple, for the website, the redesigned launcher and
 the game's graphics, controller, Extras and Shaders settings screens:
 Minecraft's inventory rather than a document. Its colours are `horizon_theme::Blocks`
 (`BLOCKS_LIGHT`, `BLOCKS_DARK`), which `tokens.css` carries under the same names as before plus
@@ -178,19 +146,11 @@ than Pixelify. Hover and focus are vanilla's white edge.
 - **Inventory tabs** switch the kinds in Mods: the open tab joins the panel under it.
 - **Slots** hold pictures: a mod's or pack's own icon and gallery images from its source,
   downloaded when first shown and kept on disk (`launcher/src/browser/images.rs`); the launcher
-  ships no third-party pictures. Plain Minecraft shows Horizon's own grass block
-  (`tools/launcher_grass_block.py`), Horizon the brand icon (`docs/media/brand/icon.svg`). Sources are named in text ("from Modrinth"): Modrinth's logo is
+  ships no third-party pictures. Plain Minecraft shows Helium's own grass block
+  (`tools/launcher_grass_block.py`), Helium the lightning mark (`helium/brand/mark-256.png`). Sources are named in text ("from Modrinth"): Modrinth's logo is
   all rights reserved, so it is not shown.
-- **Partner banner**: the one exception to shipping no third-party pictures. Sculk, a server host,
-  sponsors Horizon: its banner (`launcher/assets/sculk-banner.webp`, `launcher/src/partner.rs`) sits
-  under a muted mono "Partner" label at the end of the Servers page and opens Sculk's page in the
-  browser. The sidebar of the other pages shows a card made for its width instead: Sculk's characters
-  and logo cropped from the same banner, and the text drawn by the launcher in its language, so it
-  stays readable; it keeps Sculk's dark card, cyan and rounded corners in both themes, as an ad does,
-  and turns compact (characters beside the text) when the window is too short. After three minutes
-  on screen, over every start and on any page, a "Hide" appears beside the label of the card and of
-  the Servers banner alike; either one hides both for good (`Settings::partner_hidden`). The website shows the
-  banner the same way on Home and the hosting docs, as a `rel="sponsored"` link.
+- **Server list.** Keep the server list and the instance sidebar free of hosting promotions.
+
 - **Pixel art drawn in code.** The stone behind the pages is close shades of the page colour
   (`TILE_SHADES`), never Minecraft's stone; the landscape is a banded sky, a sun cut in slices like
   the mark, hills and square trees (a sunset in dark, a dawn in light). The launcher bakes them in
@@ -266,7 +226,7 @@ Light); `tokens.css` carries them as `--night-*`. The game's menus don't use it.
 - **Home** (`launcher/src/home.rs`): the selected instance's name in the display cut over the bare
   sky, a caption above it naming what it plays and its state (the same square), and when it was
   played below. Play is the main action (`night::PLAY` tall, cut in one step); the version picker
-  is a raised control of the same height; Mods and Folder are quiet buttons. A Horizon instance
+  is a raised control of the same height; Mods and Folder are quiet buttons. A Helium instance
   gets a plate on the right: a release's notes in one line (not a Nightly's) and Join a friend.
   While it gets ready, Play names it ("Getting ready… 34%") beside Cancel, and below sit the
   bar, what is happening with the time left, and the steps (game files, Java, sounds, prepare,
@@ -277,7 +237,7 @@ Light); `tokens.css` carries them as `--night-*`. The game's menus don't use it.
   game folder: one the player chose with Choose image…, scaled to 128 pixels, or its modpack's
   icon from where it was installed), else the block or colour chosen in the dialog, else its
   mark: the loader's logo (Fabric, Quilt, Forge, NeoForge), the grass block for plain Minecraft,
-  Horizon's for Horizon. The letter tile is the last resort. The New instance dialog's loader
+  Helium's for Helium. The letter tile is the last resort. The New instance dialog's loader
   cards show the same logos. Pixel-art logos are scaled by whole
   pixels; each is decoded once per size.
 - **The instance's tabs** (`launcher/src/home_tabs.rs`): under Home's hero, one tab at a time
@@ -287,7 +247,7 @@ Light); `tokens.css` carries them as `--night-*`. The game's menus don't use it.
   strip's end, where a list's header would put them (`HORIZON_LAUNCHER_PAGE=worlds`, `packs`...
   opens one for screenshots).
 - **The Mods tab** (`launcher/src/instance_mods.rs`): the instance's mods on one nearly opaque
-  card, its loader in the header ("Fabric mods", "Horizon mods") beside a filter. A row is the
+  card, its loader in the header ("Fabric mods", "Helium mods") beside a filter. A row is the
   mod's own icon (Modrinth's, else its jar's, else a glyph), its name and version, where it comes from (Modrinth,
   "needed by another mod", or a local file by name), an update as an amber pill when the browser
   found one, and a switch (a Java jar turned off is renamed `.disabled`). Update all and Add mods
@@ -303,18 +263,14 @@ Light); `tokens.css` carries them as `--night-*`. The game's menus don't use it.
   goes on by itself once Microsoft answers (`HORIZON_LAUNCHER_PAGE=sign-in` shows it with a made-up
   code for screenshots).
 - **New instance** (`launcher/src/new_instance.rs`): an opaque plate over the dimmed launcher,
-  tabs for the kind (Horizon, Vanilla, Modded). A Java kind lists Mojang's versions (search,
+  tabs for the kind (Helium, Vanilla, Modded). A Java kind lists Mojang's versions (search,
   Snapshots, Old; the newest release chosen), Modded adds the loader (Fabric, Quilt, Forge or NeoForge, with its logo, at its newest
   stable version), and the name follows the choice ("Fabric 1.21.4") until the player types one.
   Create is the main action.
 
 ## Glass
 
-The launcher's next look, designed by Anthony S. (dezer-x) as a web mockup: playhorizon.dev/launcher,
-source in horizon-site `app/launcher/` and `components/launcher/`. The launcher ports it one to one,
-screen by screen, replacing Night where they differ; the mockup is the reference for every size,
-colour, state and motion. Its tokens are `horizon_theme::glass`; `tokens.css` carries the colours
-as `--glass-*`.
+The glass controls build on an upstream mockup by Anthony S. (dezer-x). The theme tokens live in `horizon_theme::glass` and `tokens.css`. Check the [Helium walkthrough](../launcher/README.md) for the current navigation and layout.
 
 - **The scene is the background**: a pixel sunset over three ridges with trees, clouds, stars, a
   meteor now and then and fireflies (`launcher/scenery/src/scene.rs`), a port of the website's
@@ -350,14 +306,4 @@ as `--glass-*`.
 
 ## The mark
 
-**Horizon line.** A sun half set below a horizon, drawn as three horizontal bars of 4, 8 and
-10 units over a 12 unit line, on a 16 unit grid. The bars are the sun cut by the horizon into
-slices, which also reads as layers of terrain and as a nod to voxels without drawing a block. It
-is built on whole units of the 16 px grid so it stays sharp at 16 px, and it scales without
-detail to 1024 px.
-
-- Monochrome: the mark in `ink` on light, in `ink` (dark) on dark; the line can take the accent.
-- App icon: the mark in `#ecedf3` with the line in `#9a86ff`, on a `#16181f` rounded square
-  (macOS grid: 824 px tile with 185 px corners in a 1024 canvas; Windows and Linux use the full
-  square with 22 % corners).
-- Exports and where they go: `docs/media/brand/README.md`.
+Use the [transparent Helium mark](../helium/brand/mark-256.png) over an image or player name. Keep its proportions and use the [rounded icon](../helium/brand/icon-256.png) for an app tile. See the [visual identity guide](media/brand/README.md).

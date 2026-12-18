@@ -1,6 +1,6 @@
 # Nix and NixOS
 
-The repository is a flake (`flake.nix`, and the game's packages in `nix/`). It builds Horizon from source with nixpkgs'
+The repository is a flake (`flake.nix`, and the game's packages in `nix/`). It builds Helium from source with nixpkgs'
 `rustPlatform` and holds none of Mojang's files: the game files still come from `horizon-prepare` and your own
 copy of Minecraft 26.3, as everywhere else ([hosting.md](hosting.md), step 2).
 

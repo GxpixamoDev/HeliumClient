@@ -49,7 +49,7 @@ refuse the manifest. Native mods may declare top-level `internals`, an array of 
 | Field | Type | Rule |
 | --- | --- | --- |
 | `game` | string | not empty, the Minecraft version (`"26.3"`) |
-| `horizon` | string | the exact Horizon commit, 40 lowercase hex characters |
+| `horizon` | string | the exact Helium commit, 40 lowercase hex characters |
 | `mixins` | string | the exact horizon-mixins commit, 40 lowercase hex characters |
 | `module` | array of tables | optional support modules, written as `[[native.module]]` |
 
@@ -136,7 +136,7 @@ selection. A missing required dependency, incompatible installed version or disp
 refuses loading; an absent optional dependency is ignored. Content, native and wasm manifests
 share the installed-set rule resolver, including mixed content/code relationships.
 
-**Horizon addition: physical linking is separate from dispatch policy.** A code package's
+**Helium addition: physical linking is separate from dispatch policy.** A code package's
 `[dependencies]` also declares real API library requirements. `before`, `none`, and instance
 overrides do not remove Cargo/wasm imports, reverse compiler staging, bypass ABI/hash/toolchain
 checks, or manufacture a missing library. Physical libraries still resolve dependency-first

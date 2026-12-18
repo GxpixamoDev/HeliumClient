@@ -1,6 +1,6 @@
 # Rebuild native mods
 
-A native build uses the instance's pinned Horizon commit. Editing or disabling a mod rebuilds
+A native build uses the instance's pinned Helium commit. Editing or disabling a mod rebuilds
 the mods against that same prebuilt SDK. A mod made for another commit is built when it fits this
 one ([What the launcher does](04-what-the-launcher-does.md#mods-made-for-another-build),
 [the rule](../../reference/sdk/04-fit.md)); building never repins a mod.
@@ -25,7 +25,7 @@ changing anything:
   hook versions the manifest names. A build with no mod tools yet has no SDK to compile against.
 
 With those four values, repin in the mod's own source rather than in the launcher: set `[native] horizon` in
-`horizon-mod.toml` to the commit of the Horizon build the mod should be made for, then run
+`horizon-mod.toml` to the commit of the Helium build the mod should be made for, then run
 `horizon-launcher native-build FOLDER --instance NAME --trust-native-code` again. Use `native-build --update` to
 move the instance's base to a newer installed release or Nightly first. Repinning is a source change: it changes
 what the package says it was made for, so it needs a rebuild and a new release for players.

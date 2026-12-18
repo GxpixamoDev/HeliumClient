@@ -1,6 +1,6 @@
 # Native mods
 
-Native mod docs live in the modding book: [native mods](modding/src/how-to/native-mods.md), [trait mods, Parts and attachments](modding/src/concepts/parts.md) and the [hook notes](https://github.com/horizon-rust/horizon/tree/main/crates/horizon-mod-vocab/src/hooks).
+Native mod docs live in the modding book: [native mods](modding/src/how-to/native-mods.md), [trait mods, Parts and attachments](modding/src/concepts/parts.md) and the [hook notes](https://github.com/GxpixamoDev/HeliumClient/tree/main/helium-main/crates/horizon-mod-vocab/src/hooks).
 
 ## Living death version 2
 
@@ -28,7 +28,7 @@ The cancelled continuation belongs to the living body: full-body teleports prese
 its original removal deadline, rather than restarting it or retrying death.
 A later positive `set_health` revives a cancelled dying body, clears that deadline
 and permits a subsequent genuine death; transaction abort restores the prior
-health and continuation together. Saved mobs retain the optional Horizon-owned
+health and continuation together. Saved mobs retain the optional Helium-owned
 `horizon:death_canceled` bit alongside their real `DeathTime`; ordinary loading
 resumes a saved dying body without running its death callback or loot again.
 

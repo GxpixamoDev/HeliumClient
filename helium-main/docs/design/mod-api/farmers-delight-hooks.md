@@ -1,7 +1,7 @@
 # Farmer's Delight's calls against existing hooks
 
 The open rows of the map of Farmer's Delight's mixins (arismoko/horizon#1027; the full 34-point table is
-reservedbytes' comment on that issue), each exercised against the hook Horizon already has. Each
+reservedbytes' comment on that issue), each exercised against the hook Helium already has. Each
 row names what Farmer's Delight's injection does at its vanilla method, the hook's contract and the
 test that runs it. No Farmer's Delight-specific hook is proposed. The three contract mismatches the
 map found have their own issues: `can_eat` changing the answer (arismoko/horizon#1897), the attack strength at the

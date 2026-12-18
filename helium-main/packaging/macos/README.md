@@ -1,4 +1,6 @@
-# The macOS launcher: Horizon.app in a .dmg
+# Helium engineering archive · Legacy macOS disk image packaging
+
+> Helium ships a [macOS installer package](../../../README.md#download-the-desktop-preview) for Apple Silicon. See [desktop packaging](../../helium/desktop/README.md#building). The disk image script documented below belongs to the earlier launcher.
 
 `package.sh BINARY VERSION OUTDIR` (run by `.github/workflows/launcher.yml` on macOS) makes:
 

@@ -111,7 +111,7 @@ the desktop (i7-13700KF, NVMe, under a load of 30 to 40), in #10217's test: buil
 
 ## The in-game mod browser
 
-Options > Mods gets a **Browse mods** button beside **Open mod folder**. It opens Horizon's own menu pages, drawn
+Options > Mods gets a **Browse mods** button beside **Open mod folder**. It opens Helium's own menu pages, drawn
 with the options screen's widgets (`options_ui`), every string through `Text::tr` keys in
 `assets/horizon/lang/*.json`.
 
@@ -166,7 +166,7 @@ A native mod's code is in the game's binary. What can be made fast:
   interface is generated at build time). It would give native speed and run-time loading, but no sandbox and no
   sound unload. We don't build it.
 - **C and E are arismoko's work, and we build on it.** The fork has the `dylib` loader (#797), its acceptance harness
-  (#798) and the wasm runtime. They merge upstream through their own PRs; Horizon's side is to keep the hook catalog
+  (#798) and the wasm runtime. They merge upstream through their own PRs; Helium's side is to keep the hook catalog
   and `Hooks` dispatch shaped so both can sit behind it.
 - **A is the biggest win for the least risk, now.** Turning a native mod on or off is the common case (trying a mod,
   finding a conflict, a modpack switch), and it needs no compiler at all while the mod is in the build. Step one
@@ -234,7 +234,7 @@ What this note takes from them:
   static build kept for a settled mod set.
 - From levzzz5154's horizon-mixins: mixins stay for what has no hook; option A keeps every mixin mod working,
   turned off only through `on`.
-- From Vaspyyy's #9866: the browser says before install whether a native mod builds on the player's Horizon; the
+- From Vaspyyy's #9866: the browser says before install whether a native mod builds on the player's Helium; the
   in-game list shows the same verdict.
 
 What we'd ask them:

@@ -10,7 +10,7 @@ no Nightly shipped.
   ([In a mod project](sdk/03-in-a-project.md)); no clone of the game and no generator run.
 - The launcher fetches the compiled part a build needs on the player's computer, after the same checks
   ([What the launcher does](../how-to/native-mods/04-what-the-launcher-does.md)).
-- Tools outside Horizon read `sdk.json`, check the signature, then read `surface.json` and the build data. They need
+- Tools outside Helium read `sdk.json`, check the signature, then read `surface.json` and the build data. They need
   no source tree.
 
 A mod is **made for** one build, the one it pins. A mod on the mod API alone also **fits** every other build where

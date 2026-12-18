@@ -24,7 +24,7 @@ No NeoForge source, patches or other project's source are inputs. The following
 is a complete proposed capability disposition, not a claimed complete census of
 NeoForge methods. Unsupported methods must never become silent no-ops.
 
-Vanilla has rendering consumers rather than Horizon's registrar. The vanilla
+Vanilla has rendering consumers rather than Helium's registrar. The vanilla
 26.3 SectionCompiler.compile oracle query is recorded below; terrain compilation
 is the relevant block/fluid convergence boundary. Other vanilla consumer details
 remain unverified here; the linked merged designs retain their own evidence.

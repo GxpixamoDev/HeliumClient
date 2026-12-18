@@ -1,39 +1,25 @@
-# Running Horizon from another launcher
+# Running Helium from another launcher
 
 From picking a build to playing, for a launcher that isn't `horizon-launcher` (Prism Launcher, MultiMC,
 ATLauncher, Modrinth App, HMCL or your own). The contract it relies on is the [Launch API](launch.md); the options
 are in [launch-reference.md](launch-reference.md). `horizon-launcher` does all of this and is the reference
 implementation.
 
-## 0. Only for an owner
+## 0. Set up the player
 
-Horizon contains none of Minecraft's code, textures or sounds: it prepares them from the player's own copy. So
-every step below is for a player signed in with a Microsoft account that **owns Minecraft: Java Edition**, the
-same gate `horizon-launcher` applies before every start. Horizon never downloads Mojang's files; when your
-launcher downloads them (step 3), it does so only for that owner, as it would for vanilla.
+For authenticated play, sign in with a Microsoft account that owns Minecraft Java Edition. Keep the session private. The [Helium launcher guide](../../launcher/README.md#first-launch) also explains local profiles and selection of an existing Minecraft installation.
 
 ## 1. Pick a build
 
-Builds are GitHub releases of `horizon-rust/horizon`, one archive per platform:
+Use the [Helium game catalog](https://github.com/GxpixamoDev/heliumversions/blob/main/versions.json) and the matching [game release](https://github.com/GxpixamoDev/heliumversions/releases). Each release lists its available platforms.
 
-| Platform | Archive |
+| Platform | Game archive |
 | --- | --- |
-| Windows x64 | `horizon-windows-x64.zip` |
-| Windows ARM64 | `horizon-windows-arm64.zip` |
-| Linux x86_64 | `horizon-linux-x86_64.tar.gz` |
-| macOS Apple silicon | `horizon-macos-arm64.zip` |
-| macOS Intel | `horizon-macos-x64.zip` |
+| Windows x64 | `helium-windows-x64.zip` |
+| Linux x86-64 | `helium-linux-x86_64.tar.gz` |
+| macOS Apple Silicon | `helium-macos-arm64.zip` |
 
-- The newest is the release tagged `nightly`. Each one is also published as `nightly-<date>`, kept for **seven
-  days** and then deleted, so remember the tag you installed and expect it to disappear (a signed release index
-  and builds kept longer are not there yet).
-- Check the archive before unpacking: `SHA256SUMS` lists every archive's SHA-256, and `SHA256SUMS.sig` signs it
-  with Ed25519 over `horizon release <tag>\n` followed by `SHA256SUMS`, so a signed list can't be replayed under
-  another tag (a Nightly's message says `horizon release nightly`, whichever date it carries). The public keys are in `crates/horizon-release-sign/release-keys.txt`
-  ([data-formats.md](data-formats.md), [release-flow.md](../release-flow.md#signed-checksums)).
-- Unpack each build into a folder of its own and keep it whole: `horizon-client`, `horizon-prepare`,
-  `research-lock.json` and `exporters/` work together. On macOS the build is signed ad hoc, so the first start
-  needs the usual right-click > Open, or your launcher clears the quarantine flag.
+Verify the signed checksums for the selected tag and the archive digest before extracting the package. Keep each build in a separate directory with its own `horizon-client`, `horizon-prepare`, `research-lock.json` and `exporters/`. The [desktop download](../../../README.md#download-the-desktop-preview) includes the launcher for players who want automatic setup.
 
 ## 2. Ask the build what it supports
 
@@ -121,4 +107,4 @@ horizon-client --resources PREPARED --game-dir INSTANCE --home INSTANCE --width 
 
 A new build is a new folder: ask it (step 2), check the resources with it (step 5), prepare again if the check
 asks (step 4), then start it (step 6). Keep the old folder until the new one has started once, so the player can
-go back while its `nightly-<date>` release still exists.
+return to the last working build.

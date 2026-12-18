@@ -8,7 +8,7 @@ horizon-launcher native-build path/to/mod --instance INSTANCE --trust-native-cod
 ```
 
 Omit the folder to build the instance's enabled native mods. The launcher keeps the instance on
-its pinned Horizon commit; `--update` selects a newer installed base and rebuilds the mods against
+its pinned Helium commit; `--update` selects a newer installed base and rebuilds the mods against
 that commit's SDK.
 
 ## Build steps

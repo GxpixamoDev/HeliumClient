@@ -34,7 +34,7 @@ work sessions.
   the fraction array an explicit length. All were resolved before the passing
   run; no core files changed.
 - Decision: this establishes parity for f32 coordinate processing only; it
-  does not establish parity with Horizon's f64 worldgen coordinate path.
+  does not establish parity with Helium's f64 worldgen coordinate path.
 - Next-phase precondition: G2a can independently exercise trilinear corner
   ordering and interpolation with a narrowed-f32 reference. G2b is permitted
   only if G2a is DONE.
@@ -63,7 +63,7 @@ work sessions.
 ## Phase 3 — Full density graph (G2b) — PARTIAL
 
 - Command: `cargo run -p horizon-client-lib --example wgpu_density_graph_probe`.
-- Scope: the Rust side builds and evaluates Horizon's actual compiled density
+- Scope: the Rust side builds and evaluates Helium's actual compiled density
   subgraph: three CPU Perlin leaf fields, a cubic spline over one field, and a
   LerpSampler blending the other two. WGSL receives the leaf values and
   evaluates the spline and blend. This is deliberately not a GPU NoiseRouter
@@ -76,7 +76,7 @@ work sessions.
   `0x3edd5a8e` and GPU was `0x3edd5a8d`.
 - Divergence history (VERIFIED): the initial scalar-output WGSL form reported
   422/60,000 spline and 304/60,000 blend mismatches. The independently written
-  Rust spline expression matched Horizon's compiled sampler at its first
+  Rust spline expression matched Helium's compiled sampler at its first
   failure. After expanding the WGSL diagnostic output to include an explicit
   FMA variant, the ordinary path reported zero; this codegen sensitivity means
   the result is not proof of a full graph contract. No tolerance was loosened.
@@ -160,7 +160,7 @@ work sessions.
   not implement GPU-accelerated world generation or prove complete terrain
   output parity.
 - Final gate (VERIFIED): `cargo test -p horizon-core -p horizon-world` passed.
-  Horizon Core reported 123 passed and 3 ignored; Horizon World reported 338
+  Helium Core reported 123 passed and 3 ignored; Helium World reported 338
   passed and 2 ignored, with its integration tests and doctests completing
   successfully. `cargo fmt --check` and `git diff --check` passed.
 
@@ -268,7 +268,7 @@ work sessions.
   sample-66 distinction, the adapter-specific contract limitation, current
   coverage, and the absence of a production GPU path.
 - `docs/api/shaders.md` was not changed in this continuation: the compute
-  probes are not part of Horizon's shader-pack API. `docs/README.md` already
+  probes are not part of Helium's shader-pack API. `docs/README.md` already
   indexes the guide.
 - Final state: Phase 8 DONE on llvmpipe; Phase 9 PARTIAL; Phase 10 SKIPPED-HW;
   Phase 11 PARTIAL/not implemented; Phase 12 PARTIAL; Phase 13 DONE. Exact
@@ -524,7 +524,7 @@ This append-only update corrects the preceding sandbox-only conclusion.
 ## Phase 22 — Docs and final gates — PARTIAL
 
 - **[VERIFIED]** `cargo test -p horizon-core -p horizon-world` passed:
-  Horizon Core 124 passed / 3 ignored; Horizon World library 339 passed / 1
+  Helium Core 124 passed / 3 ignored; Helium World library 339 passed / 1
   ignored, plus integration and doc tests (including 8 world I/O tests passed,
   1 ignored).
 - **[VERIFIED]** `cargo fmt --all -- --check` and `git diff --check` passed.
@@ -624,7 +624,7 @@ This append-only update corrects the preceding sandbox-only conclusion.
 - **[VERIFIED]** After the final exporter/blocker-list changes, the full client
   build passed again without warnings; a fresh `df -h .` showed 3.7 GiB free.
 - **[VERIFIED]** Final `cargo test -p horizon-core -p horizon-world` passed:
-  Horizon Core 125 passed / 3 ignored; Horizon World 339 passed / 2 ignored,
+  Helium Core 125 passed / 3 ignored; Helium World 339 passed / 2 ignored,
   plus integration tests and doctests. The focused router-export test passed.
 - **[VERIFIED]** `cargo build -p horizon-client --features gpu-worldgen` reports
   that `horizon-client` does not contain this feature. This is expected because
@@ -715,8 +715,8 @@ This append-only update corrects the preceding sandbox-only conclusion.
   per-leaf lattice tables) in addition to the WGSL leaf that R1 already
   validates. No IR change was started.
 - **[VERIFIED]** Gates for this phase: `cargo test -p horizon-core -p
-  horizon-world --lib --bins` passed (Horizon Core 126 passed / 3 ignored;
-  Horizon World 339 passed / 2 ignored) once the staged bundle was present;
+  horizon-world --lib --bins` passed (Helium Core 126 passed / 3 ignored;
+  Helium World 339 passed / 2 ignored) once the staged bundle was present;
   `cargo fmt --all -- --check` and `git diff --check` passed; the four
   protected files are unchanged. No dependency was added.
 
@@ -1288,7 +1288,7 @@ or posted; `.local/` remains untracked; all tagged numbers are either
   maintainer to adapt):
 
   > Follow-up on the structure-start convoy from the #1760 work: on
-  > Ryzen 5 6600H (6c/12T), Linux 7.2, Horizon @ fast profile, seed 0,
+  > Ryzen 5 6600H (6c/12T), Linux 7.2, Helium @ fast profile, seed 0,
   > `--size 16 --warmup --no-map --json`, medians of 3:
   > structures stage wall per proto chunk 1.04 / 3.39 / 6.44 ms at 1 / 4 / 8
   > threads, while process CPU per chunk grows only 10.4 → 10.9 → 13.1 ms and
@@ -1961,7 +1961,7 @@ Design, read-only:
    `(adapter, driver, contract)` triple and only when the ladder reads
    0/60,000 on every rung it uses. It is never enabled partially: a device that
    passes R1–R5 but not R6 runs all density on the CPU.
-2. **Default off.** No auto-detection. The switch follows the Horizon-only
+2. **Default off.** No auto-detection. The switch follows the Helium-only
    feature rule: off unless the player turns it on, and a settings screen that
    names the adapter it was certified on.
 3. **Contract is part of the certification.** The probe's three variants are

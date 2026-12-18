@@ -1,4 +1,6 @@
-# Version ports: from a new Minecraft release to Horizon
+# Helium engineering archive · Upstream engine porting workflow
+
+> This is a historical upstream reference. Measurements and service details describe the recorded build. For current Helium packages, see the [desktop guide](https://github.com/GxpixamoDev/HeliumClient#download-the-desktop-preview).
 
 Goal: every Minecraft Java release is turned into Rust by Horizon with as little human work as possible. A new
 release is detected, downloaded and prepared on the Mac mini, compared with the version Horizon pins, everything

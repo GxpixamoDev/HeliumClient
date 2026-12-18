@@ -1,4 +1,3 @@
-# Known issues
+# Helium known issues
 
-Every game release lists the bullets below under "Known issues" (tools/release_train.py). Keep them short and
-written for players; remove a bullet in the pull request that fixes it.
+Check [open Helium reports](https://github.com/GxpixamoDev/HeliumClient/issues) and the notes for your [desktop preview](https://github.com/GxpixamoDev/HeliumClient/releases). Include your operating system, launcher version, selected game build and steps to reproduce when reporting a problem.

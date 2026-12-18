@@ -37,7 +37,7 @@ and stored guests. Waking that same player again inside the callback does not
 emit a second notice.
 
 See the [generated API reference](../../reference/api.md) and the hook's
-[caller notes](../../reference/hook-notes.md#player-bed-leave-callers).
+[caller notes](https://github.com/GxpixamoDev/HeliumClient/blob/main/helium-main/crates/horizon-mod-vocab/src/hooks/player_bed_leave.rs#L11).
 
 ## Physical movement decisions
 

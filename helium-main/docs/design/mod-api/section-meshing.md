@@ -20,7 +20,7 @@ entities separately, emits fluid and model geometry into material layers, and
 sorts translucent quads. Verified with `python3 tools/rea_vanilla.py method
 net.minecraft.client.renderer.chunk.SectionCompiler compile` from
 `/workspace/horizon`; its callers are queried with the corresponding `callers`
-command. The proposed frozen plan is Horizon policy, not a vanilla hook.
+command. The proposed frozen plan is Helium policy, not a vanilla hook.
 The issue identifies only a partial NeoForge counterpart: model data and model
 quad hooks, not whole-section replacement. Public
 [model documentation](https://docs.neoforged.net/docs/resources/client/models/modelsystem/)

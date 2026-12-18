@@ -1,5 +1,7 @@
 # Helium Client for desktop
 
+[Download for your platform](https://github.com/GxpixamoDev/HeliumClient/releases) · [Setup screenshots](https://github.com/GxpixamoDev/HeliumClient/blob/main/helium-main/launcher/README.md) · [Get help](https://github.com/GxpixamoDev/HeliumClient/issues)
+
 On Windows x64, run `HeliumClient-windows-x64-setup.exe`. Setup installs Helium for your Windows account and adds a Start menu shortcut. You can uninstall it from Installed apps.
 
 If the Windows launcher exits during startup, its error dialog gives the startup log location when available. The default is `%LOCALAPPDATA%\helium-launcher\logs\desktop-startup.log`.
@@ -24,10 +26,9 @@ To assemble a download locally, use Python 3.11+, Rust, Node.js and npm. Run `py
 
 ## Licenses
 
-Helium's original software is under MIT. The native game and launcher incorporate Horizon code under LGPL-3.0-or-later. The distribution includes the upstream license, its GPL supplement, third-party notices, the Helium MIT license and the Node.js license. Source for Helium and its Horizon changes is maintained at [GxpixamoDev/HeliumClient](https://github.com/GxpixamoDev/HeliumClient).
+Helium’s original software uses MIT. The inherited game and launcher code remains under LGPL-3.0-or-later. The distribution includes the upstream license, its GPL supplement, third-party notices, the Helium MIT license and the Node.js license. See [source, licensing and upstream credits](https://github.com/GxpixamoDev/HeliumClient/blob/main/LICENSE.md).
 
-
-### App icons and player names
+## App icons and player names
 
 The installed app uses rounded Helium icons on Windows, Apple Silicon macOS and Linux x64. Lower **Video Settings → Resolution Scale** to reduce world rendering cost. Player names, shadows and the Helium mark use the display resolution.
 

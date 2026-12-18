@@ -1,7 +1,7 @@
 # Host a server
 
-`horizon-server` hosts a Minecraft Java Edition 26.3 server with Horizon's own game as the engine: one native
-program, no Java, one settings file, a command line, and a web panel. Vanilla 26.3 clients and Horizon clients
+`horizon-server` hosts a Minecraft Java Edition 26.4 server with Helium's own game as the engine: one native
+program, no Java, one settings file, a command line, and a web panel. Vanilla 26.4 clients and Helium clients
 can join it. This page covers what works on `main` today and says plainly what doesn't yet. The design and the
 plan are in [server.md](server.md).
 
@@ -9,7 +9,7 @@ plan are in [server.md](server.md).
 
 - **Online mode checks accounts** (release v2026.10.17.07 and newer). With `online_mode = true`, the
   default, every player joins with their own account, as on a vanilla server: vanilla players signed in with
-  the official Minecraft launcher, Horizon players with the Microsoft account they signed in with in Horizon's
+  the official Minecraft launcher, Helium players with the Microsoft account they signed in with in Helium's
   launcher ([microsoft-account.md](microsoft-account.md)).
 - **Names you add are accounts** (release v2026.10.17.14 and newer). `init --player`, `horizon-server
   whitelist add` and `op`, and the console's `whitelist add`, `op` and `ban` look a name up the way vanilla
@@ -20,8 +20,8 @@ plan are in [server.md](server.md).
   takes the account's UUID when someone owns that name, as vanilla does, and that player is then refused.
 - **An offline server** (`online_mode = false`) never checks accounts: anyone who reaches it can join under
   any name. Keep it on your LAN or a tailnet (Tailscale, ZeroTier), or share it only with friends you trust.
-  A Horizon game started without a session (no network at Play) can join only such a server.
-- **Secure chat** works as on vanilla's server: in online mode, vanilla clients and Horizon's (Nightly
+  A Helium game started without a session (no network at Play) can join only such a server.
+- **Secure chat** works as on vanilla's server: in online mode, vanilla clients and Helium's (Nightly
   2026-11-01 and newer) sign their chat, and with `enforce-secure-profile=true` (the default) unsigned chat is
   refused. On an offline server, or for a player without a chat session, chat stays unsigned and shows as not
   secure.
@@ -36,47 +36,19 @@ plan are in [server.md](server.md).
 - **No Docker image is published.** You build it yourself from the repository (below). Publishing an image
   needs the project owner.
 - Nothing of Mojang's is downloaded or shipped. The server reads the game files you prepare from your own copy
-  of Minecraft 26.3.
+  of Minecraft 26.4.
 
 ## 1. Install
 
-Linux (x86-64) and macOS (Apple Silicon or Intel):
+Use the [Helium desktop download](../../README.md#download-the-desktop-preview) for your system. The installed game includes `horizon-server` and `horizon-prepare`. Run those binaries from the selected version’s directory or use their absolute paths in the examples below.
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/horizon-rust/horizon/main/packaging/server/install.sh | sh
-```
-
-Windows (x64 or ARM64), in PowerShell:
-
-```powershell
-irm https://raw.githubusercontent.com/horizon-rust/horizon/main/packaging/server/install.ps1 | iex
-```
-
-The script picks the machine's x64 or ARM64 archive, including when PowerShell runs under x64 emulation. It downloads
-the current Horizon Nightly from GitHub (the only build Horizon ships;
-`--version` picks another), checks it against the release's signature when OpenSSL 3 is installed (on Windows, Git
-for Windows includes it), else against the SHA-256 GitHub publishes, and never asks for sudo or administrator rights. It installs:
-
-- the release in `~/.local/share/horizon/releases/<version>` (Windows: `%LOCALAPPDATA%\Horizon`), with
-  `current` pointing at the one in use;
-- `horizon-server` and `horizon-prepare` in `~/.local/bin` (Windows: added to your PATH);
-- a `game-files` folder for the files you prepare, kept across updates.
-
-Options: `--version vX.Y.Z`, `--dir FOLDER`, `--bin FOLDER` (Windows: `-Version`, `-Dir`). Other systems,
-such as Linux on ARM, build from source: `cargo build --release -p horizon-game --bin horizon-client -p
-horizon-server` and keep both programs in one folder.
-
-On Nix and NixOS, the repository's flake builds `horizon-server` from source and has a
-`services.horizon-server` module: [nix.md](nix.md).
-
-The Horizon launcher also installs releases. Every release folder holds `horizon-server`, so you can run it
-from there too.
+For a source build, run `bash helium/desktop/build-native game` from `helium-main/`. See [desktop build requirements](../helium/desktop/README.md#building) and [Nix and NixOS](nix.md) for platform details.
 
 ## 2. Prepare the game files
 
-Horizon reads Minecraft's data from your own copy of the game. You need Minecraft Java Edition 26.3, played
-once from the official launcher on this computer, a Java 25 runtime, and the 26.3 `server.jar`: it's the
-`downloads.server.url` in your launcher's `versions/26.3/26.3.json`. Then:
+Helium reads Minecraft's data from your own copy of the game. You need Minecraft Java Edition 26.4, played
+once from the official launcher on this computer, a Java 25 runtime, and the 26.4 `server.jar`: it's the
+`downloads.server.url` in your launcher's `versions/26.4/26.4.json`. Then:
 
 ```sh
 horizon-prepare --prepare --server-jar /path/to/server.jar
@@ -86,9 +58,9 @@ Add `--minecraft-dir PATH` if your launcher keeps the game elsewhere. The prepar
 `game-files`, which updates keep.
 
 **On a headless machine** (a VPS, a home server), prepare on your own computer instead, with the launcher or
-`horizon-prepare`, and copy the prepared `26.3` folder to the server with `horizon-server import-resources DIR` (it checks the
+`horizon-prepare`, and copy the prepared `26.4` folder to the server with `horizon-server import-resources DIR` (it checks the
 folder and its version first), or by hand: into
-`~/.local/share/horizon/game-files/horizon-client/26.3`, or into `resources/` in the server folder, or anywhere
+`~/.local/share/horizon/game-files/horizon-client/26.4`, or into `resources/` in the server folder, or anywhere
 `[engine] resources` in `server.toml` names. A folder copied this way needs release v2026.10.17.07 or
 newer: older ones don't keep `registries.json` and `commands.json` with the prepared files, and the
 server then stops with "registries.json not found next to the resources". Prepare again with a newer release.
@@ -215,7 +187,7 @@ token = ""                   # 16 characters or more; "" a new random one at eve
 allow_public = false
 ```
 
-The defaults are vanilla 26.3's. Unknown keys and values vanilla would refuse are errors, so a typo stops the
+The defaults are vanilla 26.4's. Unknown keys and values vanilla would refuse are errors, so a typo stops the
 start instead of being ignored. When the game changes a setting itself (`/whitelist on`), the change is copied
 back into `server.toml` when it stops, and your comments are kept. Changes to the file apply at the next
 restart: there is no live reload yet.
@@ -229,19 +201,19 @@ while each operator still reads their own command's answer.
 
 ### Older clients: `accept_older_clients`
 
-Off by default, a Horizon setting with no vanilla equivalent: a vanilla server, and Horizon's, turn away a client of
-any other release. With `accept_older_clients = true` a 26.2 client may join too. Horizon renumbers its packets and
-the blocks, items, entities, particles and sounds in them both ways, with no proxy in between; what 26.3 added and
+Off by default, a Helium setting with no vanilla equivalent: a vanilla server, and Helium's, turn away a client of
+any other release. With `accept_older_clients = true` a 26.2 client may join too. Helium renumbers its packets and
+the blocks, items, entities, particles and sounds in them both ways, with no proxy in between; what 26.4 added and
 26.2 lacks is shown as the nearest thing 26.2 has (a poplar log as a birch log, a wool slab as a stone slab), and
 what has no such thing (a cushion) isn't shown. The server list shows the server as joinable for 26.2.
 
-This is work in progress (#10404): the packets whose layout changed between 26.2 and 26.3 aren't translated yet,
+This is work in progress (#10404): the packets whose layout changed between 26.2 and 26.4 aren't translated yet,
 so for now a 26.2 player gets through the login and is then told that 26.2 can't be translated yet, before the
-server sends anything it would misread. 26.3 clients are served exactly as before, whatever the setting.
+server sends anything it would misread. 26.4 clients are served exactly as before, whatever the setting.
 
 ### Seeing further: `max_view_distance`
 
-Off by default (0), a Horizon setting with no vanilla equivalent. Past `view_distance`, up to
+Off by default (0), a Helium setting with no vanilla equivalent. Past `view_distance`, up to
 `max_view_distance` (at most 32), each player is also sent the chunks the world has already saved, as far
 as their own render distance goes. Those chunks are only read and sent: the server never generates them,
 keeps them loaded or ticks them, so what lies out there stands still (no mobs, no growing crops, no
@@ -259,7 +231,7 @@ minutes (96 MB at most), so a player walking back isn't sent the save again.
 ### Other levels a mod shows a player: `max_viewed_*`
 
 A server mod (a portal mod, for example) can ask for areas of chunks in other levels for one player
-(`PlayerRef::set_chunk_areas`). The server keeps them loaded and sends them to a Horizon client that can
+(`PlayerRef::set_chunk_areas`). The server keeps them loaded and sends them to a Helium client that can
 keep other levels; a vanilla client is sent nothing. An area either only keeps its chunks loaded (nothing
 ticks there because of it) or ticks them as a player standing there would. An area counts as no player:
 no mobs spawn around it, it doesn't count for sleeping, raids or spawners. Terrain generated for it is
@@ -269,7 +241,7 @@ The four caps limit what mods can ask for, counted per level:
 
 | Setting | Default | Range | What it counts |
 |---|---|---|---|
-| `max_viewed_loaded_chunks` | 2048 | 0 to 65536 | Chunks kept loaded for one player in one level, the loading ring around each area included. A client keeps at most 4489 columns of a viewed level: a higher value is lowered to 4489 at startup, with a warning in the log. A client of an older Horizon (before revision 4 of viewed levels) gets at most 2048 |
+| `max_viewed_loaded_chunks` | 2048 | 0 to 65536 | Chunks kept loaded for one player in one level, the loading ring around each area included. A client keeps at most 4489 columns of a viewed level: a higher value is lowered to 4489 at startup, with a warning in the log. A client of an older Helium (before revision 4 of viewed levels) gets at most 2048 |
 | `max_viewed_ticking_chunks` | 441 | 0 to 65536 | Of them, the ticking ones: 441 is one player's simulation area at distance 10 |
 | `max_viewed_loaded_chunks_per_level` | 16384 | 0 to 1048576 | Loaded chunks of every player together in one level |
 | `max_viewed_ticking_chunks_per_level` | 3528 | 0 to 1048576 | Ticking chunks of every player together in one level |
@@ -312,7 +284,7 @@ Native mods run unsandboxed: only build code you have read and trust.
 ### Behind a Velocity proxy
 
 A network can put one Velocity proxy in front of several servers: the proxy signs the players in with their
-Microsoft accounts, and the servers behind it trust what it forwards. To run Horizon as one of them:
+Microsoft accounts, and the servers behind it trust what it forwards. To run Helium as one of them:
 
 1. Set `online_mode = false` in `server.toml` and keep the server's port reachable only from the proxy (bind it
    to `127.0.0.1` or put it on a private network).
@@ -376,7 +348,7 @@ lists from the files when the server is stopped. Any console command works throu
 `cmd`: `horizon-server cmd ban Griefer`, `horizon-server cmd say Restarting in 5 minutes`.
 #### Temporary bans
 
-`tempban PLAYER DURATION [REASON]` is a Horizon extra for dedicated servers (vanilla has only `ban`, which is
+`tempban PLAYER DURATION [REASON]` is a Helium extra for dedicated servers (vanilla has only `ban`, which is
 permanent). Operators of level 3 (`/ban`'s level) run it in game as `/tempban`; the console takes the same words
 without the slash, and `horizon-server cmd tempban Griefer 12h griefing` runs it through the control API. The
 duration is a whole number and `s`, `m`, `h`, `d` or `w`: `30m`, `12h`, `7d`. It writes an entry with `expires` set
@@ -390,16 +362,16 @@ event with `reason`, `by` and `until`. `tempbanlist` lists the bans that end by 
 who banned, the time left, the end and the reason. Both are in operators' command tree (level 3 and above), so
 their clients complete them, as they do the [mute commands](chat-filter.md#muting-by-hand).
 
-To generate the world around spawn ahead of the players, Horizon has its own `pregen` command, off until
+To generate the world around spawn ahead of the players, Helium has its own `pregen` command, off until
 `server.toml` has `horizon-pregen = true` under `[properties]`: `horizon-server cmd pregen start 2500`
 ([pregeneration](pregeneration.md)).
-To let only the Horizon client join, set `horizon-clients-only = true` under `[properties]` (off by default).
-Other clients are turned away while they connect with "This server is for the Horizon client:
+To let only the Helium client join, set `horizon-clients-only = true` under `[properties]` (off by default).
+Other clients are turned away while they connect with "This server is for the Helium client:
 playhorizon.dev", and the console says which client it was. The check reads the brand a client names itself
-by (`minecraft:brand`), which any client can fake: it keeps out players who didn't install Horizon, not
+by (`minecraft:brand`), which any client can fake: it keeps out players who didn't install Helium, not
 cheaters. The server's own checks (reach, movement) are what protect it.
 
-Horizon clients can get their far terrain (Video Settings → LOD Distance) from the server: set
+Helium clients can get their far terrain (Video Settings → LOD Distance) from the server: set
 `horizon-lod-distance` under `[properties]` to how far, in chunks (1024 at most), and the server samples the
 tiles each player's client asks for out to there. It is off (0) by default: far tiles show the world's terrain
 far past the view distance, which helps players find the seed. A player's own LOD Distance applies when it is
@@ -415,7 +387,7 @@ with it: players looking at the same land cost one sample. Vanilla clients never
 prints a short summary (TPS, MSPT, CPU, memory, players and the heaviest tick phases) and where it went. On the console it is `horizon-report [SECONDS]`; `horizon-report stop` ends it now and
 `horizon-report status` says how far it is. Nothing restarts: the report runs beside the game.
 
-The capture holds the settings, the machine, the Horizon switches and the few game rules that change what a tick
+The capture holds the settings, the machine, the Helium switches and the few game rules that change what a tick
 costs, the health history from before it (TPS and MSPT over the last 10 minutes to 7 days), a sample each second,
 the counters and the slow ticks with their steps. It says where the ticks' time went, phase by phase (mobs, block
 ticks, block entities, the network and the chunks it sends, saving...), in blocks of five seconds and as totals,
@@ -431,7 +403,7 @@ chunk); `--no-samples` leaves that out. Finishing the file after the window can 
 ticks. The old `perf-<time>.json` and `.txt` files are no
 longer written; the ones already in `reports/` stay.
 
-`python3 tools/server_bench.py --profile` records each Horizon run's measure window this way (`--profile=--no-samples`
+`python3 tools/server_bench.py --profile` records each Helium run's measure window this way (`--profile=--no-samples`
 passes flags to `horizon-report`) and adds the run's record, MSPT, RSS, CPU and chunk figures, to the capture with
 `horizon-perf attach FILE --name NAME --body JSONFILE`, which keeps whatever else the file holds. Build
 `-p horizon-perf` beside the server first; the capture's path is the run's `profile` in the report.
@@ -592,8 +564,8 @@ the API and the panel show the webhook as `(set)`. The letters are Pixelify Sans
 
 ### Tools written for vanilla's management protocol
 
-Vanilla 26.3 has its own management protocol, JSON-RPC over a WebSocket, and Horizon's server speaks it too, so a
-tool written for a vanilla server manages a Horizon one. It's off by default; turn it on in `server.toml`:
+Vanilla 26.4 has its own management protocol, JSON-RPC over a WebSocket, and Helium's server speaks it too, so a
+tool written for a vanilla server manages a Helium one. It's off by default; turn it on in `server.toml`:
 
 ```toml
 [properties]
@@ -606,7 +578,7 @@ management-server-port = 8132          # 0: a free port, logged at the start
 
 It listens on `localhost` (`management-server-host`). A client sends the secret as `Authorization: Bearer <secret>`,
 or, from a browser, in the WebSocket subprotocol (`minecraft-v1,<secret>`) from an origin listed in
-`management-server-allowed-origins`. `rpc.discover` lists the methods; Horizon answers more of them with each release
+`management-server-allowed-origins`. `rpc.discover` lists the methods; Helium answers more of them with each release
 ([api/server.md](api/server.md#not-there-yet)).
 
 TLS is on, as in vanilla (`wss://`). The certificate and its key come from a PKCS12 keystore, as vanilla's do:
@@ -616,7 +588,7 @@ TLS is on, as in vanilla (`wss://`). The certificate and its key come from a PKC
 - Its password comes from the `MINECRAFT_MANAGEMENT_TLS_KEYSTORE_PASSWORD` variable, else from
   `management-server-tls-keystore-password`.
 
-Where vanilla refuses to start without a keystore, Horizon makes one:
+Where vanilla refuses to start without a keystore, Helium makes one:
 
 - a self-signed certificate for `localhost`, `127.0.0.1` and `management-server-host`, saved in
   `.horizon/management-keystore.p12`, which only the server's user can read;
@@ -628,7 +600,7 @@ As in vanilla, a wrong secret or keystore stops the server from starting.
 
 ### Tools that speak RCON
 
-Hosting panels, Discord bridges and scripts often run commands through RCON, vanilla's remote console, and Horizon's
+Hosting panels, Discord bridges and scripts often run commands through RCON, vanilla's remote console, and Helium's
 server serves it. It's off by default and needs a password; turn it on in `server.toml` (the dotted keys are
 quoted in TOML):
 
@@ -658,7 +630,7 @@ A command runs from a source named `Rcon`: operators in game see what it did as 
 ### Tools that read the query
 
 Server lists, status pages and monitoring tools (`mcstatus`, Prometheus exporters, hosting panels) often read the
-MOTD, the version and who is online through vanilla's GS4 query, a UDP port, and Horizon's server serves it. It's off
+MOTD, the version and who is online through vanilla's GS4 query, a UDP port, and Helium's server serves it. It's off
 by default; turn it on in `server.toml`:
 
 ```toml
@@ -727,7 +699,7 @@ filesystem corruption or storage hardware that ignores flushes.
 
 ### 1.8 combat: `[combat]`
 
-Fights follow 26.3's rules. For 1.8.9's (no attack cooldown or sweep, 1.8 weapon damage, Strength and
+Fights follow 26.4's rules. For 1.8.9's (no attack cooldown or sweep, 1.8 weapon damage, Strength and
 Sharpness; the list is in [pvp.md](pvp.md#18-combat-in-worlds-you-host-combatrules-default-off)), add to
 `server.toml`, then restart:
 
@@ -736,7 +708,7 @@ Sharpness; the list is in [pvp.md](pvp.md#18-combat-in-worlds-you-host-combatrul
 legacy = true
 ```
 
-Players join with any vanilla 26.3 client: only the server decides the damage.
+Players join with any vanilla 26.4 client: only the server decides the damage.
 
 ### Mods' biome regions: `[biome_regions]`
 
@@ -790,6 +762,10 @@ horizon-server service install
 The service runs `horizon-server run` through the installed `current` release, so an update applies at the
 next restart. `service print` shows what it would install, `service uninstall` removes it and leaves the server
 folder alone.
+
+## Earlier server deployments
+
+The panel templates, Docker layout and benchmarks below describe upstream 26.3 deployments. For Helium, use [the installation steps above](#1-install) and match the prepared resources to your build.
 
 ## Hosting panels (Pterodactyl, AMP)
 
@@ -937,4 +913,4 @@ the next start, and is the same switch as the environment variables `HORIZON_DAB
   open in your firewall. On a tailnet, use the server's tailnet address.
 - **It keeps restarting**: `horizon-server status` shows the last crash and `horizon-server logs -n 200` the log
   before it. Crash reports are in `crash-reports/`.
-- Report problems at <https://github.com/horizon-rust/horizon/issues>, with the end of the log.
+- Report problems at <https://github.com/GxpixamoDev/HeliumClient/issues>, with the end of the log.

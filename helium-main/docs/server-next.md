@@ -1,4 +1,6 @@
-# The next server: design
+# Helium engineering archive · Earlier server measurements and design proposals
+
+> This is a historical upstream reference. Measurements and service details describe the recorded build. For current Helium packages, see the [desktop guide](https://github.com/GxpixamoDev/HeliumClient#download-the-desktop-preview).
 
 This page is the design of Horizon's next server: the fastest server we can build for Horizon players, with
 vanilla Java clients welcome and vanilla's rules kept exactly. Two bars:

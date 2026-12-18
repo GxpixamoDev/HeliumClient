@@ -57,7 +57,7 @@ Vanilla 26.3 registers `minecraft:max_health` with default **20.0**, minimum
 **1.0** and maximum **1024.0** health. The prepared vanilla `attributes.json`
 records these as raw f64 bits `4034000000000000`, `3ff0000000000000` and
 `4090000000000000`, respectively. These registered bounds are readable through
-Horizon's attribute table: `crates/horizon-world/src/attribute_health.rs:79`
+Helium's attribute table: `crates/horizon-world/src/attribute_health.rs:79`
 resolves `minecraft:max_health`, and `attribute_health.rs:114` reads its value.
 At two health per heart, the allowed effective capacity is **0.5–512 hearts**.
 The default HUD's 30-heart display cap is not the attribute maximum and must not

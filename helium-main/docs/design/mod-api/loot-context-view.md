@@ -58,7 +58,7 @@ Extend the existing API context in one clean break; remove renamed/redundant fie
 
 Mods declare every parameter they read, required or optional, when registering a loot kind; a read outside the declaration is `NotDeclared`. Unknown built-in keys or deferred keys refuse registration with proposed `UnsupportedLootParameter { key }`; unsupported set families refuse as `UnsupportedLootParameterSet { set }`. A kind's required reads must be allowed by its declared sets, otherwise `LootParameterSetMismatch`. Optional reads may be absent, but unsupported capability must never masquerade as absence.
 
-Defer custom keys and custom sets in this first build. Proposed `UnsupportedCustomLootKey` and `UnsupportedCustomLootParameterSet` are load-time refusals on both targets. Later, permit namespaced load-time declarations with a fixed API-owned Wire schema, unique owner, duplicate/type-conflict refusals, and explicit producer binding plus required/allowed set descriptors. Freeze resolved numeric slots before world use; no runtime string-map registration. The public docs' unregistered Java keys do not establish a safe cross-process type contract for Horizon.
+Defer custom keys and custom sets in this first build. Proposed `UnsupportedCustomLootKey` and `UnsupportedCustomLootParameterSet` are load-time refusals on both targets. Later, permit namespaced load-time declarations with a fixed API-owned Wire schema, unique owner, duplicate/type-conflict refusals, and explicit producer binding plus required/allowed set descriptors. Freeze resolved numeric slots before world use; no runtime string-map registration. The public docs' unregistered Java keys do not establish a safe cross-process type contract for Helium.
 
 ## Safety, cost and action boundaries
 

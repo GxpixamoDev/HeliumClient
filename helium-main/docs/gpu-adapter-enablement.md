@@ -265,7 +265,7 @@ No device mapping, driver, ICD, or persistent permission change was made.
 
 ## Reproduction commands for a GPU-enabled host
 
-From the Horizon checkout, run the inventory and the complete existing probe
+From the Helium checkout, run the inventory and the complete existing probe
 suite with Vulkan/high-performance selection:
 
 ```sh

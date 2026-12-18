@@ -245,7 +245,7 @@ commands do not show this screen.
 
 Draw the entire replacement with `event.draw` in GUI pixels and return
 `Some(())` to suppress the default drawing. Return `None` without drawing to
-leave the decision to the next listener or Horizon. The first replacement
+leave the decision to the next listener or Helium. The first replacement
 wins. This affects only the frame: mods cannot cancel, complete, or reschedule
 the save through this hook. The default widget screen ID remains `saving`.
 

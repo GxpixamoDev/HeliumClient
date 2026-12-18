@@ -1,7 +1,7 @@
 # Redstone machines, one tick at a time
 
 `tools/redstone_diff.py` runs whole redstone machines through the real tick loop in vanilla 26.3 and in
-Horizon and compares every block (with its properties) after every tick. The component harnesses
+Helium and compares every block (with its properties) after every tick. The component harnesses
 (`test_block_update_parity.py` and the others) call one block's code in a synthetic level; this finds what
 only shows in the order things happen across blocks: shape updates against neighbour notices, scheduled
 ticks against block events, pistons against the blocks they move.
@@ -24,7 +24,7 @@ prepared resources. No server and no EULA: vanilla is the client, driven by the 
   `--only` do not change what a soup is).
 - The world is frozen (`tick freeze`) and stepped one tick at a time (`tick step 1`). Vanilla: the bench mod
   (`RedstoneDiff`, with a mixin on `ServerLevel.tick`) snapshots the box before the first stepped tick and
-  after each. Horizon: `horizon-ctl command` and the new `simulation blocks X1 Y1 Z1 X2 Y2 Z2`, which reads
+  after each. Helium: `horizon-ctl command` and the new `simulation blocks X1 Y1 Z1 X2 Y2 Z2`, which reads
   the **server** world, not the client's replica (the replica lags the server by design, and reading it gave
   false piston differences).
 - Eight machines share a game session, 24 blocks apart. The first tick where the two differ is printed with
@@ -41,7 +41,7 @@ fix 144 soups (seeds 1-3, 40 ticks) are identical.
 - **Only blocks are compared**, each with its properties and, for a comparator, its output strength
   (`OutputSignal`: the bench mod reads `ComparatorBlockEntity.getOutputSignal`, `simulation blocks` lists
   `signals`), so a comparator left on an old strength shows even where its `powered` state agrees. Both sides record the entities near the machine in the timelines (`--keep`),
-  but nothing diffs them: vanilla's come from the server level, Horizon's from `entities`, which is this
+  but nothing diffs them: vanilla's come from the server level, Helium's from `entities`, which is this
   window's view. Items, TNT and falling blocks need a server-side `entities` before they can be compared.
 - Random soups mostly find ordering at placement time; long-running clocks need `--ticks` of a few hundred.
 - Both games run one machine set at a time, so a run of 48 machines takes about 15 minutes.

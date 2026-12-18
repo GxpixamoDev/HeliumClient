@@ -1,7 +1,7 @@
 # Design: travel and move hooks
 
 Proposal for [arismoko/horizon#1009](https://github.com/arismoko/horizon/issues/1009), not an implemented API.
-This is a clean-room Horizon design from vanilla 26.3 and the requested use cases.
+This is a clean-room Helium design from vanilla 26.3 and the requested use cases.
 There is no NeoForge counterpart. No other project's source informs this proposal.
 Code follows agreement on this note.
 

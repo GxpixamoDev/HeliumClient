@@ -153,12 +153,12 @@ helper `set_environment_composite(destination_gain, ceiling)`: gain is a nonnega
 on the default destination contribution; ceiling is a linear RGB bound on the composed result. Default gain 1
 and no bound preserve the original blend. The executor converts these to the stored frame's basis and performs
 the neutral affine/min operations. The pack supplies all weights and peaks, including the soft halo transition.
-Internal blend alpha used for this operation is not surface coverage. No Horizon sun constants stay in the engine.
+Internal blend alpha used for this operation is not surface coverage. No Helium sun constants stay in the engine.
 
 **Additive later:** a pack's own volumetric clouds use `[sky] clouds = false`, then post or compute before resolve.
 They need R depth, the jittered inverse projection, sun direction (already present), time/weather, and kept
 colour/transmittance history. World-space caches use the pre-world compute slot; depth-based integration uses the
-scene chain. Denoise there before engine resolve; do not accumulate the tone-mapped sky. Horizon supplies no
+scene chain. Denoise there before engine resolve; do not accumulate the tone-mapped sky. Helium supplies no
 mandatory cloud density/noise model. Separate sun colour/irradiance and horizon-sky inputs can be added when an
 engine source exists; `Frame.sky_color` is one vanilla colour, not a physical sky model.
 
@@ -172,7 +172,7 @@ engine source exists; `Frame.sky_color` is one vanilla colour, not a physical sk
 | World primitives, canvas text, debug lines | Intentionally unlit/precoloured; some canvas runs are explicitly marked `NONE`. | **No:** automatic relighting. Keep their existing appearance and frame conversion. Lit machines use the model route. |
 | A mod's raw wgpu render hooks | No automatic shader-pack stage evaluation. `WorldDrawn` currently follows native tone mapping. | **In now:** define the frame contract; **additive later:** a scene-draw hook for raw geometry before post/resolve. |
 
-The mod-author rule is: submit lit objects through Horizon's model path to receive the active pack's lighting.
+The mod-author rule is: submit lit objects through Helium's model path to receive the active pack's lighting.
 Raw draws own their shading and must follow `hdr-passes.md`. Give raw-hook events read-only encoding, primaries,
 scene/display phase, paper-white units, R/O sizes, jittered/unjittered matrices and history-reset information.
 An RGBA16F format alone does not say gamma or linear, or whether the curve already ran. Never guess from pack

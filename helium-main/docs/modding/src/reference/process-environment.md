@@ -10,7 +10,7 @@ A mod can ask which kind of process it runs in and which game it runs on, before
 | --- | --- |
 | `dist()` | `Dist::Client` in the physical client process (its integrated server included), `Dist::DedicatedServer` in a dedicated server |
 | `game_version()` | Minecraft's version, exactly `horizon_core::VANILLA_VERSION` |
-| `horizon_version()` | Horizon's version, the string crash reports print |
+| `horizon_version()` | Helium's version, the string crash reports print |
 | `game_tests_enabled()` | Whether the process runs with game tests on |
 
 `dist()` names the process, not the logical side of the hook that is running: a hook on the integrated server of a

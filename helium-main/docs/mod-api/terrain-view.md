@@ -38,7 +38,7 @@ Nearby ready columns are prepared ahead of demand, with space reserved for regul
 Interior edits in a neighbour keep the cached packet when the faces the transform read and the
 light occupancy mask still match. Bounded queues and caches can defer a send. A pending protected
 column is never replaced by an ordinary body. Lighting, heightmaps and biomes describe the
-authoritative terrain. The separate Horizon LOD service withholds replies for a protected dimension
+authoritative terrain. The separate Helium LOD service withholds replies for a protected dimension
 because its top, under-surface and vertical span samples carry authoritative state IDs.
 
 Replaced cells omit their original block-entity records. Block updates, prediction corrections
@@ -58,7 +58,7 @@ own named imports. Native builds should use the SDK from their target runtime re
 To check the example from the repository root, run
 `cargo check --manifest-path tests/terrain-view-mod/Cargo.toml`. To build a packaged Wasm mod,
 copy the fixture to a temporary directory inside this checkout's `target/` and run
-`cargo horizon-mod build --wasm` there. The packager links the mod for Horizon's shared Wasm runtime.
+`cargo horizon-mod build --wasm` there. The packager links the mod for Helium's shared Wasm runtime.
 
 ## Existing paths and gaps
 
@@ -69,7 +69,7 @@ copy the fixture to a temporary directory inside this checkout's `target/` and r
 | Direct correction | Use-on and aborted mining correct client prediction. The hub also corrects support blocks. | The existing `player_show_block` is an immediate mod-authored override. It cannot intercept engine sends or establish a consistent view. The interaction hooks describe gameplay decisions. |
 | Saved and resident far ring | `lan/far.rs` reads a saved column on a reader. A resident far chunk uses the all-light body. | A protected reader needs a view-keyed result and immutable neighbouring faces. Nonloading reads and chunk load tickets do not control the bytes the reader returns. |
 | Cross-dimension view | `viewed_levels/send.rs` encodes columns and wraps column and delta bodies in `horizon:levels` runs. | Its recipient's current dimension is independent of the dimension of the work. The same view key must be applied before wrapping. |
-| Horizon LOD | `lod_net/server.rs` services a separate request queue. | Its coarse surface and span format contains block states even though it does not carry block-entity tags. |
+| Helium LOD | `lod_net/server.rs` services a separate request queue. | Its coarse surface and span format contains block states even though it does not carry block-entity tags. |
 
 The API injection catalog covers eligible `Game` methods, including gameplay actions. Those
 points do not cover the lower-level `Hub` and saved-read worker and cannot establish stream-wide

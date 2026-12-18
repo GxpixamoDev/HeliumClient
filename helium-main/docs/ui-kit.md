@@ -1,6 +1,6 @@
 # The HUD kit
 
-Horizon draws a few overlays of its own over the game, such as the controller notice and
+Helium draws a few overlays of its own over the game, such as the controller notice and
 splitscreen's join strip. Vanilla has no screen for them, so nothing in vanilla tells them where
 they may go. The HUD kit is the small set of pieces they share, so they fit around vanilla's HUD
 and look alike.
@@ -297,7 +297,7 @@ family.
 
 ### Glyph tests
 
-- A glyph test builds the test atlas (`HudAtlas::build` on a missing folder gives Horizon's own art),
+- A glyph test builds the test atlas (`HudAtlas::build` on a missing folder gives Helium's own art),
   draws into a `HudBatch`, and compares the quads or texture coordinates with the sprite expected.
 - Letter mode is checked against input: `pad_glyph`'s test builds the glyphs from real `PadSettings`,
   presses each physical button, reads it the way the game does (`PadState::by_letter`), and expects that
@@ -309,7 +309,7 @@ family.
 
 ## Fitting text
 
-`hud_kit::fit` cuts, wraps and fits text for Horizon's own overlays and settings. Widths are GUI px
+`hud_kit::fit` cuts, wraps and fits text for Helium's own overlays and settings. Widths are GUI px
 in the HUD atlas's font (`Font::width`), so what fits is what draws. Vanilla's screens keep their
 own cutting (`screen_draw::clip`) and sliding labels (`scrolling_text`).
 
@@ -333,7 +333,7 @@ let x = cx - atlas.font.width(&label) / 2.0;
 
 `graphics_style::fit`, which the settings shell, Controller and Shaders use for names and values, is
 `ellipsize` under its old name. It used to rebuild and measure the whole string once per character;
-a test cuts every Horizon string in seven languages, at widths from 0 to 240 px, both ways and
+a test cuts every Helium string in seven languages, at widths from 0 to 240 px, both ways and
 expects the same text.
 
 ## Hint rows
@@ -399,7 +399,7 @@ The shell paints through `graphics_style`, which follows the menu style the laye
 (`menu_style::install`). Its `surfaces` picks one of two looks, with the same layout:
 
 - `Surfaces::Flat`: see-through glass panels and flat controls in the style's colours. The official game
-  gives this with Horizon's Blocks palette (`horizon-game/src/look.rs`).
+  gives this with Helium's Blocks palette (`horizon-game/src/look.rs`).
 - `Surfaces::Vanilla`: what vanilla's Options screens draw, from the player's resource packs. Panels are
   the list background between its header and footer separators, and the open page is a selection
   list's entry (a grey edge round black, white with the focus). Controls are the `widget/*` sprites: a
@@ -445,7 +445,7 @@ Polytone config entries, a page per section, with Undo from a snapshot taken whe
    (Controller Settings: "Editing: <player>" and the controller the game sees); they are read-only.
    `link` makes a row open a page (Shaders' links to a pack's screens): the shell opens it alone, and
    Escape goes back. A slider's `slider_released` says what its change does once the drag ends, or a key stepped
-   it (a Horizon shader pack saves its options once a drag).
+   it (a Helium shader pack saves its options once a drag).
 4. **Fingerprint what the rows read** in `stamp` (`stamp_of`), besides the presses: the rows are built
    again only when it changes. A screen that keeps its own values can count its changes instead
    (Pack Options' values are floats, which don't hash).

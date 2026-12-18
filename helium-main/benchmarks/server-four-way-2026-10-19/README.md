@@ -1,4 +1,6 @@
-# Horizon's server against vanilla 26.3, Paper and Fabric + Lithium: mixed bots, equal work (2026-10-19)
+# Helium engineering archive · Upstream engine's server against vanilla 26.3, Paper and Fabric + Lithium: mixed bots, equal work (2026-10-19)
+
+> This is a historical upstream reference. Measurements and service details describe the recorded build. For current Helium packages, see the [desktop guide](https://github.com/GxpixamoDev/HeliumClient#download-the-desktop-preview).
 
 This is the same load as `../server-equal-mixed-2026-10-18/`, now with two more servers: Paper, and vanilla on
 Fabric with Lithium. It also uses a newer Horizon release (v2026.10.19). That release spawns mobs around every

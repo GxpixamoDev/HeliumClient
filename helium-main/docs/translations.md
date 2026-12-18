@@ -1,15 +1,8 @@
-# Translations
+# Helium translations
 
-Horizon's own text (its menus, settings and the launcher) is translated into about 85 languages. Vanilla's text
-comes from the player's own Minecraft install and is not translated here. Most of Horizon's translations were
-written by machine, and players reported some of them as wrong, so the project decided on 2026-11-09 that every
-machine-written string carries an **unreviewed** mark until a person who speaks the language has read it. Players see
-no difference: the mark lives in a file the game and the launcher never read.
+To report a translation issue, open a [Helium issue](https://github.com/GxpixamoDev/HeliumClient/issues) with the language, screen, current text and suggested replacement. Include a screenshot with private information removed when context matters.
 
-Translating and checking the game's text happens in [Crowdin](https://crowdin.com/project/horizon-client): a
-translator writes a string there, a proofreader approves it, and the nightly sync turns that approval into the
-reviewed mark. This page is the repository side of that — what the sync writes, what a mark is worth, and what is
-still hand-kept.
+The notes below explain how the inherited translation files record review status. Crowdin references describe the upstream translation process. Vanilla text comes from the player’s Minecraft installation.
 
 ## Where the text lives
 
@@ -86,28 +79,7 @@ python3 tools/lang_coverage.py --json                      # the same, for a scr
 
 ## Reviewing a language
 
-Review happens in **Crowdin**, and [#translations on Horizon's Discord](https://discord.gg/playhorizon) is where you
-get in and where a single wrong string is still reported.
-
-1. **Review a whole language**: ask in #translations for a Crowdin account and the proofreader role for your
-   language. The untranslated strings, and the ones a machine wrote, are the work list; the ones you approve are
-   what the next pull request records as reviewed.
-2. **Report a wrong string**: post the language, where you saw it (screen, setting, launcher page), the current text
-   and the better text. Anyone can do this; you don't need GitHub.
-3. **A report can also land as a pull request**: a maintainer or agent changes the lang file with your wording and
-   records the checked entries as reviewed. **The same wording has to be entered in Crowdin as well** (as a
-   translation, approved by a proofreader): the sync writes the game's text from the project, so a change that only
-   exists in the repository is replaced by the project's text at the next run. The repository-only path stays for
-   what Crowdin does not carry — the launcher, `lmo` and `szl`:
-
-   ```sh
-   python3 tools/lang_coverage.py --lang fr_fr --mark-reviewed horizon.options.foo horizon.options.bar
-   python3 tools/lang_coverage.py --lang fr --mark-reviewed --keys-file checked.txt   # one key per line
-   ```
-
-   `--mark-reviewed` records the entries' present text, so change the text first, then mark it. It also drops
-   entries the file no longer has. A code that is both a game and a launcher file (`lmo`, `szl`) needs
-   `--game-only` or `--launcher-only`. Pull requests that only change translations take no label.
+Compare the strings with the matching controls in Helium. Keep the variable placeholders and formatting codes intact, and check long labels on a small window. Include the language and affected screens in your [pull request](../CONTRIBUTING.md#pull-requests).
 
 ## Rules
 
@@ -122,8 +94,8 @@ get in and where a single wrong string is still reported.
   templates the way the game's formatter does (`tests/fixtures/translation_templates.json` holds the cases they share).
 - A game translation keeps what its English text allows; the import drops a string that doesn't, and `lang.rs`'s
   test fails on a bundled one (`tests/fixtures/translation_text_rules.json` holds the cases both read):
-  - **formatting codes**: the same `§` codes as the English text, in the same order and as many (a `§` hides the
-    character after it, any one; ASCII letters match without case), so no added colour, style or `§k` obfuscation;
+  - **formatting codes**: the same ``` codes as the English text, in the same order and as many (a ``` hides the
+    character after it, any one; ASCII letters match without case), so no added colour, style or ``k` obfuscation;
   - **line breaks**: at most twice as many as the English text has, so none where it has none;
   - **length**: at most 4× the English length in characters or the English length + 80, whichever is more, and no
     token of more than 60 characters the game cannot wrap unless the English text has a longer one. A token is what

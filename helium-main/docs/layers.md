@@ -1,45 +1,8 @@
-# Layers: engine, platform, Horizon
+# Helium architecture and engine layers
 
-Horizon is three layers:
+The engine implements vanilla behavior. The platform exposes hooks and registries. The product layer contains launcher and game integrations. Helium also has its own [desktop tools and Companion mod](../helium/README.md). Cargo packages and feature flags retain their original `horizon-` names.
 
-- a **vanilla engine**;
-- a **platform** that makes the vanilla game easier to change, port and run;
-- **Horizon's own layer**: its extras and its product (cosmetics, the shop, telemetry, sponsors, official servers,
-  the launcher...).
-
-**The target** (Ludovic, 2026-11-09). This repository holds the engine and the platform. Built alone, it is a
-complete vanilla-like game. The Horizon layer moves to its own repository, public if its license needs it, and
-ships with every official launcher download (see [The Horizon layer in its own repository](#the-horizon-layer-in-its-own-repository)).
-The split comes first, inside this repository, one checked step at a time. The repositories separate after that.
-
-Both checks below run in CI's verify job and in `tools/pr_ready.py`, against the baseline: the explicit
-rows and reasons in `tools/layers.json` and `tools/addresses.json`, which cover the split mod crates and the separate
-launcher, registry and telemetry-server workspaces. No engine/API refactor is implied by importing these tools.
-
-This page says:
-
-- what belongs to each layer and which layer may depend on which;
-- where a new feature goes;
-- where every built-in outside address lives;
-- the plan.
-
-CI checks the rules, so review doesn't have to. Contributors fixing vanilla behaviour never have to touch
-cosmetics, the shop or a server address. Mods and desktop-class ports (iOS, Android) build on the platform without
-editing engine files; ports to machines the desktop client can't run on (a handheld console, a browser) build on
-the [portable crates](#portable-crates).
-
-Credits:
-
-- **NikitaMGrimm** (DuckyBertDuck on Discord): the three layers, the dependency rule, the address rule and the plan
-  ("3-layer split: engine / platform / Horizon", #contributors, 2026-11-08), the portable crates (#12997, #13002),
-  and the review that made the Horizon layer linked crates rather than native mods.
-- **arismoko:** the mod API owns its types and a CI property check keeps engine types out of it
-  (arismoko/horizon#1608). Also the idea of shipping
-  Horizon's own parts from another repository as a launcher plugin.
-- **Martipops** (controllers, splitscreen): the compositor's place in the engine, and where controllers,
-  splitscreen, Replay Studio, PvP & HUD and a UI page API go.
-- **Contributors at the 2026-11-08 stage:** the single list of addresses, sponsors in the
-  Horizon layer, a platform that exposes what vanilla already uses, and extras as native mods.
+The notes below document the upstream layer design, including proposals for separate repositories and optional services. The Helium desktop preview ships from this repository. See [how Helium is built](how-helium-is-built.md) for the current package layout.
 
 ## The rule
 
@@ -47,16 +10,16 @@ Credits:
 |---|---|
 | engine | engine |
 | platform | engine, platform |
-| Horizon | platform, Horizon |
+| Helium | platform, Helium |
 | tool (dev tools) | anything; no shipped crate depends on a tool |
 
-The engine never depends on the platform or on Horizon. The platform never depends on Horizon. **The Horizon layer
+The engine never depends on the platform or on Helium. The platform never depends on Helium. **The product layer
 never depends on the engine:** it uses only the platform's public API, so it can build from another repository.
 Normal, build and optional dependencies all count; dev-dependencies don't, so tests may use anything.
 
 When lower code needs something from above, the lower layer offers an extension point and the higher layer plugs
 into it. The extension point is a trait, a callback list, an event or a registry, and it names no type from above.
-When Horizon needs something from the engine, the platform exposes it as public API.
+When Helium needs something from the engine, the platform exposes it as public API.
 
 ## Engine
 
@@ -74,7 +37,7 @@ Vanilla Minecraft: Java Edition 26.3, and nothing else.
   `horizon-items`, `horizon-command`, `horizon-core`, `game/creatures.rs`, `game/integrated.rs`, `gfx.rs`,
   `mesher.rs`, `streaming.rs`, `lan/`.
 - **Never:** a mod hook's implementation, a shader or pack format vanilla doesn't read, a setting or screen vanilla
-  doesn't have, a network address vanilla doesn't contact, Horizon branding.
+  doesn't have, a network address vanilla doesn't contact, Helium branding.
 - **Network:** only what vanilla contacts: Mojang and Microsoft services, and the servers the player joins.
 
 ### Portable crates
@@ -93,8 +56,8 @@ lets it take `horizon-client-lib` until the types it needs move down, and only e
 
 ## Platform
 
-What makes vanilla nicer to change, port and run, with no Horizon branding and no address of its own. It is the
-public API that mods, desktop-class ports and the Horizon layer build on.
+What makes vanilla nicer to change, port and run, with no Helium branding and no address of its own. It is the
+public API that mods, desktop-class ports and the product layer build on.
 
 - **Belongs:** the mod API and mod formats, the native mod host, the shader API and pack formats beyond vanilla
   (OptiFine, Polytone, `shaders/`), HDR, controllers, splitscreen, replay recording and playback, the HUD widget
@@ -102,13 +65,13 @@ public API that mods, desktop-class ports and the Horizon layer build on.
   filter, modpack porting, the design tokens of non-vanilla screens.
 - **Exposes what vanilla already uses.** FOV changes, potion effects, the player's state, screens, rendering
   hooks and so on become public API with stable types (arismoko/horizon#1608's patterns). Then a mod, a port or a
-  Horizon feature builds on them instead of editing or copying engine code.
+  Helium feature builds on them instead of editing or copying engine code.
 - **Examples:** `horizon-shader-api`, `horizon-shaders`, `horizon-optifine` (`cem/`), `horizon-polytone`,
   `horizon-hdr`, `horizon-dualsense`, `horizon-mods`, `horizon-anticheat`, `horizon-mcp`,
   `horizon-theme`. Still in engine crates today: `game/mod_api_host.rs`, `game/native_*.rs`, `shader_ui.rs`,
   `hdr_calibration.rs`.
 - **Never:** a built-in address (every address comes from the player, a file or a setting), anything that names
-  a Horizon crate, cosmetics, the shop, official or partner servers, uploads to playhorizon.dev.
+  a product crate, cosmetics, the shop, official or partner servers, uploads to playhorizon.dev.
 - **Network:** allowed, but never to a built-in address.
 
 ### Controllers, splitscreen, replays and UI pages
@@ -144,21 +107,21 @@ exposes. Ports to consoles and handhelds need them, and other projects can build
   back through the client (`studio/recorder.rs`, `mcpr.rs`, `replay.rs`) is platform: mods, tools and bug reports
   build on it. The Studio on top of it (camera paths, splines, the timeline and its bar: `studio/camera.rs`,
   `spline.rs`, `path_render.rs`, `timeline_ui.rs`, `topbar.rs`, `studio_ui.rs`) is a finished feature, so it
-  goes to the Horizon layer or a native mod (rule 4), built on the platform's replay API.
-- **UI pages:** a general API for pages a mod, a port or the Horizon layer adds (the settings shell, its rows,
+  goes to the product layer or a native mod (rule 4), built on the platform's replay API.
+- **UI pages:** a general API for pages a mod, a port or the product layer adds (the settings shell, its rows,
   search and undo, today `settings_shell.rs` and `extras_ui.rs`'s pages). The engine exposes screens: open one, draw on
   the GUI layer, take input and focus. The platform gives the page API stable types (as #1608 does for the mod
-  API). Horizon Settings, the controller pages and the PvP & HUD page all become clients of it.
+  API). Helium Settings, the controller pages and the PvP & HUD page all become clients of it.
 - **PvP & HUD:** the HUD widget framework (placing, sizing and toggling HUD elements: `hud_kit.rs` and `hud_kit/`,
   `extras_hud.rs`, `game/hud_room.rs`, `game/hud_editor.rs`) is platform. `hud_layout.rs` is vanilla's `Hud` as draw
-  calls, which the parity fixture compares with the vanilla client: engine, like `hud_overlays.rs`. The PvP presets and Horizon's own widgets (keystrokes, CPS, reach readout, `pvp.rs`, `pvp_hud.rs`)
-  are Horizon extras, and candidates to become native mods.
+  calls, which the parity fixture compares with the vanilla client: engine, like `hud_overlays.rs`. The PvP presets and Helium's own widgets (keystrokes, CPS, reach readout, `pvp.rs`, `pvp_hud.rs`)
+  are Helium extras, and candidates to become native mods.
 
-## Horizon
+## Product layer
 
-Horizon's own extras and its product, and every built-in address of an outside service vanilla doesn't contact.
+Helium's own extras and its product, and every built-in address of an outside service vanilla doesn't contact.
 
-- **Belongs:** Horizon's extras (zoom, Mouse Tweaks, sorting, smooth chat, the PvP & HUD presets and widgets, the
+- **Belongs:** Helium's extras (zoom, Mouse Tweaks, sorting, smooth chat, the PvP & HUD presets and widgets, the
   music page, keystrokes, auto-reconnect...), cosmetics, emotes, the wardrobe and the shop, sponsors, the official
   and partner servers in the list, Play with Friends and its relay, Discord, the "I'm playing" ping, telemetry and
   benchmark uploads, releases and updates, the hosting supervisor, the launcher.
@@ -168,14 +131,14 @@ Horizon's own extras and its product, and every built-in address of an outside s
   `game/cosmetics.rs`, `game/cosmetics/emotes.rs`, `game/extras.rs` and `game/extras/`, `extras_ui.rs`, `pvp.rs`.
 - **Rules:**
   - It uses the platform's public API only, never the engine.
-  - Until it moves, every Horizon feature in the game sits behind the `horizon-extras` feature
+  - Until it moves, every Helium feature in the game sits behind the `horizon-extras` feature
     ([forking.md](forking.md)), so [horizon-plain](https://github.com/horizon-rust/horizon-plain) builds without it.
 
 ## Tools
 
 Developer tools that no player runs: `xtask`, `horizon-bots`, `horizon-mod-api-gen-tests`, `horizon-mod-wasm-wire-loopback`, and the Python in
 `tools/`. They may depend on anything, and no shipped crate depends on them. `cargo-horizon-mod`, the mod author's
-tool, is one: it fetches and checks Horizon's signed mod SDK, so it reads `horizon-addresses` and
+tool, is one: it fetches and checks Helium's signed mod SDK, so it reads `horizon-addresses` and
 `horizon-release-sign` beside the engine's mod crates.
 
 ## Where a new feature goes
@@ -183,17 +146,17 @@ tool, is one: it fetches and checks Horizon's signed mod SDK, so it reads `horiz
 The rule, in order (duckybertduck's):
 
 1. Vanilla has it: **engine**. Hooks in the engine are fine: the platform needs them.
-2. It is directly about Horizon (server addresses, the website, the name or branding): **Horizon**.
+2. It is directly about Helium (server addresses, the website, the name or branding): **Helium**.
 3. It helps other people build on the project (mods, ports, other clients; dev tooling excepted, see
    [Tools](#tools)): **platform**.
-4. Everything else: **Horizon**, or a native mod that players add themselves, since it can be built on what's below.
+4. Everything else: **Helium**, or a native mod that players add themselves, since it can be built on what's below.
 
 A feature often splits along this rule: the part others build on is platform, and the finished feature on top of it
-is Horizon (PvP & HUD and replays, [above](#controllers-splitscreen-replays-and-ui-pages)).
+is Helium (PvP & HUD and replays, [above](#controllers-splitscreen-replays-and-ui-pages)).
 
 The mod interface follows that split too: `horizon-mod-vocab` is an engine crate, while
 `horizon-mod-api` preserves the mod-facing paths through re-exports. The build-time generator and
-procedural macros are engine dependencies of that interface. Horizon's launcher reaches the generator
+procedural macros are engine dependencies of that interface. Helium's launcher reaches the generator
 through `horizon-platform`'s optional `mod-build` feature.
 The launcher and registry also reach the engine's shared mod package formats through
 `horizon_platform::mod_package`. The optional `mod-index`, `mod-prebuilt` and `mod-runtime-process`
@@ -207,7 +170,7 @@ and Parts registration state; it is not yet a stateless or unsafe-free interface
 | A vanilla behaviour, block, mob, packet, command or screen | engine | the crate that owns the area ([CLAUDE.md](../CLAUDE.md) crate table) |
 | A speed-up that keeps vanilla's results | engine | next to the code it speeds up |
 | A call to a Mojang or Microsoft service vanilla makes | engine | `auth.rs`, `realms/`, `skins.rs`, `horizon-server-files` |
-| A place mods, ports or Horizon can hook into | engine + platform | an extension point in the engine crate, naming no type from above; its public face in the platform |
+| A place mods, ports or Helium can hook into | engine + platform | an extension point in the engine crate, naming no type from above; its public face in the platform |
 | A mod hook or host interface | engine + platform | `horizon-mod-vocab` owns the engine vocabulary and dispatch; `horizon-mod-api` re-exports it for mods and owns guest transport |
 | A mod package format | engine + platform | shared engine data in `horizon-mod-package`, exposed to products by `horizon-platform` |
 | A shader or resource pack format vanilla doesn't read | platform | `horizon-shaders`, `horizon-optifine`, `horizon-polytone`, or a new platform crate |
@@ -216,48 +179,48 @@ and Parts registration state; it is not yet a stateless or unsafe-free interface
 | Splitscreen or more players on one machine | platform | the `split` modules, on the engine's compositor |
 | A render pipeline capability vanilla's path doesn't use but a higher layer can't add without rebuilding the pipeline (the compositor) | engine | `gfx.rs` and `gfx/`, doing nothing on vanilla's path |
 | A UI page others can add to, a HUD widget framework, replay recording and playback | platform | the page API, `hud_kit.rs` and `hud_kit/`, `studio/recorder.rs`, `mcpr.rs`, `replay.rs` |
-| A finished feature built on those (PvP presets, the replay editor) | Horizon, or a native mod | behind `horizon-extras` |
-| A Horizon extra (a setting, screen or HUD element vanilla doesn't have) | Horizon | its own module behind `horizon-extras`, built on platform API; or an optional native mod that players add themselves |
-| Anything that talks to playhorizon.dev, a partner or a third-party service by itself | Horizon | a Horizon crate, its address in `horizon-addresses` |
-| Cosmetics, emotes, the shop, sponsors, Discord, telemetry, official servers | Horizon | `horizon-cosmetics`, `horizon-telemetry`..., behind `horizon-extras` |
-| A launcher page | Horizon | `launcher/src/` |
+| A finished feature built on those (PvP presets, the replay editor) | Helium, or a native mod | behind `horizon-extras` |
+| A Helium extra (a setting, screen or HUD element vanilla doesn't have) | Helium | its own module behind `horizon-extras`, built on platform API; or an optional native mod that players add themselves |
+| Anything that talks to playhorizon.dev, a partner or a third-party service by itself | Helium | a product crate, its address in `horizon-addresses` |
+| Cosmetics, emotes, the shop, sponsors, Discord, telemetry, official servers | Helium | `horizon-cosmetics`, `horizon-telemetry`..., behind `horizon-extras` |
+| A launcher page | Helium | `launcher/src/` |
 | A harness, script or dev tool | tool | `tools/`, `xtask/` |
 | A new crate | its layer | give it a layer in `tools/layers.json` in the same PR |
 
-Code that belongs to another layer than the crate it has to live in today (a Horizon extra in
-`horizon-client-render`, say) goes in its own module, never mixed into an engine module. Horizon code in the game
+Code that belongs to another layer than the crate it has to live in today (a Helium extra in
+`horizon-client-render`, say) goes in its own module, never mixed into an engine module. Helium code in the game
 also goes behind `horizon-extras`. That keeps each later move a pure file move.
 
-## The Horizon layer in its own repository
+## The product layer in its own repository
 
 The target, after the split. It is not built yet: nothing moves before the split below is done.
 
 **What a build of this repository gives.** A complete game: vanilla play, the platform (mods, shader packs,
-controllers, splitscreen, replays, HDR, the dedicated server) and no Horizon layer. That means no extras, cosmetics, shop, telemetry,
+controllers, splitscreen, replays, HDR, the dedicated server) and no product layer. That means no extras, cosmetics, shop, telemetry,
 sponsors or official server, no built-in outside address, and no launcher. Forks and builds from source get exactly
 that. horizon-plain becomes a plain build of this repository.
 
-**The seam.** The Horizon repository has to plug into the game without changing it:
+**The seam.** The Helium repository has to plug into the game without changing it:
 
-1. No engine or platform code names a Horizon crate. The layer check refuses it.
-2. The Horizon layer uses the platform's public API only. The layer check refuses its engine dependencies, and
+1. No engine or platform code names a product crate. The layer check refuses it.
+2. The product layer uses the platform's public API only. The layer check refuses its engine dependencies, and
    today's are on the exceptions list.
-3. Horizon's in-game parts (extras, cosmetics, emotes, Discord, Play with Friends, the ping) are crates linked into
+3. Helium's in-game parts (extras, cosmetics, emotes, Discord, Play with Friends, the ping) are crates linked into
    the official game build in CI, plugged in through the platform's hooks. Players never compile them: a native
    mod is source the launcher compiles per instance, so it is not the way. The official executable is a thin
-   binary crate in the Horizon repository that links the platform and the Horizon crates; this repository keeps
+   binary crate in the Helium repository that links the platform and the product crates; this repository keeps
    its own plain executable. The game runs the same without them.
-4. Every Horizon address is in `horizon-addresses`, which moves with the layer.
-5. The launcher is Horizon's: it moves too. It installs the game from this repository's releases and adds the
-   Horizon layer to it.
+4. Every Helium address is in `horizon-addresses`, which moves with the layer.
+5. The launcher is Helium's: it moves too. It installs the game from this repository's releases and adds the
+   product layer to it.
 
-**Licence.** The project's licence is being decided (the poll ends around 2026-11-10); the Horizon repository's
-licence follows from it. If this repository becomes GPL, the official game links the Horizon crates into the same
-executable as the engine and the platform, so the Horizon layer must be GPL-compatible too: no closed native code in
+**Licence.** The project's licence is being decided (the poll ends around 2026-11-10); the Helium repository's
+licence follows from it. If this repository becomes GPL, the official game links the product crates into the same
+executable as the engine and the platform, so the product layer must be GPL-compatible too: no closed native code in
 it. Mods loaded as WebAssembly run as separate modules, not linked into the executable, so they could stay closed
 (duckybertduck's reading; the licence decision settles it).
 
-**Every official download includes it.** These paths must ship the Horizon layer:
+**Every official download includes it.** These paths must ship the product layer:
 
 | Path | Today |
 |---|---|
@@ -271,7 +234,7 @@ it. Mods loaded as WebAssembly run as separate modules, not linked into the exec
 These stay without it: builds of this repository from source, horizon-plain, and `packaging/server/install.sh`
 and `install.ps1` (the dedicated server). The server's anticheat and chat filter are platform features.
 
-## How a Horizon crate plugs in
+## How a product crate plugs in
 
 The seam's points 1-3 above, as they work today (layer plan M5).
 
@@ -280,9 +243,9 @@ The seam's points 1-3 above, as they work today (layer plan M5).
 | `horizon-hooks` | engine | The `Hooks` trait, `register`, and the engine's dispatch (`horizon_hooks::engine`) |
 | `horizon-platform` | platform | `horizon_platform::hooks`: `Hooks`, `Started`, `register`, without the dispatch |
 | `horizon-game` | platform | The game for an executable to start: `horizon_game::main()`, the allocator, the mod API mark. The platform's own parts register here as they leave the engine (M6) |
-| `horizon-official` | Horizon | The official executable: `register()` adds the Horizon crates' hooks, then it runs `horizon_game::main()` |
+| `horizon-official` | Helium | The official executable: `register()` adds the product crates' hooks, then it runs `horizon_game::main()` |
 
-A Horizon crate that runs in the game:
+A product crate that runs in the game:
 
 1. depends on `horizon-platform` (never on an engine crate) and implements `Hooks` on a `static`, only the methods it
    needs: every method has an empty default;
@@ -321,14 +284,14 @@ build `horizon-official` and ship it as `horizon-client`, the name the launcher 
 native mods runs the client SDK's fixed executable, which calls `horizon_official::register()` too: the SDK build
 links the official parts into it from the game library's own build (`tools/prebuilt_game.py`, `api_route`), and its
 start check fails a client executable without them or a server one with them. The dedicated server build
-(`horizon-engine`) stays horizon-client's, with no Horizon part. horizon-client's own executable, the one
+(`horizon-engine`) stays horizon-client's, with no Helium part. horizon-client's own executable, the one
 `cargo run -p horizon-client`, the harnesses and horizon-plain build, has none either. The first part that moved this way is the
 "I'm playing" ping (`horizon-heartbeat`).
 
 ## Platform registries
 
-The spec for the three registries that let a platform or Horizon crate add settings, pages and HUD drawing without
-an engine file naming it. Controllers, splitscreen, replays (M6) and Horizon's extras (M5) move out on them.
+The spec for the three registries that let a platform or product crate add settings, pages and HUD drawing without
+an engine file naming it. Controllers, splitscreen, replays (M6) and Helium's extras (M5) move out on them.
 Status: each registry lands in its own PR (layer plan M5, seam): the settings store (#14036), pages (#14070:
 `HorizonSettings` and every row but `Slider`; #14110: `Slider` and `tooltip`; `Title` and `Pause` next), the HUD
 hook (#14081), `seat()` (#14096).
@@ -339,7 +302,7 @@ hook (#14081), `seat()` (#14096).
   `horizon-platform` re-exports them as `horizon_platform::{settings, pages, hud}`. They take plain data
   (strings, numbers, translation keys) and no engine type. `horizon-platform` stays light because the launcher
   and the telemetry server build it.
-- A crate registers a `&'static` value before the game runs (`horizon-official`'s `register()` for Horizon,
+- A crate registers a `&'static` value before the game runs (`horizon-official`'s `register()` for Helium,
   `horizon_game::main()` for the platform). The engine seals every list as it starts (`entry::main`).
 - A registrant keeps its own state: statics in its own crate, never a field of an engine struct. The engine
   only calls it.
@@ -416,7 +379,7 @@ pub enum Act { Press, PressBack, Slide(f32), Bind(String), Edit(String), Submit 
 pub fn connect(address: impl Into<String>);                   // from a Title page's act: join that server
 ```
 
-- `HorizonSettings`: a row of the Horizon Settings page, after the engine's own pages. `Title` and `Pause`: a
+- `HorizonSettings`: a row of the Helium Settings page, after the engine's own pages. `Title` and `Pause`: a
   button on the title screen or the pause menu that opens the page. These buttons exist only when something
   registered, so the vanilla menus keep vanilla's look. The page is drawn with the same widgets, tooltips,
   narration, controller focus and `horizon-ctl` ids as the engine's pages.
@@ -566,14 +529,14 @@ horizon_platform::lang::register(LANG)?;
 
 ## Extras that may leave the game
 
-Horizon's extras are Horizon-layer code. Each one is a candidate to become an optional native mod that players add
+Helium's extras are Helium-layer code. Each one is a candidate to become an optional native mod that players add
 themselves, or stays a cfg-gated module linked into the official build. None moves yet; the list is here so new work doesn't add to them. See [extras.md](extras.md) for each one:
 
 - zoom (OptiFine-style), keystrokes and FPS overlays, own name tag;
 - Mouse Tweaks controls, sorting, scroll-wheel settings, smooth chat;
 - auto-reconnect, UI-sound channels, the music page;
 - the PvP & HUD presets and widgets, the replay editor (Replay Studio's camera paths and timeline), the AI agent page;
-- the Horizon Settings menu itself, the advanced menu that hosts them;
+- the Helium Settings menu itself, the advanced menu that hosts them;
 - the renderer's extras: fullbright, dynamic lights, hidden block-break particles;
 - chunk pregeneration.
 
@@ -648,7 +611,7 @@ lower-crate internal `crates/horizon-mod-api-gen/internals.txt` declares, or to 
 ### Today's exceptions
 
 The current dependency inventory is in `tools/layers.json`, with fork-specific classifications and reasons in
-`_fork_baselines`. It records existing fork dependencies and the restored upstream Horizon layer dependencies. The separate launcher and registry workspaces take two engine crates: `horizon-mod-package` (the launcher's
+`_fork_baselines`. It records existing fork dependencies and the restored upstream product layer dependencies. The separate launcher and registry workspaces take two engine crates: `horizon-mod-package` (the launcher's
 package, modpack and index reads; the registry's index format) and `horizon-system` (the launcher's bug reports).
 Those three edges are `allowed` rows like the launcher's other engine dependencies.
 
@@ -659,10 +622,12 @@ fails both.
 
 ## Built-in addresses
 
+The table records upstream endpoint names used in the layer design. Verify the active code before relying on any address. For current Helium downloads use the [release guide](release-flow.md).
+
 An address is built in when the code contacts it without the player typing it. Engine code may hold vanilla's own
-endpoints. Every other built-in address belongs to the Horizon layer, in one list file:
-`crates/horizon-addresses/src/lib.rs` (#12993). The game's Horizon crates and the launcher read it, and it moves
-with the Horizon layer. Platform code gets its addresses passed in.
+endpoints. Every other built-in address belongs to the product layer, in one list file:
+`crates/horizon-addresses/src/lib.rs` (#12993). The game's product crates and the launcher read it, and it moves
+with the product layer. Platform code gets its addresses passed in.
 
 `tools/check_addresses.py` runs in CI's verify job and in `tools/pr_ready.py`. It reads the string literals of shipped
 Rust and finds every host. It skips tests, placeholders (`example.com`, `*.test`) and local IPs.
@@ -685,7 +650,7 @@ Vanilla's endpoints (engine, the same as Java Edition):
 | `aka.ms/…`, `bugs.mojang.com/…` | vanilla's help links (accessibility, moderation, EULA, Realms terms) and the `bad_respawn_point` death message's bug tracker link, opened only on a click | `game/options.rs`, `game/screens.rs`, `game/combat.rs`, `ban_notice.rs`, `realms.rs`, `eula.rs` |
 | `libraries.minecraft.net`, `piston-meta.mojang.com`, `resources.download.minecraft.net` | the vanilla jars, libraries and assets | `horizon-prepare`, launcher |
 
-Horizon's own and third-party addresses (Horizon layer):
+Helium's own and third-party addresses (product layer):
 
 | Address | For | Where today |
 |---|---|---|
@@ -711,9 +676,9 @@ These are not addresses:
 ## Reviewer checklist
 
 - The PR names its layer, and new code sits in a crate or module of that layer (the table above).
-- No dependency its layer may not use. CI fails on one; a module in an engine crate that calls platform or Horizon
-  code is just as wrong, and so is Horizon code that reaches into the engine instead of the platform.
-- Horizon features in the game are behind `horizon-extras`, and nothing new names a Horizon crate below it.
+- No dependency its layer may not use. CI fails on one; a module in an engine crate that calls platform or Helium
+  code is just as wrong, and so is Helium code that reaches into the engine instead of the platform.
+- Helium features in the game are behind `horizon-extras`, and nothing new names a product crate below it.
 - No new built-in address outside `horizon-addresses`.
 
 ## Plan
@@ -732,14 +697,14 @@ mechanical steps (checks, M1–M4) continue meanwhile. M5 and M6 started on 2026
 | 2 | Layer check in CI and pr_ready, with the PR template's checklist | | #12983, merged |
 | 3 | Address check in CI and pr_ready | | #12990, merged |
 | 2b | The portable crates' rule in the layer check ([Portable crates](#portable-crates)) | | #13002 (NikitaMGrimm), merged |
-| M1 | `horizon-addresses`, the address list file; the Horizon crates read it | 7 address entries | #12993, merged |
-| M2 | `horizon-system` (engine): the hardware probes leave `horizon-telemetry`, and the crash report and GPU info read them there; `horizon-platform`, the platform's public API, re-exports them for the Horizon layer | prepares M3 | #13058, merged |
-| M3 | The renderer's telemetry module leaves `horizon-client-render` for `horizon-client-lib`, with Horizon's other in-game parts; the renderer offers the adapter (`gfx::adapter`) and a crash-report hook (`crash::on_report`) | render → telemetry, bench | #13060, merged |
+| M1 | `horizon-addresses`, the address list file; the product crates read it | 7 address entries | #12993, merged |
+| M2 | `horizon-system` (engine): the hardware probes leave `horizon-telemetry`, and the crash report and GPU info read them there; `horizon-platform`, the platform's public API, re-exports them for the product layer | prepares M3 | #13058, merged |
+| M3 | The renderer's telemetry module leaves `horizon-client-render` for `horizon-client-lib`, with Helium's other in-game parts; the renderer offers the adapter (`gfx::adapter`) and a crash-report hook (`crash::on_report`) | render → telemetry, bench | #13060, merged |
 | M4 | Cosmetics leave `horizon-client-render`: the tab list's mark through a name-decoration callback (#13094); the settings lines leave with `extras.rs` and `extras_ui.rs` in M5, as clients of the UI page API | render → cosmetics | #13094, merged; the rest in M5 |
-| M5 | Horizon's in-game parts (extras, cosmetics, emotes, Discord, Friends, ping, benchmark upload, official server) leave `horizon-client` for Horizon crates linked into the official build through platform hooks | client, client-lib → cosmetics, friends, telemetry, bench | started 2026-11-09 |
-| M6 | The engine crates stop depending on platform crates: the renderer's shader-pack, pack-format, HDR and theme code moves behind engine extension points; the mod host and agent control move to platform crates; controllers, splitscreen, replay recording and the UI page API move to platform crates on the engine's input-source, compositor and screen hooks; the launcher and `horizon-server` reach the engine through platform API (done, #13905) | the engine → platform and Horizon → engine exceptions | started 2026-11-09; HDR's part with NikitaMGrimm, below |
+| M5 | Helium's in-game parts (extras, cosmetics, emotes, Discord, Friends, ping, benchmark upload, official server) leave `horizon-client` for product crates linked into the official build through platform hooks | client, client-lib → cosmetics, friends, telemetry, bench | started 2026-11-09 |
+| M6 | The engine crates stop depending on platform crates: the renderer's shader-pack, pack-format, HDR and theme code moves behind engine extension points; the mod host and agent control move to platform crates; controllers, splitscreen, replay recording and the UI page API move to platform crates on the engine's input-source, compositor and screen hooks; the launcher and `horizon-server` reach the engine through platform API (done, #13905) | the engine → platform and Helium → engine exceptions | started 2026-11-09; HDR's part with NikitaMGrimm, below |
 | P | Optional, longer: gameplay into the portable crates. `Game` holds the world and its presentation (renderer, screens, particles, sound): split its state module by module, turn gameplay's direct particle and sound calls into level events as vanilla's server sends them, then move each clean module into `horizon-gameplay` (server side) or `horizon-client-gameplay` (client only) | | any time, small PRs |
-| R | The Horizon layer moves to its own repository and ships in every official download (the table above) | | after the split, Ludovic's call |
+| R | The product layer moves to its own repository and ships in every official download (the table above) | | after the split, Ludovic's call |
 
 HDR in M6: moving HDR behind engine extension points moves the frame pipeline (float targets, tone mapping,
 present). NikitaMGrimm leads HDR, so that part is planned with them and comes after HDR's step 5 (float targets on
