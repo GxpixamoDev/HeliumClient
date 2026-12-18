@@ -66,7 +66,7 @@ launcher or sent to a registry.
 - anything else: a folder holding `sdk-<build id>/` folders, and `nightly/` or `nightly-<date>/` folders with their
   `sdk.json` for Nightly names. The launcher also reads game releases' folders there, for their build ids.
 
-Every SDK base is checked the same way, against Horizon's signature. The launcher's own copies are described in
+Every SDK base is checked the same way, against the upstream SDK publisher’s signature. The launcher's own copies are described in
 [Cache and disk](../../how-to/native-mods/10-cache-and-disk.md).
 
 The internals commands (`internals add`, and `update` on a mod with an `internals` list) read `internals.json`

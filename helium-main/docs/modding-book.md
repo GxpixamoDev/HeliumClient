@@ -3,7 +3,7 @@
 The modding book (`docs/modding`, read as Markdown in this repository; `modding-book.yml` checks that it builds) is the manual for mod
 authors: it describes what the game does on main, nothing else. Designs, proposals, plans, trackers and coverage
 ledgers live in [`docs/design/`](design/) (mod API designs in [`docs/design/mod-api/`](design/mod-api/)), and
-notes for people working on Horizon itself in [`docs/mod-api/`](mod-api/). The book build refuses a page whose
+notes for people working on Helium itself in [`docs/mod-api/`](mod-api/). The book build refuses a page whose
 title reads as a design, a plan or a work list.
 
 ## Where each doc lives
@@ -58,10 +58,10 @@ The book is the manual a mod author reads: it says what the game does, and how t
 - **No status words** (provisional, not built yet, planned, for now, today, currently, as of, still, no longer,
   first slice, follow-up). A feature that does not exist is not mentioned. A request the game refuses is
   documented as behaviour: what is refused, when, and the message or error the author sees.
-- **No history:** no "used to", "replaces the old…", migration notes or comparisons with an earlier Horizon.
+- **No history:** no "used to", "replaces the old…", migration notes or comparisons with an earlier Helium.
   Naming the NeoForge or vanilla counterpart of a concept is welcome.
 - **No issue or PR numbers, dates, commit hashes, rulings, review notes, test names or benchmark logs,** and no
-  instructions for people changing Horizon itself: those go in `docs/mod-api/`.
+  instructions for people changing Helium itself: those go in `docs/mod-api/`.
 - **Short.** Lead with what the reader can do and one example; then rules and limits as a list or table.
 - **Names exactly as in code,** in backticks. When the code and a page disagree, the code wins: fix the page.
 - **Code samples** are `{{#include}}`d from `docs/modding/examples`, which compiles. An inline sample that is not

@@ -22,7 +22,7 @@ before checking it: an integrated server is client, a dedicated server is server
 or `"none"` changes listener/content dispatch, not compiler staging or actual imports.
 
 The instance's `horizon-mods/dependency-overrides.toml` can drop a logical constraint/dispatch edge
-or make it a warning. These overrides also cover ordinary dependency rows. This policy is a Horizon
+or make it a warning. These overrides also cover ordinary dependency rows. This policy is a Helium
 addition: it cannot fabricate a code library or bypass native Cargo or wasm ABI/hash/toolchain checks.
 A code dependency still links dependency-first or is refused by name. Selected content and loaded
 native/wasm code share one rule resolver; warnings and every applied override appear on both affected

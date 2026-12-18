@@ -28,7 +28,7 @@ cargo horizon-mod check target/horizon-mod/my_mod.hmod   # the registry's checks
   would take the crate from crates.io, where anyone can publish its name), another source, or another path. `new` fetches that build's SDK into `.horizon/sdk/`,
   and every command that compiles the mod fetches it again when it is missing or another build's, so a fresh clone
   works after one command; your editor needs that first command too. `.horizon/` is in the template's `.gitignore`
-  and is never packed. The fetch checks Horizon's signature on the release and every file against its `sdk.json`;
+  and is never packed. The fetch checks Helium's signature on the release and every file against its `sdk.json`;
   `HORIZON_SDK_BASE` (a URL or a folder) reads the releases from a mirror instead. When that Nightly has no SDK,
   `new` says so and asks for `--horizon`. `update` repins a native mod the same way
   ([the SDK in a mod project](../reference/sdk/03-in-a-project.md)). Its root `impl Hooks` uses
@@ -132,7 +132,7 @@ cargo horizon-mod use-jar /path/to/original-mod.jar
 
 The command reads NeoForge or Fabric metadata and appends a `[[jar]]` table to `horizon-mod.toml` with the original
 `id`, `version` and the exact file's `sha512` (128 lowercase hexadecimal characters). It does not infer identity
-from the filename, rename the Java mod to the Horizon mod's namespace, or run Java code. An unknown jar, invalid
+from the filename, rename the Java mod to the Helium mod's namespace, or run Java code. An unknown jar, invalid
 identity, unresolved version or file larger than the shared 512 MiB hash limit is refused without changing the manifest.
 
 The original manifest text, comments and existing list order are preserved. Listing the same hash and identity again
@@ -153,7 +153,7 @@ another `take` is an error; edit its entry instead.
 
 Jar bytes stay outside the mod project and `.hmod`: `cargo horizon-mod use-jar` stages the verified jar into
 `<game home>/jars/<sha512>.jar` (`$HORIZON_HOME/jars` when set), and `cargo horizon-mod run` copies staged jars into
-any custom `--home` passed to the game. Its `assets/` and `data/` are passive pack layers below the Horizon mod's own
+any custom `--home` passed to the game. Its `assets/` and `data/` are passive pack layers below the Helium mod's own
 files; a player-local runtime cache is not part of the mod package. Do not copy a jar or its extracted files into the
 mod's source or `.hmod`.
 A jar reference supplies assets and data, not the original Java behavior: port that behavior through the mod API.
@@ -176,7 +176,7 @@ its `tint`; with neither it looks like water, and a `tint` alone colours water's
 It is collected again before each resource bake, so a resource reload can change model identifiers as well as textures. Far terrain (LOD) omits mod fluids. LAN and dedicated server players play with them when they run the same mods: a client whose mods add different
 content is refused when it joins, with the reason.
 
-Every Horizon server checks loaded mods in the configuration phase (`horizon_protocol::mod_list`, channel
+Every Helium server checks loaded mods in the configuration phase (`horizon_protocol::mod_list`, channel
 `horizon:mod_list`), including when its own list is empty. Only the ids and versions of `side = "both"` mods cross
 this channel. Missing mods, extra both-side mods and version differences refuse the join, naming every id and
 version in a translated, wrapped disconnect. Client-only mods stay private and never block a join. A manifest
@@ -188,19 +188,19 @@ items, block entity types, fluids and vanilla block shapes its code declares), a
 or a required payload the server sends to clients. Assets, lang and data vanilla syncs itself (recipes, loot, tags)
 are allowed. Where a hook runs is still the hook's own side: the manifest says what a client must have, not where a
 hook runs. A vanilla or other
-non-Horizon client is refused when the server needs both-side mods, with their names and versions and an English
-fallback for clients without Horizon translations. The content registry identity check remains separate; the
+non-Helium client is refused when the server needs both-side mods, with their names and versions and an English
+fallback for clients without Helium translations. The content registry identity check remains separate; the
 mod list does not hash package bytes. Native build inventory validation is a separate server-export concern.
 
 A payload that breaks the format (an oversized list, a duplicate id, trailing bytes) is refused the same way a
 mismatch is: the join ends in a translated disconnect naming the decode error, never in play, and never as a
 silently empty list.
 
-Horizon peers identify themselves before sharing mod lists. After receiving the server's `horizon` brand, the
+Helium peers identify themselves before sharing mod lists. After receiving the server's `horizon` brand, the
 client announces its own brand and list before answering known packs; that reply orders the compatibility
-check without an extra ping. The server sends its list only to an identified Horizon client, including when
+check without an extra ping. The server sends its list only to an identified Helium client, including when
 either list is empty. Vanilla clients receive no mod-list payload, and clients do not disclose their mod
-identities to servers that have not identified themselves as Horizon. Nothing here repeats per tick.
+identities to servers that have not identified themselves as Helium. Nothing here repeats per tick.
 
 A block names its template and what differs from it:
 
@@ -573,7 +573,7 @@ Native mods can register component types before content loads. A content item
 can set a registered type with a JSON value, such as `"sample:charge": {"charge": 42}`.
 JSON values become NBT values. Values must fit the network NBT limits and
 round-trip through saved NBT; negative zero is not supported. A key such as
-`"!sample:charge": {}` removes the template's default. Unknown types fail when Horizon builds the content root;
+`"!sample:charge": {}` removes the template's default. Unknown types fail when Helium builds the content root;
 `cargo horizon-mod check` cannot check native registrations.
 
 `crafting_remainder` names what the item leaves in the crafting grid when a
@@ -854,12 +854,12 @@ It is the menu type `<id>:<name>`, with its network id after vanilla's. A mod bl
 its slots, then the player's 36. A shift-click from the inventory goes to the first slots with room, never a result
 slot, and one on the container goes to the inventory, as a chest's does. `results` fence players only: hoppers follow the
 container's faces and `inputs`, so leave result slots out of `inputs`. The data slots are the block entity's `data`
-(16-bit on the network, as vanilla's), all sent when it opens, then each change. A Horizon client shows it through the
+(16-bit on the network, as vanilla's), all sent when it opens, then each change. A Helium client shows it through the
 mod's own screen (`screen`); without one it closes again. Clients join a server only with the same mods' menu
-types, as with its blocks, and a client that isn't Horizon's is never sent one: the block opens nothing for it. Its
+types, as with its blocks, and a client that isn't Helium's is never sent one: the block opens nothing for it. Its
 clicks run on the server's vanilla menu engine (`menu::Kind::Mod`), shift-clicks routed as `ChestMenu`'s, and a native
-mod can decide what a slot takes in code with `menu_slot_rules` ([hook notes](https://github.com/horizon-rust/horizon/blob/main/crates/horizon-mod-vocab/src/hooks/menu_slot_rules.rs))
-and how far away the menu stays open with `menu_still_valid` ([hook notes](https://github.com/horizon-rust/horizon/blob/main/crates/horizon-mod-vocab/src/hooks/menu_still_valid.rs)).
+mod can decide what a slot takes in code with `menu_slot_rules` ([hook notes](https://github.com/GxpixamoDev/HeliumClient/blob/main/helium-main/crates/horizon-mod-vocab/src/hooks/menu_slot_rules.rs))
+and how far away the menu stays open with `menu_still_valid` ([hook notes](https://github.com/GxpixamoDev/HeliumClient/blob/main/helium-main/crates/horizon-mod-vocab/src/hooks/menu_still_valid.rs)).
 The declaration specifies per-slot rules through `results`; clicks are handled by the server.
 
 ##### Lending ingredients and linking containers
@@ -1018,9 +1018,9 @@ world's data packs over them, so a carver or tag a pack adds is known to them. N
 carvers: noise caves are not carvers.
 
 NeoForge calls a modifier once in each of five phases (`BEFORE_EVERYTHING`, `ADD`, `REMOVE`, `MODIFY`,
-`AFTER_EVERYTHING`, in that order; its public biome modifier documentation). Horizon applies every addition, then every
+`AFTER_EVERYTHING`, in that order; its public biome modifier documentation). Helium applies every addition, then every
 removal, then every `MODIFY` modifier, in mod order within each. NeoForge's own modifier types only add and remove;
-`MODIFY` is for the single values (climate, colours) that a mod's own modifier type changes, so Horizon's is its own
+`MODIFY` is for the single values (climate, colours) that a mod's own modifier type changes, so Helium's is its own
 type, `horizon:modify_biome`, which sets any of `temperature`, `downfall`, `has_precipitation`, `temperature_modifier`
 (`none` or `frozen`) and `effects` colours (`sky_color`, `fog_color`, `water_color`, `water_fog_color`,
 `foliage_color`, `dry_foliage_color`, `grass_color`), with vanilla's biome JSON names, on its `biomes`:
@@ -1088,7 +1088,7 @@ startup.
 
 **When they apply.** Modifiers are applied while the world's worldgen data is loaded, before any chunk is generated: the content build writes the modified biomes into the content root, and when a world opens, `horizon_client::vanillagen::biome_modifiers_over_packs` applies them again over the world's data packs (`shared_data_with` for the generator, `packed_biomes` for the game's biome table), so a pack that replaces a vanilla biome keeps the mods' changes and a pack's own biome a tag selects gets them. Modifiers a mod declares in code (`Registrar::declare_biome_modifier`) register before any world opens and are read at the same moment. The generator's data is loaded once per bundle and set of packs and shared by the world's dimensions, so a modifier never applies halfway through a world. The dedicated server is the same game run headless (`horizon-client --dedicated`, [server.md](https://github.com/horizon-rust/horizon/blob/main/docs/server.md)), so it takes this path too; `horizon-server` only supervises it.
 
-A biome holder set can also use Horizon's own `horizon:climate` type, alone or nested in those boolean sets; it is not
+A biome holder set can also use Helium's own `horizon:climate` type, alone or nested in those boolean sets; it is not
 a NeoForge format. It filters each biome's base `temperature` and `downfall` (the names in
 [Fabric's public biome weather API](https://maven.fabricmc.net/docs/yarn-1.21-rc1+build.1/net/minecraft/world/biome/Biome.Weather.html)),
 not its positional temperature. Each range takes `min`, `max`, or both, inclusive; an omitted bound is unbounded. At

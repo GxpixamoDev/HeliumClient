@@ -1,4 +1,6 @@
-# CI runners
+# Helium engineering archive · Upstream CI runners
+
+> This is a historical upstream reference. Measurements and service details describe the recorded build. For current Helium packages, see the [desktop guide](https://github.com/GxpixamoDev/HeliumClient#download-the-desktop-preview).
 
 GitHub gives the organisation 20 hosted jobs at a time, shared by every pull request, every push to main and the
 bots. On 2026-11-03 that pool had 283–351 jobs waiting (median wait 43–55 minutes) for jobs that work 1–18
@@ -11,7 +13,7 @@ we have to the max") every job that can runs on our own machines, and GitHub's p
 | `vps-light-1`…`-8` | the CI VPS | `horizon-light` | The bots, as playhorizon's light runners below |
 | `playhorizon-light-1`…`-12` | playhorizon (partner's server, 8 vCPU) | `horizon-light`, `playhorizon-light` | The bots that run main's own scripts: `pr labels`, `overlap note`, `cancel-on-close`, `claim command`, `triage command`, `mojang republish`, `nightly build`'s `answer`, and `checks`' `parity-scope` |
 | `playhorizon-ci-1`, `playhorizon-ci-2` | playhorizon | `playhorizon-ci` | Nothing routed since 2026-11-03 (they took `checks` of this repository's own pull requests with the old `SELF_HOSTED_CI=all`) |
-| `playhorizon-horizon` | playhorizon | `horizon-game` | Parity ([release-flow.md](release-flow.md#the-parity-job)) |
+| `playhorizon-horizon` | playhorizon | `horizon-game` | Parity ([release-flow.md](https://github.com/GxpixamoDev/HeliumClient/blob/68ea4674fffdf72c6687548d25921e1ff3e8a85e/helium-main/docs/release-flow.md#the-parity-job)) |
 | `ludovics-mac-mini*` | Mac mini | `horizon-game`, `horizon-parity-main`, `horizon-release`, `horizon-nightly` | Parity, parity-main, macOS builds, releases |
 
 ludodesktop (the maintainer's desktop) runs no Horizon CI since 2026-11-17 (his decision): its runners were removed.

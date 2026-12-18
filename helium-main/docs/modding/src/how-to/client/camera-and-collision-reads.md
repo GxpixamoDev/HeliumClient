@@ -35,7 +35,7 @@ work only while the game handles a key, mouse or typed-text event, from the wind
 Ctrl+V into a mod's own field. At any other moment (a tick, a frame, a packet) the read is `None` and the write
 is `false` with nothing copied, so no mod reaches the clipboard without the player doing something. Both are
 `None` and `false` on a server, and take `&self`, so a screen hook can call them. Vanilla's `KeyboardHandler`
-has no such rule: Horizon adds it.
+has no such rule: Helium adds it.
 
 ## Camera snapshots and perspective
 
@@ -188,7 +188,7 @@ These read the local player as the client sees it. They take no mod-controlled n
   spectator). Entries come in the overlay's order (`getPlayerInfos`: list order, spectators last,
   team name, name) and stop at the 80 it draws. Header and footer are `None` when empty. It is what
   this client has been sent and changes as the server updates the list; `None` outside a world.
-  There is no NeoForge call for this: it is Horizon's own read.
+  There is no NeoForge call for this: it is Helium's own read.
 - `ClientHost::client_session().client_waypoints()` is the locator bar's tracked waypoints:
   `ClientWaypoints { entries }`. Each `ClientWaypointEntry` has the waypoint's `id` (`Uuid` for
   a player's waypoint, `Name` for a named one), its `target` (`Block`, `Chunk`, `Azimuth` or

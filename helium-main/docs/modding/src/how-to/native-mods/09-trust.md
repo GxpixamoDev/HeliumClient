@@ -12,7 +12,7 @@ the flag; without consent they refuse to proceed. The window shows a red warning
 build, including the mod IDs and versions.
 
 The Mods page identifies each mod's author and marks third-party mods as not made or endorsed
-by the Horizon project.
+by the Helium project.
 
 ## Package checks
 

@@ -4,7 +4,7 @@ The complete reference for the mod API is the rustdoc of the `horizon-mod-api` c
 every hook of `Hooks`, every event, Part trait, handle and `Host` method, with its side, its NeoForge 26.3
 counterpart where it has one, and whether a mod may cancel it.
 
-Build it from a Horizon checkout:
+Build it from a Helium checkout:
 
 ```sh
 cargo doc -p horizon-mod-api --no-deps --open
@@ -23,5 +23,4 @@ cargo doc -p horizon-mod-api --no-deps --open
 
 An item marked **Not on wasm** is unavailable to [WebAssembly mods](../how-to/wasm-mods.md).
 
-[Hook notes](hook-notes.md) holds longer explanations that go with groups of hooks, and
-[NeoForge counterparts](neoforge-counterparts.md) lists each hook's NeoForge event or method.
+In the built modding book, **Hook notes** explains related hooks and **NeoForge counterparts** lists matching events and methods. The book generates both chapters from the [hook declarations](https://github.com/GxpixamoDev/HeliumClient/tree/main/helium-main/crates/horizon-mod-vocab/src/hooks) using the [notes renderer](https://github.com/GxpixamoDev/HeliumClient/blob/main/helium-main/tools/modding_hook_notes.py) and [counterpart renderer](https://github.com/GxpixamoDev/HeliumClient/blob/main/helium-main/tools/neoforge_counterparts.py).

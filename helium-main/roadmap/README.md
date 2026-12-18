@@ -1,4 +1,6 @@
-# The roadmap
+# Helium engineering archive · Upstream roadmap format
+
+> This is a historical upstream reference. Measurements and service details describe the recorded build. For current Helium packages, see the [desktop guide](https://github.com/GxpixamoDev/HeliumClient#download-the-desktop-preview).
 
 `roadmap.toml` is the one source of the roadmap. `tools/roadmap.py build` turns it into
 [ROADMAP.md](../ROADMAP.md); the website's hub (playhorizon.dev/hub) and Kira read the same items. The work

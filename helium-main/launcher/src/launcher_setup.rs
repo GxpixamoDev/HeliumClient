@@ -203,6 +203,7 @@ impl Launcher {
             owner: None,
             owner_screen_open: false,
             pending_setup: None,
+            folder_check: None,
             local_login: local_login::LocalLogin::new(cx),
             starting_client: None,
             starting_instance: None,
@@ -285,6 +286,12 @@ impl Launcher {
         };
         if this.location_error.is_some() || this.location_note.is_some() {
             this.page = Page::Settings;
+        }
+        if let Err(error) = account::wardrove::restore_legacy(&this.accounts) {
+            crate::glass_toast::say(trf(
+                "Could not restore older skins and capes ({error}).",
+                &[("error", &error)],
+            ));
         }
         this.reload_instances();
         if this.bench.is_some() {

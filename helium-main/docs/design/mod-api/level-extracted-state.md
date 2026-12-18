@@ -25,9 +25,9 @@ thread guarantees, ordering and attachment limits are **unverified**. The issue'
 description is intent, not verification of NeoForge behavior. Require reachable
 public documentation before adopting the counterpart's full contract; do not
 infer it from older versions, source or patches. All limits below are proposed
-Horizon limits, not NeoForge limits.
+Helium limits, not NeoForge limits.
 
-## Verified Horizon owners and missing seam
+## Verified Helium owners and missing seam
 
 Paths below are relative to the repository at `731b0cae68`.
 
@@ -159,10 +159,10 @@ path allocation and throughput measurements. No Rust API is added by this note.
 
 - Exact NeoForge fields, ordering, cancellation and limits are unverified.
   Recommend requiring public 26.3 Javadoc before final hook adoption; keep the
-  proposed store as Horizon design, not a claim of counterpart equivalence.
+  proposed store as Helium design, not a claim of counterpart equivalence.
 - Complete extraction/caller and async owner census remains unfinished.
   Recommend proving all world/view entry and early-return routes before coding
-  dispatch, using vanilla oracle callers and Horizon consumer tests.
+  dispatch, using vanilla oracle callers and Helium consumer tests.
 - How broad should snapshot-only DrawContext migration be? Recommend migrating
   every consumer of this store and refusing registrations requiring live reads;
   do not expose the store through the current Game-backed adapter unchanged.

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import { createHash, createPublicKey, verify } from "node:crypto";
 import {
+  cp,
+  lstat,
   mkdir,
   readdir,
   rename,
@@ -9,10 +11,10 @@ import {
   mkdtemp,
   stat,
 } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { gunzipSync } from "node:zlib";
 
-export const bundled = "26.4.12";
+export const bundled = "26.4.13";
 const channel =
   "https://raw.githubusercontent.com/GxpixamoDev/heliumversions/main/launcher.json";
 const key = createPublicKey({
@@ -129,6 +131,55 @@ export function unpack(bytes, version) {
     throw Error("Incomplete launcher package.");
   return files;
 }
+async function directory(path) {
+  try {
+    return (await lstat(path)).isDirectory();
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+    return false;
+  }
+}
+
+// A one-time safety copy travels with the locally staged update. Only copy
+// Wardrove's own regular files, never links, credentials, or other user data.
+const pending = ".wardrove-restore";
+export async function stageWardrove(home, stage) {
+  const library = join(home, "helium-skins");
+  if (!(await directory(library))) return;
+  await cp(library, join(stage, pending), {
+    recursive: true,
+    filter: async (path) => {
+      const name = relative(library, path).split(sep).join("/");
+      const info = await lstat(path);
+      if (info.isDirectory())
+        return name === "" || /^wearing(\/(local|[a-f0-9]{32}))?$/.test(name);
+      return (
+        info.isFile() &&
+        info.size <= 96 * 1024 &&
+        (/^[a-f0-9]{64}\.(json|png)$/.test(name) ||
+          /^wearing\/(local|[a-f0-9]{32})\/(skin|cape|\.imported-legacy)$/.test(name))
+      );
+    },
+  });
+}
+
+// Never roll back a later selection or resurrect an intentional reset. Restore
+// only if the library itself disappeared across the launcher handoff.
+export async function finishWardroveUpdate(home) {
+  const backup = join(home, "launcher-updates", bundled, pending);
+  if (!(await directory(backup))) return;
+  const library = join(home, "helium-skins");
+  if (await directory(library)) {
+    await rm(backup, { recursive: true, force: true });
+  } else {
+    try {
+      await rename(backup, library);
+    } catch (e) {
+      if (!(await directory(library))) throw e;
+    }
+  }
+}
+
 export async function update(home) {
   const current = await active(home);
   const res = await fetch(channel, {
@@ -186,6 +237,7 @@ export async function update(home) {
         mode: file === native ? 0o755 : 0o600,
       });
     }
+    await stageWardrove(home, stage);
     try {
       await rename(stage, join(dir, v));
     } catch (e) {

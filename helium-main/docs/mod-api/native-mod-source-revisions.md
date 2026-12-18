@@ -1,12 +1,12 @@
 # Native mod source revisions
 
-A native mod targets one exact Horizon source revision: `horizon` in its `horizon-mod.toml` `[native]` section.
+A native mod targets one exact Helium source revision: `horizon` in its `horizon-mod.toml` `[native]` section.
 The same section pins `game` and the exact `mixins` commit. Match the mod to the game revision it will run with,
 and rebuild it after game updates. A source pin is not a promise that a later game or launcher will keep
 building the mod unchanged.
 
 An installed native build with a missing or invalid build record must be rebuilt from an installed
-Horizon version rather than used as a source revision.
+Helium version rather than used as a source revision.
 
 Hook points are functions the game calls at fixed places. Their names, parameters and call sites belong to the
 game source and may change. Per-hook catalog versions describe individual contracts, not minimum game versions

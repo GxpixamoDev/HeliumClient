@@ -124,6 +124,6 @@ goes live** when it changes a path in `deploy.json` (`watchPatterns`): the host'
 `crates/`, `tools/layering/mod_vocab_state.json` and `tools/mixins/narrow-reference-rule.patch`: `horizon-mod-vocab`'s
 build script reads the game's hook sources and that inventory, and `horizon-mod-package` includes that patch),
 restarts the service, checks `/healthz` and rolls back if it fails. The `Dockerfile` builds the same thing as an image
-(the `mod-registry` workflow checks it). Secrets are one environment file in 1Password (Agents, `Horizon host env
+(the `mod-registry` workflow checks it). Secrets are one environment file in 1Password (Agents, `Helium host env
 registry`), written to the host by `horizon-secrets registry`. The service sets `REGISTRY_TRUST_PROXY=1`, so the client
 address for limits is Cloudflare's `CF-Connecting-IP`.

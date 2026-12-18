@@ -26,7 +26,7 @@ The issue requests `RegisterRenderStateModifiersEvent`. The public
 was inaccessible. Exact registration types, callback order, threading, field
 coverage and limits are **unverified**. Obtain public documentation before
 adopting the final counterpart contract. No NeoForge source, patches or other
-project renderer source was read. The limits below are Horizon proposals.
+project renderer source was read. The limits below are Helium proposals.
 
 ## Verified routes and preparation boundary
 
@@ -144,7 +144,7 @@ Future implementation expectations, not results of runtime tests in this note.
 
 ## Proposed stages (file none)
 
-1. Approve this boundary and verify public counterpart semantics; finish the vanilla and Horizon world/UI caller census.
+1. Approve this boundary and verify public counterpart semantics; finish the vanilla and Helium world/UI caller census.
 2. Implement arismoko/horizon#2357's shared frame store and snapshot-only draw boundary; add entity records within it and split all accepted routes into extraction and consumption.
 3. Add the registrar, catalog and generated native/wasm adapters together, then demonstrate a type-specific visible modification and run the matrix plus unused-path allocation measurements.
 

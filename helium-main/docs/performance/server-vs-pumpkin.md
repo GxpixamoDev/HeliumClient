@@ -1,4 +1,6 @@
-# Horizon's server against Pumpkin
+# Helium engineering archive · Server tests against Pumpkin
+
+> This is a historical upstream reference. Measurements and service details describe the recorded build. For current Helium packages, see the [desktop guide](https://github.com/GxpixamoDev/HeliumClient#download-the-desktop-preview).
 
 [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) is a Minecraft server written in Rust, and the server Horizon's
 is measured against. It is GPL-3.0: we build it and run it as a black box, and never read or copy its

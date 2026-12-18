@@ -2543,6 +2543,26 @@ fn incomplete_or_not_found(
     }
 }
 
+/// Use the same version and library checks as Prepare. This runs off the UI thread.
+pub fn check_minecraft_folder(tag: &str, chosen: &Path) -> Result<PathBuf, String> {
+    use crate::i18n::{tr, trf};
+    let dir = version_dir(&prepared_in(tag));
+    let pins = read_json(&dir.join("research-lock.json"))
+        .and_then(|lock| sources::Pins::read(&lock))
+        .ok_or_else(|| {
+            tr("Reinstall the selected Helium version to restore its Minecraft file list.")
+                .to_owned()
+        })?;
+    let imported = prepare::artifacts::Lock::read(&dir)
+        .ok()
+        .map(|lock| lock.directory);
+    sources::chosen_install(chosen, &pins, imported.as_deref())
+        .map_err(|reason| trf(
+            "Could not use {path} for Minecraft {version} ({reason}). Choose the installation with versions, libraries and assets, or the launcher folder that holds them.",
+            &[("path", &chosen.display().to_string()), ("version", &pins.version), ("reason", &reason)],
+        ))
+}
+
 /// Where the preparation takes Minecraft's files from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MinecraftFrom {

@@ -163,7 +163,7 @@ Run each on player, mob, arrow, item and every projectile adapter, native and wa
 | Provider traps after attachment write | attachment unchanged; Default contact; provider disabled |
 | Entity retired or state/revision changes before apply | stale decision refused; zero committed effects |
 | Root abort during lifted pass | no retirement or journal emission; save request refused while savepoint open |
-| Default / no override | unchanged captured Horizon contacts and order on every route; separately record vanilla oracle differences across short/long moves and special blocks |
+| Default / no override | unchanged captured Helium contacts and order on every route; separately record vanilla oracle differences across short/long moves and special blocks |
 | Empty on dropped-item fire/cactus/lava-cauldron/cobweb/powder-snow contact | applicable block damage, ignition and slowing suppressed; independent fluid effects and existing burning timers preserved |
 | Origin block shape x [-1,0], entity wholly in neighboring cell, stationary | origin not queried; no origin block callback or effect |
 | Override with no entity_inside listeners | geometry still controls built-in block effects; fluid unaffected |

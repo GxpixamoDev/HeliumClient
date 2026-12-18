@@ -43,7 +43,7 @@ Watch the two toasts: only the second pickaxe shimmers, both show count 3 and a
 partially depleted durability bar. Press **L** to open Advancements, select the
 fixture's glint tab, then hover its pickaxe widget. The tab, widget and hover must
 all shimmer and retain the count and damage bar; the plain tab must not shimmer.
-Repeat on a second Horizon client connected to the test world's LAN server.
+Repeat on a second Helium client connected to the test world's LAN server.
 To replay the toast, revoke that advancement and grant it again:
 
 ```text

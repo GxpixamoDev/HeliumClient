@@ -221,7 +221,7 @@ Nothing crosses at post time. `r.listen` goes through the `Registrar` import, so
 
 ### NeoForge
 
-A NeoForge library defines `class TankFilledEvent extends Event implements ICancellableEvent` and posts it with `IEventBus#post`, on `NeoForge.EVENT_BUS` or its own bus. Listeners set `priority` and `receiveCanceled` on `@SubscribeEvent` or pass them to `IEventBus#addListener(priority, receiveCanceled, eventType, consumer)`. Sources: public docs and javadoc only, namely the [events guide](https://docs.neoforged.net/docs/concepts/events/) (labelled 26.1) and the event bus javadoc (`IEventBus`, bus 8.0.5). 26.3 equivalence is **unverified**. Differences: NeoForge has five `EventPriority` steps where Horizon uses `i32`, as catalog hooks already do. NeoForge dispatches by event class where Horizon uses a declared name, because a name can be refused, shown and checked for type agreement. A Java listener for an event nobody posts is silently never called, while Horizon refuses it.
+A NeoForge library defines `class TankFilledEvent extends Event implements ICancellableEvent` and posts it with `IEventBus#post`, on `NeoForge.EVENT_BUS` or its own bus. Listeners set `priority` and `receiveCanceled` on `@SubscribeEvent` or pass them to `IEventBus#addListener(priority, receiveCanceled, eventType, consumer)`. Sources: public docs and javadoc only, namely the [events guide](https://docs.neoforged.net/docs/concepts/events/) (labelled 26.1) and the event bus javadoc (`IEventBus`, bus 8.0.5). 26.3 equivalence is **unverified**. Differences: NeoForge has five `EventPriority` steps where Helium uses `i32`, as catalog hooks already do. NeoForge dispatches by event class where Helium uses a declared name, because a name can be refused, shown and checked for type agreement. A Java listener for an event nobody posts is silently never called, while Helium refuses it.
 
 ### Cost when unused
 
@@ -261,7 +261,7 @@ This works like `OwnProvider` today. The part is an erased resource in the attac
 
 ### NeoForge
 
-There is no first-class counterpart, and arismoko/horizon#41's Parts are already a fork addition. On NeoForge, a library that wants addons to attach behaviour to its blocks (say, filters and upgrades that fit into a pipe) defines its own interface and its own lookup table for it. Capabilities (`BlockCapability.createSided` plus `RegisterCapabilitiesEvent`, in the public [capabilities guide](https://docs.neoforged.net/docs/inventories/capabilities/), labelled 26.1) are the platform's nearest mechanism, and they map to `CapabilityKey`. Horizon gives every library the same table, the same refusals and tag resolution in place of hand-rolled maps.
+There is no first-class counterpart, and arismoko/horizon#41's Parts are already a fork addition. On NeoForge, a library that wants addons to attach behaviour to its blocks (say, filters and upgrades that fit into a pipe) defines its own interface and its own lookup table for it. Capabilities (`BlockCapability.createSided` plus `RegisterCapabilitiesEvent`, in the public [capabilities guide](https://docs.neoforged.net/docs/inventories/capabilities/), labelled 26.1) are the platform's nearest mechanism, and they map to `CapabilityKey`. Helium gives every library the same table, the same refusals and tag resolution in place of hand-rolled maps.
 
 ### Cost when unused
 
@@ -324,7 +324,7 @@ CHEMICALS.get(PLASMA) / CHEMICALS.by_name("addon:plasma") / CHEMICALS.iter()
 |---|---|
 | Registry name | Namespaced by the declaring mod, declared once (refused otherwise, naming both). It shares one key space with the game's registries and with arismoko/horizon#2332's data-pack registries, and a collision with either is refused. |
 | Entries | Named in the registering mod's own namespace, which is refused otherwise, as arismoko/horizon#2332 proposes. A duplicate entry name is refused, naming both mods. `register` returns a typed `RegistryEntry<T>` slot key, the same kind of key as `BlockKey`. |
-| Order | Dependency order already makes the library's `declare_registry` run before any dependent's `register`, so one registration phase is enough. NeoForge registers a new registry in `NewRegistryEvent` and its entries afterwards through `DeferredRegister` or `RegisterEvent`; Horizon's declared dependency order makes that second phase unnecessary. |
+| Order | Dependency order already makes the library's `declare_registry` run before any dependent's `register`, so one registration phase is enough. NeoForge registers a new registry in `NewRegistryEvent` and its entries afterwards through `DeferredRegister` or `RegisterEvent`; Helium's declared dependency order makes that second phase unnecessary. |
 | Freezing | The registry is frozen when registration seals. After sealing, the library builds its derived tables in a listener of the first lifecycle hook after registration. Which hook that is, and whether it needs a dedicated "registries frozen" hook with no NeoForge name, is question 6. |
 | Slots | Fixed when registration seals and local to the session. Saves store names, never slots, as arismoko/horizon#2332 requires. A save naming an entry that is no longer registered follows arismoko/horizon#2336's quarantine rule. |
 | Clients | With `RegistrySync::Names`, the server sends name→slot during configuration and the client remaps, as NeoForge's `sync(true)` does. Values aren't sent: both sides ran the same code. A client missing the declaring mod is refused at join with the registry named. `RegistrySync::None` registries are server-only. |
@@ -394,5 +394,5 @@ Each stage updates this book page into a how-to and adds rustdoc. None of them t
 3. **Capability keys and Part kinds.** Should `CapabilityKey` be merged into `PartKind` (a part kind with a context and first-answer lookup)? Recommendation: keep NeoForge's name and API for capabilities and share only the storage.
 4. **Server-wide saved data.** Should `AttachmentHolder::Server` be added for state that belongs to a server and not a level? NeoForge's public saved data guide attaches such data to `MinecraftServer#getDataStorage`.
 5. **Replacing a service provider.** May a mod override another mod's service provider? Recommendation: no, refuse two providers, until a concrete case exists.
-6. **The "registries frozen" moment.** Which existing hook is the first after registration seals? If none fits, a Horizon-only hook is needed.
+6. **The "registries frozen" moment.** Which existing hook is the first after registration seals? If none fits, a Helium-only hook is needed.
 8. **`#[wire(via = T)]`.** Is one conversion attribute on the derive acceptable? The alternative is keeping about 25 more impls hand-written.

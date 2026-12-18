@@ -1,7 +1,7 @@
-# Horizon APIs
+# Helium APIs
 
-Horizon has eight surfaces that other programs and people build on. Each one has an **API** (the contract: what you
-may call, read or write, and what Horizon promises about it) and an **SDK** (the tools that help you use it). This
+Helium has eight surfaces that other programs and people build on. Each one has an **API** (the contract: what you
+may call, read or write, and what Helium promises about it) and an **SDK** (the tools that help you use it). This
 section has one page per surface, plus the rules every surface follows:
 [stability and versioning](stability.md).
 
@@ -14,15 +14,15 @@ section has one page per surface, plus the rules every surface follows:
 | [Launcher](launcher.md) | players' agents, pack makers | `horizon-launcher` commands and its MCP server | preview | [launcher-commands.md](../launcher-commands.md) (generated) |
 | [Launch](launch.md) | other launchers | `horizon-client`'s launch options, the session JSON, exit codes; `horizon-prepare`'s output, `--check` and `--progress json` | experimental | [launch-reference.md](launch-reference.md) (generated) |
 | [Content](content.md) | other launchers, pack tools | content folders under `--game-dir`, on/off files, pre-install verification and `content` in `--launch-api` | experimental | on that page |
-| [Data formats](data-formats.md) | tools that read Horizon's files | benchmark reports, settings files, signed checksums | stable or preview, per format | on that page |
+| [Data formats](data-formats.md) | tools that read Helium's files | benchmark reports, settings files, signed checksums | stable or preview, per format | on that page |
 
 ## How these APIs are designed
 
 - **From the people who use them.** Each API starts from what a mod author, a pack author, a server host or an agent
-  needs to do, written down as tasks ("a host backs up the world from a script"), and from how Horizon is built:
+  needs to do, written down as tasks ("a host backs up the world from a script"), and from how Helium is built:
   Rust, wgpu and a server thread that runs every world. A function exists because a task
   needs it.
-- **Our own design.** Horizon's APIs are not modelled on any other project's. Contributors may know other mod
+- **Our own design.** Helium's APIs are not modelled on any other project's. Contributors may know other mod
   loaders, renderers and server platforms exist, but their source and API references are never read, copied or
   paraphrased here, and our names, shapes and docs are not taken from theirs. Vanilla Minecraft 26.3 is the reference for game
   concepts: ids, commands, `server.properties`, data packs and resource packs.
@@ -54,6 +54,4 @@ Every page has the same parts: **Overview** (what you can build), **Guide** (whe
 **Examples**, **Stability** (the level of each part, per [stability.md](stability.md)), **Changelog** and
 **Not there yet** (what is planned, so nobody builds on a guess).
 
-The website shows these pages at [playhorizon.dev/docs/api](https://playhorizon.dev/docs/api), built from this
-folder, and a summary for players and authors at [playhorizon.dev/docs/apis](https://playhorizon.dev/docs/apis)
-(in the website's repository, horizon-rust/horizon-site).
+Browse the [Helium documentation](../README.md) and [modding guide](../modding/src/introduction.md) alongside these references.

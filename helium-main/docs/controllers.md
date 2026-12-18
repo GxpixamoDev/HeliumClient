@@ -1,6 +1,6 @@
 # Controllers
 
-Horizon plays with PlayStation (DualShock 4, DualSense), Xbox (360, One,
+Helium plays with PlayStation (DualShock 4, DualSense), Xbox (360, One,
 Series) and Nintendo Switch Pro controllers, and on the Steam Deck with its
 built-in controls. Keyboard and mouse keep working exactly as before: with no
 controller connected, or with controllers turned off, nothing changes.
@@ -11,7 +11,7 @@ Nothing. Minecraft Java 26.3 never calls GLFW's gamepad or joystick API, has
 no controller options and ships no button glyphs. Its only non-mouse UI input
 is keyboard focus navigation (`InputType.KEYBOARD_ARROW` / `KEYBOARD_TAB`:
 arrows and Tab move a focus ring between widgets). So controller support is
-Horizon's own feature. Its default buttons are Horizon's own; analog walking and toggle sneak follow
+Helium's own feature. Its default buttons are Helium's own; analog walking and toggle sneak follow
 Bedrock Edition on consoles.
 
 ## Input layer
@@ -20,7 +20,7 @@ Bedrock Edition on consoles.
 libudev for hot-plugging), IOKit on macOS, Windows.Gaming.Input on Windows.
 Its SDL mapping database normalizes every pad to one positional layout
 (South/East/West/North face buttons, bumpers, triggers, sticks, D-pad,
-Select/Start). Horizon also injects a few SDL rows gilrs' bundled DB still
+Select/Start). Helium also injects a few SDL rows gilrs' bundled DB still
 misses (notably the 8BitDo Ultimate 2 on Linux/Bluetooth, whose right stick
 is on ABS_Z/ABS_RX without that row), and corrects that pad by vendor/product
 when no SDL row matched. No second windowing or event stack: gilrs is polled
@@ -56,7 +56,7 @@ once per loop iteration next to winit's events.
 | Drop item | D-pad down | D-pad down | `key.drop` |
 | Swap offhand | X | □ | `key.swapOffhand` |
 | Inventory | Y | △ | `key.inventory` |
-| Hotbar left / right | LB / RB | L1 / R1 | Horizon `pad.hotbarPrevious/Next` |
+| Hotbar left / right | LB / RB | L1 / R1 | Helium `pad.hotbarPrevious/Next` |
 | Use / place | LT | L2 | `key.use` |
 | Attack / break | RT | R2 | `key.attack` |
 | Sprint | Left stick click | L3 | `key.sprint` |
@@ -64,7 +64,7 @@ once per loop iteration next to winit's events.
 | Change camera | View | Create / Share | `key.togglePerspective` |
 | Pick block | D-pad left | D-pad left | `key.pickItem` |
 | Chat | D-pad up | D-pad up | `key.chat` |
-| Radial menu (hold) | D-pad right | D-pad right | Horizon `pad.radial` |
+| Radial menu (hold) | D-pad right | D-pad right | Helium `pad.radial` |
 | Pause / back | Menu | Options | Escape (fixed) |
 
 Advancements has no button of its own: it is on the radial menu's first page,
@@ -236,14 +236,14 @@ what it already is changes nothing, and a page edited back to its default (or
 read from its slots as that) is its preset again; an edited page drops a preset
 id this game doesn't know, which would otherwise replace it. A page of the player's own is
 `radial_<page>_slots` (eight ids, by commas) and its name as
-`radial_<page>_name` (a name Horizon gave it, by language key) or
+`radial_<page>_name` (a name Helium gave it, by language key) or
 `radial_<page>_label` (the player's own text, kept as typed);
 `radial_<page>_kind:hotbar` is read and kept for a hotbar page, which this
 version shows with empty slots. Slot ids are vanilla key mappings by name
-(`key.chat`) and Horizon's own in its namespace (`horizon:emote`,
+(`key.chat`) and Helium's own in its namespace (`horizon:emote`,
 `horizon:hotbar_next`, `horizon:hotbar_previous`); the ids they had before
 (`key.emote`, `pad.hotbarNext`, `pad.hotbarPrevious`) read through an alias
-table. An id this game doesn't know (a newer Horizon's, a mod's) stays in its
+table. An id this game doesn't know (a newer Helium's, a mod's) stays in its
 slot, drawn as Missing and dimmed, and never runs, so a slot can't run a
 command. Fields and kinds it doesn't read stay too. A file can hold up to 16
 pages (`PARSE_MAX`), and the lines of any past them are kept; the menu and the
@@ -324,7 +324,7 @@ button, its `sprite` (null when it is the label on a key) and the `rect` it cove
 A label wider than its button slides inside it, as vanilla's do
 (`AbstractWidget.extractScrollingStringOverContents`); one under a glyph slides beside it.
 
-Vanilla's screens are all mouse-driven, and Horizon draws them 1:1. A pad
+Vanilla's screens are all mouse-driven, and Helium draws them 1:1. A pad
 drives them two ways, each on the screens it suits:
 
 - **Focus**, in menus: a console-style highlight that the D-pad and the left
@@ -456,7 +456,7 @@ most for the narrator: the focused widget is the narration's focused one.
 It looks as vanilla's keyboard focus does: the focused widget draws its
 highlighted sprite, and rows and fields the white outline (as above). As
 for the pad, the screens draw their highlight from the pointer, so the focus
-puts Horizon's pointer (not the OS one, which stays where the mouse left it
+puts Helium's pointer (not the OS one, which stays where the mouse left it
 and stays visible) on the focused widget, and Enter is a click there. Moving
 the mouse hands the pointer back; a click or a scroll first puts it back
 where the mouse is.
@@ -464,7 +464,7 @@ where the mouse is.
 Approximations:
 
 - **Tab order** is reading order (top to bottom, then left to right), not
-  vanilla's add order (`children()` by `getTabOrderGroup`). Horizon has no
+  vanilla's add order (`children()` by `getTabOrderGroup`). Helium has no
   widget tree, and a screen's buttons and other targets are registered
   separately, so their draw order isn't one sequence; vanilla's layouts add
   widgets row by row, which reading order follows.
@@ -566,7 +566,7 @@ menu, and nothing it presses reaches the game or the screen behind:
 ### Text fields
 
 A on a focused text field (A in pointer mode clicks into it) opens the
-**on-screen keyboard**: a QWERTY grid and a symbols grid in Horizon's design
+**on-screen keyboard**: a QWERTY grid and a symbols grid in Helium's design
 language, at the bottom of the screen (at the top when the field is in the
 lower half, as chat is). D-pad or stick to move, A types, X deletes, Y is a
 space, LT is Shift (twice: caps lock), RB switches to symbols and accents,
@@ -595,7 +595,7 @@ Done (Menu, or the keyboard's Done key) closes the keyboard, and on the way:
 
 On a Steam Deck under Steam (`SteamDeck=1`), A asks Steam for its own
 keyboard instead (`steam://open/keyboard`), which types like a real keyboard;
-Steam + X opens it at any time. "On-Screen Keyboard: Auto / Horizon / Steam"
+Steam + X opens it at any time. "On-Screen Keyboard: Auto / Helium / Steam"
 (`keyboard:`) picks one.
 
 ### Screens covered
@@ -603,7 +603,7 @@ Steam + X opens it at any time. "On-Screen Keyboard: Auto / Horizon / Steam"
 Both modes send the same pointer events, but neither reaches everything. Focus mode
 registers targets on: the title menus (main, world list and its search, create
 and edit world, delete, multiplayer list and its edit screens), every options
-page (vanilla's and Horizon Settings with the pages it opens, key and
+page (vanilla's and Helium Settings with the pages it opens, key and
 controller binds, language list), pause and Play with Friends, death, chat, signs and books (their buttons), the
 survival and creative inventories, every container and station (chests,
 furnaces, brewing, crafter, crafting table with its recipe book, anvil,
@@ -615,7 +615,7 @@ book's page text), the pad drives the pointer instead.
 
 ## Glyphs
 
-A button is drawn as Horizon's own art where its family has a picture, and otherwise as the label
+A button is drawn as Helium's own art where its family has a picture, and otherwise as the label
 printed on the pad, in its colour, on a dark key (`pad_glyph.rs`; no Mojang assets, nothing from the
 player's jar). Gameplay and menu prompts go through that module by what the button does, so a
 rebinding or a pad's letters reach every prompt. A mod can also use it to show a specific physical
@@ -641,7 +641,7 @@ The art is in `crates/horizon-client/assets/horizon/textures/gui/controller/`, b
 line of `pad_glyph::ART` per picture: a button with no line is text, and adding one is that line and its
 file. A resource pack replaces a picture by bringing the same path,
 `assets/horizon/textures/gui/controller/<file>.png`: the atlas packs other namespaces' `textures/gui/` as
-`horizon:gui/controller/<file>` and adds Horizon's own only when that sprite is missing (`HudAtlas`). A
+`horizon:gui/controller/<file>` and adds Helium's own only when that sprite is missing (`HudAtlas`). A
 pack's picture of another size is drawn in the same place, and a pack can't add a picture for a button
 with no line. An atlas without the sprite falls back to text.
 
@@ -664,8 +664,8 @@ and everything else are Xbox.
 
 ## Options and remapping
 
-Controller settings are Horizon's own: **Options → Controls → Controller
-Settings...** (or **Options → Horizon Settings... → Controller Settings...**),
+Controller settings are Helium's own: **Options → Controls → Controller
+Settings...** (or **Options → Helium Settings... → Controller Settings...**),
 a screen on the settings shell (`controller_ui.rs` on `settings_shell.rs`, [ui-kit.md](ui-kit.md)), like
 Extras and Graphics, with a search field and General, Bindings and Device pages. The strip under the list
 describes the pointed or focused row, and what a choice's value does. Left and Right step a choice both
@@ -865,7 +865,7 @@ rebinding moves the feel along: with the default mapping that is L2 for
 | That shield disabled by an axe | use | feedback from zone 1, strength 8 | the trigger locks until the shield recovers |
 | Mining (survival) | attack | vibration from zone 1: amplitude 2 (dirt) to 5 (obsidian) of 8, 40 Hz on sand and dirt, 30 on stone, 20 on wood, deepslate and ores, 10 on obsidian | a grit that gets heavier and slower on harder blocks; none on blocks that break at once |
 
-The press zone is where Horizon presses the trigger's action: the trigger
+The press zone is where Helium presses the trigger's action: the trigger
 threshold (0.4 by default) times ten, kept between 3 and 8, so with the
 defaults a crossbow catches from zone 2 and breaks at zone 4, as its bolt
 leaves. This assumes the ten zones split the travel evenly, as dualsensectl
@@ -877,7 +877,7 @@ triggers free; quitting frees them too. `pad status` shows the effects in
 use.
 
 Why these values, from what shipped games do and what the community
-documents (none of it measured on Horizon's pad yet):
+documents (none of it measured on Helium's pad yet):
 
 - **Only the official modes.** Off 0x05, feedback 0x21, weapon 0x25 and
   vibration 0x26 are the modes Nielk1's notes call official and expected in
@@ -896,12 +896,12 @@ documents (none of it measured on Horizon's pad yet):
   describes a bazooka whose resistance "will cause the trigger to catch at the
   input position just before the bullet is fired, and as you continue to pull
   the trigger, the bullet will fire and release the tension": the weapon
-  effect does exactly that, and Horizon moves its breaking point onto the
+  effect does exactly that, and Helium moves its breaking point onto the
   threshold so the click is the shot. DSX community presets use the same
   shape (DSX++'s example `Weapon {2, 6, 8}`; dualsensectl's
   `weapon 2 3 8` "resists strongly and lets go almost immediately").
   Returnal and Ratchet & Clank: Rift Apart use a half-press stop to split two
-  actions on one trigger; Minecraft has one action per trigger, so Horizon
+  actions on one trigger; Minecraft has one action per trigger, so Helium
   doesn't.
 - **Boosts click lighter.** A rocket or a pig's carrot fires on the pull, so
   it gets a catch that gives way rather than a wall that never does (strength
@@ -939,7 +939,7 @@ channels 1 and 2 silent), the same shapes come out crisp. Per OS:
 |---|---|---|
 | macOS | the pad lists as a 4-channel CoreAudio output ("DualSense Wireless Controller", seen on the Mac mini by dualsense-1); cpal opens it by name | no audio device |
 | Linux | snd-usb-audio exposes the card "Controller" with 4 channels; cpal opens it through ALSA (`plughw:CARD=Controller`), which fails while PipeWire or PulseAudio holds the card, as desktops do: then the motors' emulation stays | no audio device |
-| Windows | a WASAPI endpoint named "Wireless Controller" (or "DualSense Wireless Controller"), stereo until its speaker setup is set to Quadraphonic in the Sound control panel (`mmsys.cpl`, Configure); until then Horizon finds no 4-channel output and keeps the motors | no audio device |
+| Windows | a WASAPI endpoint named "Wireless Controller" (or "DualSense Wireless Controller"), stereo until its speaker setup is set to Quadraphonic in the Sound control panel (`mmsys.cpl`, Configure); until then Helium finds no 4-channel output and keeps the motors | no audio device |
 
 The audio haptics play only while the pad is out of its rumble emulation:
 any report with the rumble flags (flags 0, bits 0 and 1) silences them until
@@ -947,7 +947,7 @@ a report without them (SDL: "Leaving emulated rumble bits off will restore
 audio haptics"; nondebug/dualsense and
 [dse-haptics](https://github.com/iranran666/dse-haptics) arm them with an
 all-zero report 0x02). While HD haptics are open the motors stay at zero, so
-every report Horizon sends, starting with the one at opening, keeps them
+every report Helium sends, starting with the one at opening, keeps them
 armed; that first report also clears the attenuation a PS5 may have left.
 The frame layout `[0, 0, left, right]` at 48 kHz is the one
 [KytyPS5 #843](https://github.com/KytyPS5/KytyPS5/pull/843) plays on
@@ -973,10 +973,10 @@ across the top half, and a healthy pad's light read olive instead of green,
 plainly so on a DualShock 4's bar. Dimension is blue in the Overworld, orange
 in the Nether, violet in the End. Both at half brightness (the pad's full light
 is glaring); menus keep the last colour. The player LEDs show player 1 (the
-middle LED). Off leaves both to the pad. When Horizon lets go of the pad, a
+middle LED). Off leaves both to the pad. When Helium lets go of the pad, a
 lightbar or LEDs it changed go back to a host's defaults: blue (0, 0, 128)
 and the middle LED, as Linux's driver gives a first pad (neither SDL nor
-the kernel resets anything when it lets go; Horizon does, so the pad never
+the kernel resets anything when it lets go; Helium does, so the pad never
 keeps a game's colour or a stiff trigger). The microphone's mute LED is
 never touched (flags 1, bit 0 stays clear): whatever the system set
 stays. Over Bluetooth the colour waits for the pad's connection
@@ -1059,7 +1059,7 @@ ids.
   (usage page 1, usage 5) is tried first: a DualShock 4 also lists a
   vendor-specific interface, and a report written to that one goes nowhere.
 - **DualShock 4.** Sony's 054c:05c4 and 054c:09cc have two motors and no
-  trigger motors, and until now Horizon handed them to Windows.Gaming.Input on
+  trigger motors, and until now Helium handed them to Windows.Gaming.Input on
   Windows, which lists no DualShock 4: the link asked WGI for a pad it never
   had, so it never opened and the pad stayed silent. That is why a player's
   DS4 never buzzed on a broken block while an Xbox pad did. The link now knows
@@ -1073,7 +1073,7 @@ ids.
   0x01 for the handles, 0x03 once a lightbar colour is known, and the colour
   rides the same effect block (red, green and blue after the handles, flash
   delays zero): the same "Lightbar" setting as the DualSense, at the same
-  half-brightness, with menus keeping the last colour. Horizon keeps the colour
+  half-brightness, with menus keeping the last colour. Helium keeps the colour
   and sends it again with every report and when the pad comes back; Off drops
   it, so later reports leave the lightbar to the pad. Windows, Linux and macOS
   all take these reports; unit tests pin them to SDL's `SDL_hidapi_ps4.c`.
@@ -1173,7 +1173,7 @@ real pad, which is how to check a change without the game.
 ## Steam Deck
 
 - In Game Mode, or any game launched through Steam, Steam Input presents the
-  Deck's controls as a virtual Xbox pad: Horizon sees it like any Xbox pad
+  Deck's controls as a virtual Xbox pad: Helium sees it like any Xbox pad
   and uses Xbox-letter glyphs (the Deck's face buttons are A B X Y). Steam's
   default "Gamepad" layout works with no setup; the trackpads stay mouse.
 - Started outside Steam on the Deck, the kernel's `hid-steam` driver exposes

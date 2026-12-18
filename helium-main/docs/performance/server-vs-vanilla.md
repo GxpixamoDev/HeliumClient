@@ -1,4 +1,6 @@
-# Horizon's server benchmarked against alternatives
+# Helium engineering archive · Server tests against vanilla, Paper and Fabric
+
+> This is a historical upstream reference. Measurements and service details describe the recorded build. For current Helium packages, see the [desktop guide](https://github.com/GxpixamoDev/HeliumClient#download-the-desktop-preview).
 
 Horizon’s dedicated server was measured against:
 - Vanilla 26.3

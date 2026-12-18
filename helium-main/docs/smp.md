@@ -1,4 +1,6 @@
-# Survival multiplayer (SMP): the official server's mod
+# Helium engineering archive · Upstream survival server design
+
+> This is a historical upstream reference. Measurements and service details describe the recorded build. For current Helium packages, see the [desktop guide](https://github.com/GxpixamoDev/HeliumClient#download-the-desktop-preview).
 
 The official Horizon server (play.playhorizon.dev) wants an organised survival game: a currency players earn in
 game, a server market, safe player-to-player trades, small games of chance with that currency, and spawn, homes,

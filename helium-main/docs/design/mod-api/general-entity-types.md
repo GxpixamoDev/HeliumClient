@@ -53,7 +53,7 @@ The remaining sections describe the wider design, not shipped lifecycle support.
 
 Vanilla 26.3 was queried from `/workspace/horizon` with `python3 tools/rea_vanilla.py`: `method net.minecraft.server.level.ServerLevel tickNonPassenger` runs commonTick, tick, then passenger ticking. `--overload-index 0 method net.minecraft.world.entity.EntityType loadEntityRecursive` delegates compound input through registry-aware TagValueInput and a problem reporter; this wrapper alone does not establish unknown-type recovery. `callers net.minecraft.server.level.ServerLevel addFreshEntity` reports 36 callers, including dispenser vehicles, loot drops, TNT, hatching and dragon creation. Creation is consequently wider than summon. Exact recursive-load internals, passenger tick semantics and global vanilla iteration ordering remain unverified; do not infer them from these queries.
 
-The issue names NeoForge 26.3 RegisterEvent and Registries.ENTITY_TYPE. The permitted [entity guide](https://docs.neoforged.net/docs/entities/) describes registered singleton types, instance behavior, separate renderers, server insertion and configurable tracking. It is explicitly labelled **26.1**, not 26.3. The [26.3 RegisterEvent Javadoc](https://aldak.netlify.app/javadoc/26.3.x/net/neoforged/neoforge/registries/RegisterEvent.html) was inaccessible through the web reader. Exact NeoForge 26.3 registration, lifecycle ordering, persistence and tracking contracts are **unverified**. No NeoForge source, patches or other project's implementation was read. The following is an explicit Horizon proposal, not asserted NeoForge equivalence.
+The issue names NeoForge 26.3 RegisterEvent and Registries.ENTITY_TYPE. The permitted [entity guide](https://docs.neoforged.net/docs/entities/) describes registered singleton types, instance behavior, separate renderers, server insertion and configurable tracking. It is explicitly labelled **26.1**, not 26.3. The [26.3 RegisterEvent Javadoc](https://aldak.netlify.app/javadoc/26.3.x/net/neoforged/neoforge/registries/RegisterEvent.html) was inaccessible through the web reader. Exact NeoForge 26.3 registration, lifecycle ordering, persistence and tracking contracts are **unverified**. No NeoForge source, patches or other project's implementation was read. The following is an explicit Helium proposal, not asserted NeoForge equivalence.
 
 ## Registration and ownership
 
@@ -67,7 +67,7 @@ EntityPart is shared behavior, not mutable per-instance storage. Follow [PR aris
 
 At the authoritative entity phase, walk eligible general rows once in stable join order, with an indexed iteration schedule maintained on mutation rather than sorting each tick. For each root run common bookkeeping, its subscribed server behavior, then its passenger subtree. A passenger is not also ticked as a root. Newly committed spawns first tick next phase; a row removed before its turn receives no tick. Buffer structural edits until safe boundaries. Revalidate deferred operations after listener writes and refuse stale decisions without recomputing.
 
-Join ordering and next-phase spawn visibility are proposed Horizon choices pending vanilla oracle comparison. They must not reorder existing vanilla families incidentally. Client interpolation/render updates never execute authoritative behavior.
+Join ordering and next-phase spawn visibility are proposed Helium choices pending vanilla oracle comparison. They must not reorder existing vanilla families incidentally. Client interpolation/render updates never execute authoritative behavior.
 
 Use arismoko/horizon#1606's residency journal and visibility boundary for insert, lift, restore, move and retirement. Unloaded or parked entities persist but do not tick; ordinary entities do not acquire chunk tickets merely by existing. Temporary lift is not removal and cannot retire attachments or emit a tracking despawn. Commit publishes changes once; abort restores the original join identity, row and attachments. Save refuses while a lifted pass or entity transaction is open. Dimension transfer preserves UUID and data, invalidates source-scoped handles, removes source tracking and creates destination tracking atomically. World close invalidates its epoch.
 
@@ -134,7 +134,7 @@ Future implementation tests, not results of this documentation change:
 | Native panic / wasm trap during tick | Counter and listener edits rolled back, balanced lift, zero outbound deltas; next valid built-in step succeeds. |
 | No Parts on 1000 general entities | 1000 common ticks, zero callback calls and zero callback payload allocations; no per-entity scans. |
 
-Run the scene on integrated, LAN and dedicated servers for both targets. Pin ordinary entity ordering and lifecycle behavior against vanilla oracles separately from Horizon-specific expected values.
+Run the scene on integrated, LAN and dedicated servers for both targets. Pin ordinary entity ordering and lifecycle behavior against vanilla oracles separately from Helium-specific expected values.
 
 ## Proposed stages (file none)
 
@@ -147,7 +147,7 @@ Run the scene on integrated, LAN and dedicated servers for both targets. Pin ord
 
 ## Open questions
 
-- Exact NeoForge 26.3 contract remains unavailable. Recommendation: obtain its public Javadoc before claiming counterpart parity; ask Ari to approve explicit Horizon choices where public documentation is silent.
+- Exact NeoForge 26.3 contract remains unavailable. Recommendation: obtain its public Javadoc before claiming counterpart parity; ask Ari to approve explicit Helium choices where public documentation is silent.
 - Must general ticks share one order with all vanilla families immediately? Recommendation: maintain stable general join order initially and require oracle evidence before migrating existing family scheduling.
 - Missing-mod recovery versus fail-open world load? Recommendation: quarantine losslessly with visible diagnostics; malformed/oversized records require explicit recovery, never silent deletion.
 - Which exact bounds are acceptable? Recommendation: start with the provisional limits above, measure valid workloads and agree aggregate world/connection quotas before enablement.

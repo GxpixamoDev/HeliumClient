@@ -1,49 +1,45 @@
-# Helium Client (BETA)
+![Helium Client above an alpine observatory under the northern lights](helium-main/docs/media/helium/observatory.png)
 
-Helium Client is a Minecraft client project built around **Helium Render Engine**, with a focus on smoother play on low-end PCs.
+# Helium Client
 
-Repository: [GxpixamoDev/HeliumClient](https://github.com/GxpixamoDev/HeliumClient)
+A native Rust client and desktop launcher for **Minecraft Java Edition 26.4**. Set up an instance, choose a skin and cape, and arrange your HUD before joining a world.
 
-## Helium 26.4
+[Install guide](helium-main/helium/desktop/README.md) · [Launcher walkthrough](helium-main/launcher/README.md) · [Player guide](helium-main/helium/README.md) · [Developer docs](helium-main/docs/README.md) · [Report an issue](https://github.com/GxpixamoDev/HeliumClient/issues)
 
-The native launcher downloads signed Helium game packages from [heliumversions](https://github.com/GxpixamoDev/heliumversions/releases). [Desktop previews](https://github.com/GxpixamoDev/HeliumClient/releases) include the launcher for Windows x64, Apple Silicon and Linux x86-64. The first preview targets Minecraft Java Edition 26.4 and protocol 778. It reads and writes the 26.4 world format (data version 5136) and upgrades copies of older worlds opened in Helium. It uses a separate game folder by default.
+## Download the desktop preview
 
-## Development status
+The **26.4.13** launcher includes the **26.4.9** game build. You can update the launcher separately from the game you select in **Versions**.
 
-This workspace contains an existing Rust client and launcher derived from Horizon. Helium is in development. Features inherited from Horizon, experimental Helium changes, and measured results must be distinguished before release. No universal FPS improvement or Java mod compatibility is promised.
+| Platform | Download | First launch |
+| --- | --- | --- |
+| Windows x64 | [Setup executable](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.13-preview.1/HeliumClient-windows-x64-setup.exe) | Run Setup and open **Helium Client** from Start. |
+| macOS on Apple Silicon | [Installer package](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.13-preview.1/HeliumClient-macos-arm64.pkg) | Open the package, then launch **Helium Client** from Applications. |
+| Linux x86-64 | [Desktop archive](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.13-preview.1/HeliumClient-linux-x64.tar.gz) | Extract the whole archive and run `./HeliumClient` inside it. |
 
-## Helium Render Engine
+The Windows installer is unsigned. The Mac app has an ad hoc signature and the installer is not notarized. Compare your download with [SHA256SUMS](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.13-preview.1/SHA256SUMS) or [browse all releases](https://github.com/GxpixamoDev/HeliumClient/releases).
 
-The engine's performance priorities are:
+## Start playing
 
-- **Lighting:** reduce redundant light updates and chunk rebuilds while preserving correct block light, sky light, and chunk boundaries.
-- **Render scale:** reduce GPU load with configurable internal resolution and measured scaling behavior.
-- **Frame generation:** investigate optional intermediate frames with correct history handling, HUD presentation, and HDR preservation. Generated frames must be reported separately from rendered frames; they do not increase simulation speed.
-- **Low-end smoothness:** control background work, mesh uploads, and allocations to reduce frame-time spikes during movement and chunk loading.
+1. Choose a player in the top right and select **Prepare & play**.
+2. Sign in with a Microsoft account that owns Java Edition to download the files, or choose **Use an existing Minecraft folder** for an installed copy. You can also paste the folder path.
+3. Let Helium check Java 25 and prepare the resources. If you bring over an older world, open a **copy** in Helium’s separate game folder so you keep the original save.
 
-These are development objectives, not verified performance claims. Validation should report hardware, resolution, render distance, settings, average FPS, 1% lows, and frame-time percentiles using identical scenes before and after changes.
+![Helium Home with Prepare & play, the selected player and the installed Companion mod](helium-main/docs/media/helium/home.png)
 
-## Mods and compatibility
+## Make it yours
 
-Java performance mods serve as references for behavior and architecture. Their JAR files cannot be assumed to run inside a Rust client. Each feature requires an explicit native implementation or a verified compatibility layer.
+| I want to… | Where to go |
+| --- | --- |
+| Move a HUD widget | Press **Right Shift** in a world and open **PvP & HUD → Edit HUD**. |
+| Adjust zoom | Open **Options → Mods → Helium Companion → Config**. Hold **C** and scroll to change magnification. |
+| Change a skin or cape | Open [Wardrove](helium-main/launcher/README.md#skins-and-capes) and select **Wear in Helium**. |
+| Improve frame times | Start with [Video Settings](helium-main/docs/graphics.md). Lowering world resolution keeps player names at display resolution. |
+| Switch game versions | Open **Versions** and pick a [signed game package](https://github.com/GxpixamoDev/heliumversions). |
 
-Horizon content mods, native code mods, shader packs, and resource packs use different interfaces. Compatibility depends on the pinned engine version and must be tested per package. See [Horizon documentation](https://playhorizon.dev/docs/) and [mod documentation](https://github.com/horizon-rust/horizon/blob/main/docs/mods.md).
+The native client supports `.hmod` packages. Use a compatible Java instance for Fabric or Forge mods.
 
-## Build and run
+## Source and licenses
 
-See the [desktop download and setup guide](helium-main/helium/desktop/README.md). The active Rust game and launcher are in [helium-main](helium-main/). The [Helium guide](helium-main/helium/README.md) covers preparation, gameplay, settings and replay export. The [native build script](helium-main/helium/desktop/build-native) compiles the game, launcher and hosting tools on each supported operating system. Bring your own Minecraft Java Edition 26.4 resources. Fresh preparation requires Java 25. Microsoft sign-in uses Helium’s bundled public application ID.
+Start with the [source map](helium-main/README.md) or [contribution guide](helium-main/CONTRIBUTING.md). Original Helium components use MIT. The inherited engine and launcher remain under LGPL-3.0-or-later. See [licenses and upstream credits](LICENSE.md).
 
-## License
-
-The original Helium software is available under MIT. Horizon’s game and native launcher use LGPL-3.0-or-later. See [licensing and attribution](LICENSE.md) for the scope and third-party notices.
-
-## Credits
-
-Helium Client is maintained by GxpixamoDev. Horizon and its contributors provide the existing Rust foundation; see the preserved upstream notices. Helium Render Engine is the name of Helium's rendering work and does not imply ownership of third-party code.
-
-Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
-
-
-## Verify a download
-
-Each desktop release includes SHA256SUMS for the installers. The game catalog publishes a separate signed checksum list that the launcher verifies before installation. [Desktop downloads](https://github.com/GxpixamoDev/HeliumClient/releases)
+Helium is an independent project. It is not an official Minecraft product or endorsed by Mojang or Microsoft.

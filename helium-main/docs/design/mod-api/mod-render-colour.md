@@ -4,12 +4,12 @@
 is shared by mod pipelines, mod passes and shader packs:
 
 Colours are linear light, 1.0 is vanilla's white at paper white, and values above
-1 are allowed. Horizon's generated entry code converts to and from the frame,
+1 are allowed. Helium's generated entry code converts to and from the frame,
 as it does for 0.2 pack stages, so mod shader code only sees linear light. Mod
 code never assumes the frame's format and leaves the frame's alpha to the
 renderer. arismoko/horizon#869's typed configuration doesn't offer the colour format.
 
-This is a Horizon contract, with no NeoForge counterpart. The upstream basis is
+This is a Helium contract, with no NeoForge counterpart. The upstream basis is
 horizon-rust/horizon#9600 (HDR), horizon-rust/horizon#9930 (shader API 0.2) and
 horizon-rust/horizon#10040 (serving 0.2).
 

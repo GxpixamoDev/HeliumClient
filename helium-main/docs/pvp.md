@@ -1,19 +1,10 @@
-# PvP & HUD
+# Helium PvP & HUD
 
-Settings PvP players expect from a client, on **Options → Horizon Settings... → PvP & HUD...**. Every one is
-off by default: a fresh install looks exactly like vanilla 26.3, and turning one off restores vanilla.
+Press **Right Shift** in a world and choose **PvP & HUD**. Select a category on the left, then change the controls on the right. **General** includes the interface accent colors. For zoom strength and the scroll controls, see [Helium Companion](../helium/README.md#in-game-helium-companion).
 
 ## Fair play
 
-Nothing here tells the player more than vanilla does or plays for them, so the game stays fine on servers
-that ban unfair clients. That rules out, on purpose: entities on the minimap, freelook, auto-clicking or any
-other automatic action, seeing through walls, and hitboxes beyond vanilla's F3+B. The HUD widgets read only
-what this client already has: they send no packet and ask the server nothing, so an anticheat sees nothing new.
-The reach widget measures your own last hit and never changes reach.
-Three options do see further than vanilla would at that moment, and some strict servers ban fog or light
-changes: clear water and clear lava (below), and a fixed time of day, whose sky light brightens a night.
-They are off by default; check a server's rules before turning them on there.
-Each feature is built from what it visibly does, never from another client's or mod's code.
+Check the rules of each server before using optional overlays or gameplay features.
 
 ## Where it lives
 
@@ -171,7 +162,7 @@ knockback, no damage); hurt sounds and crit particles stay. `pvp::Combat`.
 
 ## 1.8 combat in worlds you host (`combatRules`, default off)
 
-The other options only change the look; this one changes the rules, so it applies only where Horizon is the
+The other options only change the look; this one changes the rules, so it applies only where Helium is the
 server: single player (its server thread) and the worlds you open to LAN, at once when switched, and a dedicated
 server whose `server.toml` has `[combat]` `legacy = true` ([hosting.md](hosting.md)). Servers you join keep their
 own rules. Melee hits follow 1.8.9's `EntityPlayer.attackTargetEntityWithCurrentItem`:
@@ -196,7 +187,7 @@ block-hit packets), so vanilla servers and their anticheats see nothing new. Cod
 
 ## PvP preset
 
-The **PvP preset** button (first on the PvP & HUD page and on Horizon Extras) turns on, in one click: the custom
+The **PvP preset** button (first on the PvP & HUD page and on Helium Extras) turns on, in one click: the custom
 crosshair, the armour and effects widgets, vanilla's Toggle Sprint and Toggle Sneak (Controls), lower fire (40% unless
 already set), and FPS and keystrokes with CPS. On a fresh install the counters come from the built-in HUD. The preset uses an installed, available official mod for a counter when its built-in widget is off. It only turns things on and keeps each option's own settings, so any of them can be turned
 back off by hand. Code: `pvp::apply_preset`.

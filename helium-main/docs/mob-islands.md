@@ -46,7 +46,7 @@ turn added before the move:
 
 - `moveRelative(amount, input)` adds `input * amount` with the input normalized when longer than
   1, so it adds at most `|amount|`. Its `amount` is, by travel mode: on the ground
-  `getFrictionInfluencedSpeed`, which is `speed` (Horizon's `friction_speed`: `speed` for a
+  `getFrictionInfluencedSpeed`, which is `speed` (Helium's `friction_speed`: `speed` for a
   friction of 0.6 or less, `speed * 0.216 / friction³ < speed` above); in the air the flying speed,
   `0.02` or a tenth of `speed` for a ridden mount; in water `0.02 + (speed - 0.02) * efficiency`,
   at most `max(0.02, speed)`; flying mobs the type's air speed or `speed` (allay, nautilus,

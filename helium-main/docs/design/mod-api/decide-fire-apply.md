@@ -8,7 +8,7 @@ Contract for [arismoko/horizon#784](https://github.com/arismoko/horizon/issues/7
 
 Vanilla 26.3 was inspected from `/workspace/horizon` with `python3 tools/rea_vanilla.py method net.minecraft.world.inventory.AbstractContainerMenu clicked`. Its entry calls `doClick(slotIndex, buttonNum, containerInput, player)` synchronously. Exceptions become a reported crash with menu type, class, slot count, slot, button and input type. This verifies the entry and exception boundary only; it does not establish a reusable decision token, atomic rollback, or all downstream click semantics. Downstream vanilla callers and individual station algorithms remain to be pinned before runtime migration.
 
-The issue explicitly names **no NeoForge 26.3 counterpart (Horizon design)**. The permitted [26.3 AbstractContainerMenu Javadoc](https://aldak.netlify.app/javadoc/26.3.x/net/minecraft/world/inventory/AbstractContainerMenu.html) could not be accessed by the web reader. NeoForge's downstream click, cancellation and transaction behavior is consequently **unverified**; no equivalence is claimed. No NeoForge source, patches or other project's source were consulted. Public docs must supply any future counterpart claims.
+The issue explicitly names **no NeoForge 26.3 counterpart (Helium design)**. The permitted [26.3 AbstractContainerMenu Javadoc](https://aldak.netlify.app/javadoc/26.3.x/net/minecraft/world/inventory/AbstractContainerMenu.html) could not be accessed by the web reader. NeoForge's downstream click, cancellation and transaction behavior is consequently **unverified**; no equivalence is claimed. No NeoForge source, patches or other project's source were consulted. Public docs must supply any future counterpart claims.
 
 ## Proposed contract
 

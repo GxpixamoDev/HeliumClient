@@ -56,7 +56,7 @@ because its number decodes. Tank mode has no block, flowing registry entry,
 bucket or scheduled ticks; world-only fields in tank mode are errors.
 
 Proposed validation bounds: tick delay 1..=i32::MAX; drop-off 1..=7; slope
-search 1..=4 initially; light 0..=15; viscosity 1..=i32::MAX. These are Horizon
+search 1..=4 initially; light 0..=15; viscosity 1..=i32::MAX. These are Helium
 policy, not claimed NeoForge limits. The slope bound preserves vanilla's maximum
 search capacity; reject upstream's extra 5..=8 pending a bounded search design.
 Water template defaults to tick delay 5, drop-off 1, slope 4 and light 0;

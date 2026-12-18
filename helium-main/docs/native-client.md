@@ -1,6 +1,6 @@
-# Horizon native client
+# Helium native client
 
-`horizon-client` is the playable Rust client for Minecraft Java Edition 26.3.
+`horizon-client` is the playable Rust client for Minecraft Java Edition 26.4.
 It streams a world around the player on worker threads, renders every vanilla
 block model with smooth lighting and biome tints, and runs the validated player
 physics, health and hunger at 20 ticks per second. You can mine with vanilla
@@ -24,12 +24,12 @@ From the title screen, open **Options → Video Settings → Graphics Benchmark*
 **Find my best settings** samples seven fixed workloads (dense and far terrain,
 entities, block entities, particles and weather, a resource pack, and inventory
 over a world). **Run thorough benchmark** samples each workload twice for longer.
-Both compare frame rate, 1% lows, and loading time. Leave Horizon at the title
+Both compare frame rate, 1% lows, and loading time. Leave Helium at the title
 while it measures: another world or game can distort the comparison.
 
 The benchmark opens a separate worker window using a temporary world and its own
-settings. If a trial crashes or times out, Horizon skips that combination. If you
-close Horizon or it crashes, the next title screen resumes where it stopped.
+settings. If a trial crashes or times out, Helium skips that combination. If you
+close Helium or it crashes, the next title screen resumes where it stopped.
 Saved results are local to the instance, GPU, driver and game build. After an
 update, run again to get a current recommendation.
 
@@ -38,57 +38,20 @@ settings**. Nothing changes until you apply. A new graphics API or worker count
 takes effect the next time you start the game. **Undo benchmark settings** restores
 the previous settings if they have not been manually changed since applying.
 
-## musl Linux: manual installation
+## Linux distribution support
 
-On x86-64 musl distributions, download `horizon-linux-musl-x86_64.tar.gz` from the
-[Nightly release](https://github.com/horizon-rust/horizon/releases/tag/nightly), when available. This optional
-build is omitted if its build fails. The launcher does not install or update it. Its desktop gameplay and
-vanilla parity are still unverified; see the [musl build limitations](release-flow.md#builds).
-
-You need a working X11 or Wayland desktop, musl, libgcc, ALSA and libudev. For Vulkan, install both the loader
-(`libvulkan.so.1`) and your GPU's driver. On Alpine, the common runtime packages are:
-
-```sh
-sudo apk add musl libgcc alsa-lib eudev-libs vulkan-loader
-```
-
-Install the appropriate Mesa/Vulkan driver and window-system libraries for your desktop separately; OpenGL
-also needs a working musl-compatible OpenGL/EGL stack. NVIDIA's proprietary userspace drivers require glibc
-and cannot be loaded by this build; see [Alpine's GPU requirements](https://wiki.alpinelinux.org/wiki/Requirements).
-
-Resource preparation needs a **musl-compatible system JDK 25** (including `java` and `javac`). Mojang's bundled
-Linux Java runtime needs glibc. Install JDK 25 from your distribution or another musl-compatible provider,
-set `JAVA_HOME` to that JDK, and check `"$JAVA_HOME/bin/java" -version`. You also need your own Minecraft Java
-Edition 26.3 installation and its server jar. Download the server jar yourself from the `downloads.server.url`
-in that version's launcher JSON. Horizon's preparer does not download it.
-
-Extract the archive and, inside its folder, run the following with your actual paths:
-
-```sh
-./horizon-prepare --prepare --minecraft-dir /path/to/minecraft --server-jar /path/to/server.jar
-./horizon-prepare sounds --minecraft-dir /path/to/minecraft
-./horizon-client --resources "$PWD/.local/horizon-client/26.3"
-```
-
-The sounds command copies the sounds from your Minecraft installation's asset store. If that store is
-incomplete, obtain the missing assets through your Minecraft launcher first. Preparation details and alternative
-layouts are described below.
-
-Updates are manual: download and extract the next musl archive, prepare its resources, and use that version's
-programs. Keep your saves in a separate `HORIZON_HOME` and point each version at it. Back up saves before
-updating. The bundled `horizon-server` also refuses automatic updates because the server update archives use
-glibc. An absent musl archive is not a reason to install the glibc archive on a musl system.
+The [desktop archive](../../README.md#download-the-desktop-preview) targets x86-64 Linux. Check the [graphics and runtime prerequisites](../helium/desktop/README.md) first. The desktop preview does not include a separate musl archive.
 
 ## Run from a checkout
 
 Use current stable Rust (1.90+) and JDK 25 (Python 3.11+ only for the development
 harnesses). A checkout never
-downloads the game: resource preparation imports **your own copy** (the 26.3
-client from your official launcher install, and the 26.3 server jar you
+downloads the game: resource preparation imports **your own copy** (the 26.4
+client from your official launcher install, and the 26.4 server jar you
 downloaded yourself),
 verifies it against the pinned checksums, runs vanilla's data generator and small
 exporters against those jars, and extracts the jar's assets and data into ignored
-`.local/horizon-client/26.3/`. Sounds (about 380 MB) are copied from your
+`.local/horizon-client/26.4/`. Sounds (about 380 MB) are copied from your
 launcher's asset store by `horizon-prepare sounds`, each file checked against the asset
 index's SHA-1. Preparation also tries to replace the JAR's gray 1×1 title panorama
 placeholders with the full textures from that asset store. If the store is missing or
@@ -126,9 +89,7 @@ A launcher whose files are laid out its own way names them one by one instead of
 with `indexes/` and `objects/`); each replaces only what it names, and every file is still
 checked against `research-lock.json`'s pins. When an earlier import beside `--root` is still
 verified, it is reused and the named files aren't read. Two things no such launcher keeps:
-- **The server jar.** The first `--prepare` needs `--server-jar`. Horizon never downloads it; a
-  launcher downloads it (the version JSON's `downloads.server`) only for a signed-in account that
-  owns Minecraft: Java Edition, as `horizon-launcher` does.
+- **The server jar.** For a manual first preparation, supply `--server-jar` with the matching server JAR. The desktop launcher can retrieve server resources during setup and checks them against the version metadata.
 - **Java 25.** `--java-home PATH` names a runtime the launcher manages. The preparer takes the first
   Java of the pinned version from `JAVA_HOME`, the `PATH`, `--java-home`, then the official
   launcher's runtimes.
@@ -145,7 +106,7 @@ On Windows, with the build prerequisites and prepared resources above and `pytho
 `tools\build-and-run.bat --world "Dev World" --render-distance 8` from the checkout.
 It builds `target\fast\horizon-client.exe`, passes along game arguments, and prints the new
 temporary run directory. Saves, options and logs stay there by default, not in the checkout
-or in your regular Horizon profile. Each invocation starts with a fresh directory.
+or in your regular Helium profile. Each invocation starts with a fresh directory.
 
 `HORIZON_OCCLUSION_PROFILE=1` enables detailed entity-occlusion phase and bounds-scan timings
 in `horizon-ctl stats` and `bench`. The normal benchmark keeps these CPU-clock reads disabled;
@@ -188,8 +149,8 @@ why it has none (`Horizon: no sound: ...`). It opens none with
 listening; `HORIZON_AUDIO=1` opens it there anyway, so send it to a null sink
 (`PIPEWIRE_PROPS='{ target.object=<sink> node.dont-fallback=true }'`). Don't
 mute a test run's stream in the mixer: PipeWire remembers the mute for every
-later `horizon-client`. The launcher starts the game as "Horizon" for that
-reason. On Linux, Horizon requests a 1024-frame fixed buffer for lower latency;
+later `horizon-client`. The launcher starts the game as "Helium" for that
+reason. On Linux, Helium requests a 1024-frame fixed buffer for lower latency;
 if your audio server underruns (e.g. PipeWire with `min-quantum` ≥ 1024), set
 `HORIZON_AUDIO_BUFFER=2048` or `HORIZON_AUDIO_BUFFER=default` to use the backend's
 default buffer size.
@@ -245,7 +206,7 @@ magnitude; a custom direction independent of velocity has no scalar representati
 Wolf registry references on 1.21 through 1.21.4 are normalized past their older
 holder encoding; inline wolf definitions on those versions remain unsupported.
 The 1.20.3/1.20.4 bridge splits the whole-NBT registry sync and upgrades legacy
-NBT item stacks through Horizon's datafixes. A connection-local cache retains original
+NBT item stacks through Helium's datafixes. A connection-local cache retains original
 tags for unchanged stacks, bounded to 1,024 entries and 8 MiB of serialized values;
 ambiguous normalized keys, evicted entries and entries over 256 KiB use semantic
 reconstruction. Modified entity/block-entity data has no general reverse datafix,
@@ -314,7 +275,7 @@ pin, regenerate these files and review the mappings with its reports.
 
 ### Agent control (`horizon-ctl` and MCP)
 
-AI agents and scripts play Horizon through `horizon-ctl`, a command line that
+AI agents and scripts play Helium through `horizon-ctl`, a command line that
 reads the game as JSON and acts like a player, and `horizon-ctl mcp`, an MCP
 server with the same commands. `--control` makes the game accept them on a
 local socket; under control, losing window focus does not pause the game or
@@ -453,47 +414,11 @@ vertices culled.
 
 ### Discord Rich Presence
 
-While Discord runs on the same computer, the player's Discord profile shows
-"Playing Horizon" and what they are doing: "In the menus", "Singleplayer",
-"Multiplayer" or "Hosting a world" (with the party size, of 8), the dimension
-("In the Nether") and the time since they entered the world. It never shows a
-world's name or a server's address. The switch is on the Extras page, in its
-Multiplayer group (**Discord Rich Presence**, on by default; `discordPresence`
-in `horizon-extras.txt`; in splitscreen only the first player has it), and
-`HORIZON_NO_DISCORD=1` turns it off for one run.
-
-The crate `horizon-discord` (Horizon layer) speaks Discord's local IPC itself
-(the `discord-ipc-N` socket or named pipe, no SDK) from a thread of its own.
-The game hands it a status only when it changes, through the platform's
-`activity` hook (`game/runtime/activity.rs` says what the player does), and keeps the
-switch itself: its settings store and its Extras row (the platform's settings
-and pages registries). Only the official executable (`horizon-official`)
-registers it: horizon-client's own executable shows no presence and no switch. It retries every 15 s
-while Discord isn't running and stays within Discord's 5 updates per 20 s.
-Dedicated servers never start it, and automated runs (offscreen, benchmarks)
-only talk to a fake Discord: `lab.game_env` sets `HORIZON_NO_DISCORD=1`, and
-`tools/discord_presence_e2e.py` points games at a fake server with
-`HORIZON_DISCORD_IPC_DIR` (title, world, Nether and quit on both single-player
-paths; a LAN host and guest; the switch; a Discord started after the game).
-Helium reads its public Discord application ID from `helium/party/discord-application-id.txt`. For local builds, set `HELIUM_DISCORD_APPLICATION_ID` to use your own application. Discord Rich Presence starts only with a configured ID. Upload the Helium logo as the application's `helium` Rich Presence image.
+Displaying Helium activity requires a configured Discord application ID. The `horizon-discord` crate implements the local IPC connection. Set `HORIZON_NO_DISCORD=1` to disable it for a run. Keep test sessions isolated from the desktop Discord process.
 
 ### Play on another of your machines
 
-Horizon targets desktop Linux, macOS and Windows (see [Windows ARM64](windows-arm64.md)).
-To play on another machine without Rust, JDK or prepared resources,
-package a release build where they exist:
-
-```sh
-cargo build --release -p horizon-game
-python3 tools/package_native_client.py --out ~/builds/horizon
-```
-
-The archive holds the binary, the prepared resources and `horizon.sh`. Copy it
-to the target machine (same OS and architecture), unpack it and run
-`horizon/horizon.sh`; `horizon.sh --install` adds an application menu entry.
-Saves and `options.txt` go to `~/.local/share/horizon` (or `$HORIZON_HOME`), so
-unpacking an update keeps them. The archive contains Mojang assets: keep it
-private.
+Choose the [desktop package](../../README.md#download-the-desktop-preview) for the destination machine. Set up Minecraft Java Edition 26.4 there and copy only the saves or packs you want to transfer after closing the game. Keep a backup of your worlds and sign in separately on each device.
 
 ## How it fits together
 

@@ -9,7 +9,7 @@ parts only where ordinary item-model properties cannot express the behavior.
 
 The owner's answer to the [build plan](https://github.com/arismoko/horizon/issues/876#issuecomment-6864610602)
 settles these points against the reference. Where a later section of this page
-says otherwise, this section wins; "ours" marks what Horizon adds.
+says otherwise, this section wins; "ours" marks what Helium adds.
 
 - **Registration.** `register_special_model_renderer` (singular, after the
   reference's event) is asked once per process at start, before the first
@@ -61,7 +61,7 @@ creates a layer, records extents, transform and foil, and installs the special
 renderer plus argument. Verified using `tools/rea_vanilla.py method` for both
 methods from `/workspace/horizon`. The `callers` query for the wrapper's `update`
 returned zero direct references; interface dispatch means that is not a complete
-context census. Horizon routes are listed below instead.
+context census. Helium routes are listed below instead.
 
 The named NeoForge counterpart is `RegisterSpecialModelRendererEvent`. Its
 [26.3 public Javadoc](https://aldak.netlify.app/javadoc/26.3.x/net/neoforged/neoforge/client/event/RegisterSpecialModelRendererEvent.html)
@@ -69,7 +69,7 @@ was inaccessible during this investigation. Public [client-item documentation](h
 describes stack state preparation and submission, but currently labels itself
 26.1. Exact 26.3 registration timing, cancellation, codec shape and capability
 limits remain **unverified**. Require public 26.3 documentation before adopting
-those details; the contract below is proposed Horizon policy, not asserted parity.
+those details; the contract below is proposed Helium policy, not asserted parity.
 No foreign renderer source was read.
 
 `level-extracted-state.md` is absent from `arismoko/main` at this worktree's base

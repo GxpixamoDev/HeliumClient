@@ -27,7 +27,7 @@ sorts translucent output. Its verified caller is CompileTask.doTask. Item
 resolution clears output and appends layers for nonempty stacks with display
 context, level, owner and seed. These observations do not establish a vanilla
 ModelData API or a vanilla mod callback. The owner-thread preparation boundary
-below is Horizon policy.
+below is Helium policy.
 
 The public [NeoForge model guide](https://docs.neoforged.net/docs/resources/client/models/modelsystem/)
 was reachable on 2026-11-09 but labelled 26.1. It describes client baking-result

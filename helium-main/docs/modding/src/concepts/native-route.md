@@ -43,7 +43,7 @@ the game's own types, such as `Game` and its fields, and these change between bu
 | Field | Value |
 | --- | --- |
 | `game` | The Minecraft version, `"26.3"`. |
-| `horizon` | The game build: the exact Horizon commit, 40 lowercase hex characters. |
+| `horizon` | The game build: the exact Helium commit, 40 lowercase hex characters. |
 | `mixins` | The exact commit of the [horizon-mixins](https://github.com/horizon-rust/horizon-mixins) tool, which applies `[[native.mixin]]` rows; 40 lowercase hex characters. |
 
 `cargo horizon-mod new path/to/mod --template native` writes all three; to move an existing mod, edit them. Otherwise the mod is an ordinary native mod

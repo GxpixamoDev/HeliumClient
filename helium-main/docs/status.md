@@ -1,12 +1,10 @@
-<p align="center">
-  <a href="#project-status"><img src="https://img.shields.io/badge/player--visible%20gaps-0%20open-F0795A" alt="Player-visible gaps open"></a>
-</p>
+# Helium compatibility and test coverage
 
-# Horizon status
-
-How close Horizon is to vanilla 26.3: the player-visible gaps the port ledger found, and what the differential harnesses compare. Performance numbers are in the [benchmark guide](benchmark.md).
+Helium targets Minecraft Java Edition 26.4. See the [desktop status](../DEVELOPMENT_STATUS.md) and [current reports](https://github.com/GxpixamoDev/HeliumClient/issues) for recent builds.
 
 ## Project status
+
+The following upstream audit measured Minecraft 26.3. Its counts describe the engine at the time of the audit. They do not establish compatibility for Helium 26.4.
 
 **Player-visible gaps: 0 open** of the 833 the [port ledger](../tools/port_ledger.py) found, reading every vanilla 26.3 method against Horizon's code: vanilla behaviour a player would notice that Horizon doesn't have yet. By area: Animals [0](https://github.com/horizon-rust/horizon/issues/3512); Monsters and bosses [0](https://github.com/horizon-rust/horizon/issues/3513); Entities, projectiles, vehicles and decorations [0](https://github.com/horizon-rust/horizon/issues/3514); Items, enchantments and inventories [0](https://github.com/horizon-rust/horizon/issues/3515); Blocks, redstone and fluids [0](https://github.com/horizon-rust/horizon/issues/3516); World, world generation and saves [0](https://github.com/horizon-rust/horizon/issues/3517); Screens, HUD and client packets [0](https://github.com/horizon-rust/horizon/issues/3518); Entity and block rendering, models [0](https://github.com/horizon-rust/horizon/issues/3519); Server and players on the server [0](https://github.com/horizon-rust/horizon/issues/3520); Mob AI, villagers and raids [0](https://github.com/horizon-rust/horizon/issues/3521). This number goes down as gaps close (`tools/parity_gaps.py`); the table below says what the harnesses compare.
 

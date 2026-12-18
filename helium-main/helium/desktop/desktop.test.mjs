@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { gzipSync } from "node:zlib";
 import { createServer } from "node:http";
 import { eraseData, erasePackage } from "./uninstall.mjs";
-import { active, bundled, unpack, release } from "./updates.mjs";
+import { active, bundled, unpack, release, stageWardrove, finishWardroveUpdate } from "./updates.mjs";
 import { appearanceService, validLook } from "../party/wardrove-service.mjs";
 
 const native =
@@ -84,6 +84,34 @@ test("launcher payload excludes the game, checks its version and cannot escape s
   assert.equal((await active(home)).v, "26.4.21");
   assert.equal(await readFile(join(data, ".installed"), "utf8"), "original");
 });
+test("updating restores a lost Wardrove library and keeps newer choices and resets", async (t) => {
+  const home = await temp(t);
+  const library = join(home, "helium-skins");
+  const stage = join(home, "launcher-updates", bundled);
+  const player = join(library, "wearing", "a".repeat(32));
+  const texture = join(library, "c".repeat(64) + ".json");
+  await mkdir(player, { recursive: true });
+  await mkdir(stage, { recursive: true });
+  await writeFile(texture, "saved artwork");
+  await writeFile(join(player, "skin"), "slim");
+  await writeFile(join(player, "cape"), "custom");
+  await writeFile(join(library, "unrelated"), "private");
+  await stageWardrove(home, stage);
+  await rm(library, { recursive: true });
+  await finishWardroveUpdate(home);
+  assert.equal(await readFile(texture, "utf8"), "saved artwork");
+  assert.equal(await readFile(join(player, "skin"), "utf8"), "slim");
+  assert.equal(await readFile(join(player, "cape"), "utf8"), "custom");
+  await assert.rejects(stat(join(library, "unrelated")), { code: "ENOENT" });
+  await stageWardrove(home, stage);
+  await writeFile(join(player, "skin"), "classic");
+  await rm(join(player, "cape"));
+  await finishWardroveUpdate(home);
+  await finishWardroveUpdate(home);
+  assert.equal(await readFile(join(player, "skin"), "utf8"), "classic");
+  await assert.rejects(stat(join(player, "cape")), { code: "ENOENT" });
+});
+
 test("uninstall removes owned files and keeps shared Minecraft and unrelated portable files", async (t) => {
   const home = await temp(t),
     data = join(home, "data"),

@@ -1,7 +1,6 @@
 # Installing and using mods
 
-Mods are off until you install and turn them on. A fresh Horizon install has no mods folder and plays exactly
-like vanilla 26.3.
+A fresh desktop install enables [Helium Companion](../../../../helium/README.md#in-game-helium-companion). Check **Options → Mods** for the active mods in an existing profile.
 
 ## Installing a mod
 
@@ -17,7 +16,7 @@ file by hand into the game folder (the folder that holds `options.txt`):
 **Browse Mods** in the game lists content mods only, checked against the same registry as the launcher. Native and
 WebAssembly mods install from the launcher or by hand.
 
-Fabric and NeoForge jars do not run in Horizon: they target Minecraft's Java runtime, which Horizon does not have.
+Fabric and NeoForge jars do not run in Helium: they target Minecraft's Java runtime, which Helium does not have.
 The data and assets inside a jar can be carried over; see
 [Porting Java modpacks](https://github.com/horizon-rust/horizon/blob/main/docs/modpacks.md).
 
@@ -41,7 +40,7 @@ Benchmarks (`--benchmark`) never load mods.
 
 ## The Mods screen
 
-The **Mods** button on the title screen (also **Options > Mods**) lists Minecraft and Horizon first, then each
+The **Mods** button on the title screen (also **Options > Mods**) lists Minecraft and Helium first, then each
 installed mod with its icon, name and version. Search the list and sort it A–Z or Z–A. Select a mod to read its
 id, version, license, authors, credits and description:
 
@@ -51,9 +50,9 @@ id, version, license, authors, credits and description:
 
 The screen has no on/off switch; the launcher and `horizon-mods.txt` decide which mods run.
 
-## Horizon's own mods
+## Helium Companion and upstream examples
 
-Horizon's optional extras are native mods in
+Helium Companion includes zoom and a configurable HUD. For examples of separate native mods, see
 [horizon-rust/horizon-mods](https://github.com/horizon-rust/horizon-mods), under `native/<name>/`:
 
 | Mod | Folder | Adds |

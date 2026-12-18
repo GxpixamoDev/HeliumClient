@@ -2,7 +2,7 @@
 
 Design for [arismoko/horizon#1023](https://github.com/arismoko/horizon/issues/1023).
 Storage, registration, player settings handles and negotiated synchronization
-are implemented. This is a Horizon design; vanilla 26.3 is the reference for the
+are implemented. This is a Helium design; vanilla 26.3 is the reference for the
 four existing books. No other project's implementation is a reference.
 
 ## Player settings operations
@@ -189,7 +189,7 @@ on the shared settings operations rather than duplicate custom-map handling.
 The vanilla reference queries are `rea_vanilla.py method
 net.minecraft.stats.RecipeBookSettings replaceFrom` and `rea_vanilla.py method
 net.minecraft.stats.ServerRecipeBook sendInitialRecipeBook`. Custom registration,
-retention and negotiation are Horizon decisions, not claims about vanilla.
+retention and negotiation are Helium decisions, not claims about vanilla.
 
 ## Recipe displays and category membership (arismoko/horizon#828)
 
@@ -388,4 +388,4 @@ screen's native slot geometry, never built-in slot coordinates.
 Displays are pictures, not ingredient predicates; declaring a result ghost never
 grants a real stack. NeoForge 26.3 public documentation names no registration
 counterpart for vanilla's internal `GhostSlots.setInput` and `setResult`; these
-declaration names are Horizon's.
+declaration names are Helium's.

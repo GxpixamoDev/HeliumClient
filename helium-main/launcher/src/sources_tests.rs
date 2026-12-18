@@ -353,6 +353,57 @@ fn a_modrinth_loader_profile_has_the_client_jar() {
 }
 
 #[test]
+fn manual_folder_and_preparation_resolve_the_same_custom_install() {
+    let s = Scratch::new("custom-wrapper");
+    for (n, sub) in [".minecraft", "minecraft", "Minecraft"]
+        .into_iter()
+        .enumerate()
+    {
+        let name = format!("My Games {n}");
+        let chosen = s.launcher(&name, sub, "versions/26.3/26.3.jar");
+        let base = chosen.join(sub);
+        s.write(&format!("{name}/{sub}/versions/26.3/26.3.json"), MANIFEST);
+        let checked = chosen_install(&chosen, &pins(), None).unwrap();
+        assert_eq!(
+            fs::canonicalize(&checked).unwrap(),
+            fs::canonicalize(&base).unwrap()
+        );
+        let mojang = Mojang::new(b"");
+        let resolved = resolve_with(&chosen, &[], &s.0.join("linked"), &mojang).unwrap();
+        assert_eq!(resolved, checked);
+        assert!(mojang.urls.lock().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn manual_folder_rejects_settings_only_wrong_version_and_missing_paths() {
+    let s = Scratch::new("settings-only");
+    let dir = s.0.join("Vanilla 26.3");
+    s.write("Vanilla 26.3/options.txt", b"user options");
+    assert!(chosen_install(&dir, &pins(), None)
+        .unwrap_err()
+        .contains("no Minecraft"));
+    s.write("Vanilla 26.3/versions/26.3/26.3.jar", b"wrong version");
+    assert!(chosen_install(&dir, &pins(), None)
+        .unwrap_err()
+        .contains("not the 26.3"));
+    assert!(chosen_install(&dir.join("absent"), &pins(), None).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn manual_folder_follows_a_link_to_an_instance_with_shared_files() {
+    let s = Scratch::new("instance-link");
+    let root = s.launcher("Custom Modrinth", "meta", "versions/26.3/26.3.jar");
+    let instance = root.join("profiles/Vanilla 26.3");
+    fs::create_dir_all(&instance).unwrap();
+    let link = s.0.join("My shortcut");
+    std::os::unix::fs::symlink(&instance, &link).unwrap();
+    let found = chosen_install(&link, &pins(), None).unwrap();
+    assert_eq!(found, fs::canonicalize(root.join("meta")).unwrap());
+}
+
+#[test]
 fn an_instance_folder_may_be_chosen() {
     let s = Scratch::new("instance");
     let jar = "libraries/com/mojang/minecraft/26.3/minecraft-26.3-client.jar";
@@ -649,6 +700,9 @@ fn a_folder_missing_a_library_is_passed_over() {
     s.write("minecraft/versions/26.3/26.3.json", manifest);
     let mojang = Mojang::new(b"");
     let imported = s.0.join("version/.local/minecraft/26.3");
+    assert!(chosen_install(&partial, &pins, Some(&imported))
+        .unwrap_err()
+        .contains("lib-1.jar"));
     let pick = |known: &[(&'static str, PathBuf)], whole: bool| {
         let linked = s.0.join("linked");
         resolve(

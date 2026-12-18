@@ -20,7 +20,7 @@ horizon-launcher native-lock path/to/mod --update-lock
 
 The launcher consumes this **registry dependency lock** during staging. Ordinary Cargo may not
 resolve the original pinned SDK declaration offline. The command creates an inert copy
-of the manifests, removes only SDK dependencies naming the exact pinned Horizon repository and
+of the manifests, removes only SDK dependencies naming the exact pinned Helium repository and
 revision, and resolves registry metadata. It does not copy or execute mod sources, build scripts
 or proc macros. It does not modify the original manifests or Cargo configuration. Existing pins
 are not replaced without `--update-lock`; a refused input leaves the existing lock untouched.

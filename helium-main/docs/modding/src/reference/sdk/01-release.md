@@ -1,6 +1,6 @@
-# The release
+# The upstream SDK release
 
-Every SDK is the release `sdk-<build id>` of this repository, at
+Every SDK is the release `sdk-<build id>` of the upstream engine repository at
 `https://github.com/horizon-rust/horizon/releases/download/sdk-<build id>/<file>`. Its files:
 
 {{#sdk-assets}}
@@ -60,7 +60,7 @@ number, removing or redefining one changes it.
 The mod tool and the launcher check an SDK the same way, whatever the [base](03-in-a-project.md#mirrors-and-offline-use)
 it came from, and refuse it by name at the first step that fails:
 
-1. `SHA256SUMS` carries Horizon's signature for the tag `sdk-<build id>`. That signature never passes for a game
+1. `SHA256SUMS` carries the upstream SDK publisher’s signature for the tag `sdk-<build id>`. That signature never passes for a game
    release, and a game release's never passes for an SDK.
 2. `sdk.json` is the file those sums list, names this build, has a schema and package format the reader knows, and
    lists only assets of known kinds and codecs under plain file names.

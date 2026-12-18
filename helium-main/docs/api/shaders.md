@@ -1,13 +1,13 @@
 # Shader API
 
-Horizon has its own shader packs: WGSL written against stages of Horizon's renderer, checked before it runs. This
-page is the **Horizon shader API**. A separate clean-room loader reads the existing `shaders/` pack format (its own
+Helium has its own shader packs: WGSL written against stages of Helium's renderer, checked before it runs. This
+page is the **Helium shader API**. A separate clean-room loader reads the existing `shaders/` pack format (its own
 spec, not part of this API); both sit on the same renderer hooks. The earlier implementation was removed on
 2026-10-24; this API was written from scratch after it.
 
 ## Overview: what a shader author will be able to do
 
-Write WGSL against documented stages of Horizon's renderer, with typed inputs, options the player can change, a
+Write WGSL against documented stages of Helium's renderer, with typed inputs, options the player can change, a
 reload as soon as a file is saved and an overlay that shows what each pass costs and draws. The renderer keeps
 everything that makes it fast (culling, batching, LOD, the mesher); a pack changes how surfaces and light look, not
 how the world is fed to the GPU.
@@ -182,31 +182,31 @@ rebuilding the renderer and remeshing the world when needed. A refused or missin
 uses the no-pack frame; a running pack whose new version fails in a stage keeps its frame, and its last good version
 keeps drawing. What a pack works with:
 
-- **Linear light.** Every colour a stage reads or returns is linear light, 1.0 at paper white and more brighter. Horizon
+- **Linear light.** Every colour a stage reads or returns is linear light, 1.0 at paper white and more brighter. Helium
   decodes vanilla's values with a 2.2 power and encodes the results the frame stores. Depth, normals, light levels,
   `emission`, the LabPBR maps and `[[textures]]` stay data. `[[lights]]` and `[[particle_lights]]` colours are still
-  written in vanilla's gamma, and Horizon decodes them. Alpha is coverage only, and a post pass's alpha is ignored
+  written in vanilla's gamma, and Helium decodes them. Alpha is coverage only, and a post pass's alpha is ignored
   unless the pass has an `output`, whose target keeps it.
 - **The display in `Frame`:** `hdr`, `headroom`, `paper_white`, `peak` and `black_level`, after `shadow_center_texel`.
   With HDR on, where the device keeps the HUD on a layer of its own, they are the display's, and the pack's picture is
   shown in HDR, with the HUD laid over it as without a pack. Otherwise they are SDR's (`hdr` 0, `headroom` 1,
   `paper_white` and `peak` 80, `black_level` 0), and the picture ends on an 8-bit frame before the camera overlays
-  and the HUD. Horizon lifts the shadows onto `black_level` after `[tonemap]`.
+  and the HUD. Helium lifts the shadows onto `black_level` after `[tonemap]`.
 - **`[tonemap]`**, `fn tonemap(input: TonemapInput) -> vec3<f32>`: the post chain's picture in, the picture for the
-  display out, from 0 to `frame.headroom`, once per pixel of the window. Without it a pack gets Horizon's curve, the
+  display out, from 0 to `frame.headroom`, once per pixel of the window. Without it a pack gets Helium's curve, the
   one HDR uses without a pack; one or the other runs, never both.
 - **`[frame] blend`**: `"gamma"` (the default) or `"linear"`, what the frame stores and so how see-through draws
-  blend. Under `"linear"` the frame holds linear light: the stages' results are stored as they are and Horizon's own
+  blend. Under `"linear"` the frame holds linear light: the stages' results are stored as they are and Helium's own
   draws are decoded, so glass, water and smoke blend as light does and solid surfaces look as under `"gamma"`. A stage
   sees the same values either way. Where the device can't draw a float frame the pack draws on an 8-bit one, in
   gamma. Resource packs' `core/sky`, `core/stars` and `core/rendertype_lines` shaders write gamma, so under
-  `"linear"` Horizon's own sky, stars and block outline draw in their place.
+  `"linear"` Helium's own sky, stars and block outline draw in their place.
 - **`[entity]`**, `fn entity(input: EntityInput) -> Surface`: the lit colour of what is no block terrain (entities,
   block entities, dropped and framed items, particles; `input.kind` says which), from its texture, tint, vanilla's
   shade and hurt flash, its light and a normal, with the material stage's shadow maps and coloured lights. It returns
   the material stage's `Surface`, so a pack lights both with one function. The game draws entities and block
-  entities through it so far (`kind` 0 and 1); items and particles keep Horizon's lighting until later releases, and
-  the reference lists what stays Horizon's.
+  entities through it so far (`kind` 0 and 1); items and particles keep Helium's lighting until later releases, and
+  the reference lists what stays Helium's.
 - **`[frame] primaries`**: `"bt709"` (the default) or `"bt2020"`, the primaries of every colour a stage reads or
   returns. BT.2020 holds colours outside sRGB, which HDR displays show. It needs `blend = "linear"`. `Frame` says
   which in `primaries`, with that space's luminance weights in `luminance`, after `black_level`. `"bt2020"` passes
@@ -215,23 +215,23 @@ keeps drawing. What a pack works with:
   each pixel's surface moved since last frame, for temporal passes. The check takes it, but **the game doesn't draw
   it yet** and refuses a pack that has it.
 - **`[material] coverage`**: `"engine"` (the default) or `"pack"`, whose alpha decides which points of terrain are
-  drawn. Under `"engine"` solid and cutout terrain keep Horizon's alpha test on the texture's alpha and ignore the
+  drawn. Under `"engine"` solid and cutout terrain keep Helium's alpha test on the texture's alpha and ignore the
   returned alpha, translucent terrain is cut on the texture's alpha too and takes the returned alpha as its opacity,
   and the check refuses a `discard` reachable from `material`. Under `"pack"` the returned alpha drives the alpha
   test and the stage may `discard`.
-- **`[entity] coverage`**: the same for the entity stage. Under `"engine"` (the default) an entity keeps Horizon's
+- **`[entity] coverage`**: the same for the entity stage. Under `"engine"` (the default) an entity keeps Helium's
   coverage: the texture's alpha times the layer's opacity is cut below 0.1 and blends, the returned alpha is ignored,
   and the check refuses a `discard` reachable from `entity`. Under `"pack"` the returned alpha is cut and blends, and
-  the stage may `discard`. Dissolve masks and culling are Horizon's under either.
+  the stage may `discard`. Dissolve masks and culling are Helium's under either.
 - **`[frame] jitter`**: `false` (the default), `true`, or an option's id (on while it isn't 0). While the pack's
-  `[[post]]` chain draws the frame, Horizon moves the world's projection every frame by TAA's Halton offset and says
-  it in `frame.jitter` and `frame.previous_jitter`, for a temporal pass of the pack's own; Horizon adds no resolve,
+  `[[post]]` chain draws the frame, Helium moves the world's projection every frame by TAA's Halton offset and says
+  it in `frame.jitter` and `frame.previous_jitter`, for a temporal pass of the pack's own; Helium adds no resolve,
   history or upscaling for it. Under a pack the renderer resolves it changes nothing
   ([reference](shaders-reference-0.2.md#frame-jitter)).
 - **`[frame] fog`**: `"engine"` (the default) or `"pack"`, which fogs what its stages draw itself. Under `"pack"`
-  Horizon skips its fog on what `material` and `entity` return, and every stage gets `vanilla_fog(position)`,
+  Helium skips its fog on what `material` and `entity` return, and every stage gets `vanilla_fog(position)`,
   vanilla's fog at a point, with the frame's two fog distances it reads (`fog_environment`, `fog_render`), so a pack
-  can start from vanilla's fog and change it. What Horizon draws itself (items, particles, clouds, the hand) keeps
+  can start from vanilla's fog and change it. What Helium draws itself (items, particles, clouds, the hand) keeps
   vanilla's fog.
 
 ```toml
@@ -264,7 +264,7 @@ linear light: decode a constant written for display values with a 2.2 power, com
 `frame.luminance`, and stop returning `input.color.a` from post passes (their alpha is ignored, but for one with an `output`). The example pack,
 `crates/horizon-shader-api/packs/golden_hour`, was moved this way. `packs/traced_shadows` and
 `packs/traced_water` are the smallest packs that trace rays, from a post pass and from the material stage
-([the guide](../shaders.md#ray-tracing)); `packs/traced_lights` lights a post pass with the block light sources. `packs/horizon_hdr` is Horizon's own HDR look as a pack, from the look file
+([the guide](../shaders.md#ray-tracing)); `packs/traced_lights` lights a post pass with the block light sources. `packs/horizon_hdr` is Helium's own HDR look as a pack, from the look file
 the renderer's own shaders start with: it reads the light-source fields, `frame.full_lightmap` and `lit_tint`
 (changelog, 2026-11-19), and its README lists what a pack can't draw of the look yet.
 
@@ -324,7 +324,7 @@ no shadow into a pack's shadow map yet, and the first-person hand has no stage.
   gives the entity stage `set_surface`, the material stage's, and the entities it lights write the surface target the
   post stage's `surface_at` and `scene_surface` read: where an entity shows, `present` is true and holds its normal
   (the triangle's where `entity` leaves it unset), smoothness and `data`, so traced light, denoisers and probes can
-  treat entities like solid terrain. Translucent entities store their frontmost point; quads Horizon draws itself
+  treat entities like solid terrain. Translucent entities store their frontmost point; quads Helium draws itself
   (beacon beams, End portals) and mods' prepared models store none. A pack without the key is drawn and checked as
   before, its prelude has no new name, and the surface target stays 1x1 unless its material calls `set_surface`.
 
@@ -363,14 +363,14 @@ no shadow into a pack's shadow map yet, and the first-person hand has no stage.
   `blend = "linear"` on the float frame) gets the player's FXAA, at the world's size, before its `[tonemap]` (#16126
   step 6). TAA and upscaling stay off under every pack, and a pack with a post chain is unchanged. With FXAA off
   nothing changes.
-- 2026-11-19: API 0.2 (addition, preview): `MaterialInput.lit_tint`, vanilla's lit vertex colour as Horizon's terrain
+- 2026-11-19: API 0.2 (addition, preview): `MaterialInput.lit_tint`, vanilla's lit vertex colour as Helium's terrain
   draws it: `shaded_tint` times the lightmap (coloured lights added under it) at each corner, then smoothed over the
   face, so `albedo * lit_tint` is vanilla's lit colour where multiplying the two smoothed apart is not (6.6 steps of
   255 off at an occluded corner beside a torch). Decoded as `shaded_tint` is, declared after the light-source fields
   and before `shaded_tint` only for a pack whose files name it. It takes one varying, the terrain's last on the weakest
   GPUs, and no look storage; a pack that doesn't name it sees the same prelude and entry points as before, and its
   picture is unchanged. `packs/horizon_hdr` draws its blocks with it.
-- 2026-11-19: API 0.2 (additions, preview): what Horizon's own HDR look reads of light sources, for a pack that
+- 2026-11-19: API 0.2 (additions, preview): what Helium's own HDR look reads of light sources, for a pack that
   draws it. `MaterialInput.light_source_tier` (0 none, 1 low to 4 very bright), `light_source_whole` (the whole sprite
   shines) and `light_source_threshold` (the brightness a texel of the sprite must reach to shine), and
   `EntityInput.light_source_tier`, declared after their other fields (before `shaded_tint`) only for a pack whose
@@ -412,7 +412,7 @@ no shadow into a pack's shadow map yet, and the first-person hand has no stage.
   pack](#shader-api-02-experimental) says what to read instead. A pack that reads none of these is built and draws as
   before.
 - 2026-11-16: API 0.2 (additions, experimental): `[sky] moon = false` leaves out Minecraft's moon, as `sun = false`
-  its sun, for a sky that draws its own; and `frame.moon_phase`, the phase of the moon Horizon draws (0 full to 7
+  its sun, for a sky that draws its own; and `frame.moon_phase`, the phase of the moon Helium draws (0 full to 7
   waxing gibbous), declared only for a pack whose files name `moon_phase`, at the end of `Frame`. A pack that sets
   neither is built from the same WGSL and drawn as before.
 - 2026-11-16: API 0.2 (additions, experimental): `[entity] reads` and `[sky] reads` (#16011 item 4): the entity and
@@ -428,10 +428,10 @@ no shadow into a pack's shadow map yet, and the first-person hand has no stage.
   `writes` on `[material]`, `reads` on the other stages, and `displacement` or a `[vertex]` file reaching a kept
   resource, as both also draw the shadow map. The kept resources' frame (the versions' swap and the clears) now starts
   before the world draws in every pack that keeps them. A material without `reads` composes as before, a test holds.
-- 2026-11-15: API 0.2 (addition, experimental): `[frame] fog = "pack"` turns Horizon's fog off on what the material
+- 2026-11-15: API 0.2 (addition, experimental): `[frame] fog = "pack"` turns Helium's fog off on what the material
   and entity stages return, and gives every stage `fn vanilla_fog(position: vec3<f32>) -> f32` and the frame's
   `fog_environment` and `fog_render`, the two distances vanilla's fog takes the larger of, which `fog_start` and
-  `fog_end` merge. The enchantment glint Horizon adds after `entity` fades by `vanilla_fog`. A pack without the key
+  `fog_end` merge. The enchantment glint Helium adds after `entity` fades by `vanilla_fog`. A pack without the key
   is drawn and checked as before, and `[material] fog = false` stays as it was; a manifest sets one of the two.
 - 2026-11-15: API 0.2 (experimental): `frame.light_direction` is the sun by day and the moon by night also for a pack
   without a `[shadow]` stage, where it now equals the frame's `sun_direction` or `moon_direction`; it read straight up
@@ -490,24 +490,24 @@ no shadow into a pack's shadow map yet, and the first-person hand has no stage.
   built from the same WGSL as before, a test holds.
 - 2026-11-13: API 0.2 (change, experimental): the game draws entities and block entities through the `[entity]`
   stage (`EntityInput.kind` 0 and 1) instead of refusing a pack that has it, with the stage's shadow maps and coloured
-  lights, under either `[frame] blend`. Dropped and framed items, particles and the first-person hand keep Horizon's
+  lights, under either `[frame] blend`. Dropped and framed items, particles and the first-person hand keep Helium's
   lighting; the reference lists them, and says where `shade` is still 1 with vanilla's shade in `tint`. The stage's
   list of names is held from now on, like the other stages'. No name or field was added. A pack without `[entity]` is
   unchanged.
 - 2026-11-13: API 0.2 (additions, experimental, not run yet): `[[before_world]]` (#16011 item 4): compute passes
   once a frame before the world draws, with the keys of a compute `[[post]]` entry, at most 4. Their prelude has the
   frame, the samplers and the shadow maps. Their invocations count toward the 2^26 a frame with the compute
-  `[[post]]` entries'. The game refuses a pack with one until a later Horizon runs it.
+  `[[post]]` entries'. The game refuses a pack with one until a later Helium runs it.
 - 2026-11-13: API 0.2 (additions, experimental, not run yet): compute passes (#16011 item 4). `[[post]]`
   entries with `compute = true` are dispatches in the chain, with `dispatch` (`[x, y, z]` cells or `"pixels"`),
   `workgroup`, `reads` and `writes`, at most 8; an ordinary pass lists the kept resources it `reads`. A compute file
-  defines `fn compute(input: ComputeInput)`, and Horizon adds the `@compute` entry with the pass's workgroup size,
+  defines `fn compute(input: ComputeInput)`, and Helium adds the `@compute` entry with the pass's workgroup size,
   every invocation running and `in_bounds` false past the dispatch. Each pass's prelude declares only the resources it
   lists, at group 3 from binding 64. `horizon-shader check` builds compute files as it builds post passes, refuses a
   file that uses a resource its pass doesn't list, and refuses sampling or gathering an `r32float` or `rgba32float`
   texture (`textureLoad` only). Compute work is capped at 2^25 invocations a dispatch and 2^26 a frame over every
   compute pass, counted as whole workgroups, a `"pixels"` dispatch as 3840×2160. Compute files don't get `trace` yet, and `[material]` can't read kept resources yet:
-  both come in later steps. The game refuses a pack with a compute pass until a later Horizon runs it. Packs without
+  both come in later steps. The game refuses a pack with a compute pass until a later Helium runs it. Packs without
   them are built from the same WGSL as before, a test holds.
 - 2026-11-13: API 0.2 (additions, experimental, not run yet): kept resources (#16011 item 4). `[[resource]]`
   declares a buffer (`buffer` bytes of an `element`: `u32`, `atomic<u32>`, `f32`, `vec4<u32>` or `vec4<f32>`) or a
@@ -517,7 +517,7 @@ no shadow into a pack's shadow map yet, and the first-person hand has no stage.
   `[[post]] output` may name a kept texture; an option may say what it `resets`. `horizon-shader check` takes them,
   with their names, counts and memory checked (at most 8 resources, 32 MiB of buffers, 1 MiB of fixed textures, and
   R-relative textures two each of the 4 post targets); the game refuses a pack that declares one until a later
-  Horizon runs them. Compute passes and the WGSL that reads the resources come next.
+  Helium runs them. Compute passes and the WGSL that reads the resources come next.
 - 2026-11-13: API 0.2 (additions, experimental): under `[ray_tracing]` the scene holds translucent terrain (water,
   stained glass, ice) in a second layer. Where `trace` is, the prelude gets
   `fn trace_layers(origin, direction, max_distance, layers) -> RayHit`, `fn trace_any_layers(...) -> bool` and the
@@ -539,7 +539,7 @@ no shadow into a pack's shadow map yet, and the first-person hand has no stage.
   API 0.1 keeps the old direction: its WGSL is frozen.
 - 2026-11-13: API 0.2 (additions, experimental): under `[ray_tracing]` `RayHit` gains `emission`, `fluid`,
   `translucent` (false for every hit: the scene holds no translucent terrain yet) and `tangent`, as `MaterialInput` has
-  them, and `horizon_sprite`, Horizon's own. Where `trace` is, the prelude gets `hit_normal_map(hit)` and
+  them, and `horizon_sprite`, Helium's own. Where `trace` is, the prelude gets `hit_normal_map(hit)` and
   `hit_specular_map(hit)`, the resource packs' LabPBR maps at a hit, and a traced post stage gets `block_pbr_maps()`;
   the check refuses a pack's own function or post `output` by those names there, as `trace`'s. Packs without
   `[ray_tracing]` are built from the same WGSL as before, a test holds.
@@ -574,16 +574,16 @@ no shadow into a pack's shadow map yet, and the first-person hand has no stage.
   as under `"gamma"`. API 0.1 is unchanged.
 - 2026-11-08: API 0.2 (change, experimental): with `HORIZON_HDR_FRAME=float` and HDR on, where the device keeps the
   HUD on a layer of its own, a 0.2 pack is shown in HDR: `Frame`'s display fields are the display's, its `[tonemap]`
-  or else Horizon's no-pack curve maps the light once, the HUD is laid over it as without a pack, and F2 writes the
+  or else Helium's no-pack curve maps the light once, the HUD is laid over it as without a pack, and F2 writes the
   same SDR screenshot and `-hdr.png` as without one. With HDR off or no HUD layer the fields stay SDR's and the
-  picture ends on an 8-bit frame before the camera overlays and the HUD. The reference says Horizon lifts the shadows
+  picture ends on an 8-bit frame before the camera overlays and the HUD. The reference says Helium lifts the shadows
   onto `black_level` after `[tonemap]`. API 0.1 is unchanged.
 - 2026-11-08: API 0.2 (change, experimental): `horizon-shader check` refuses a 0.2 pack that constructs `Frame`, a
   stage input (`PostInput(...)`) or `SurfaceData`, which may gain fields; reading and passing them along are
   unchanged, and `Surface` is still constructed. The reference says `[tonemap]` runs once per pixel per output. API
   0.1 is unchanged.
 - 2026-11-08: API 0.2 (fix, experimental): the world a post pass reads holds coverage in its alpha, as the
-  reference says, instead of Horizon's light-source marks. API 0.1 is unchanged.
+  reference says, instead of Helium's light-source marks. API 0.1 is unchanged.
 - 2026-11-07: API 0.2 (change, experimental): with `HORIZON_HDR_FRAME=float`, a 0.2 pack picked or dropped gets its
   frame at once instead of at the next start. API 0.1 is unchanged.
 - 2026-11-05: API 0.2 (change, experimental): the game draws 0.2 packs with `HORIZON_HDR_FRAME=float` set, on a

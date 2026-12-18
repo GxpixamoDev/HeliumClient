@@ -1,45 +1,20 @@
-# Microsoft account sign-in and online-mode play
+# Microsoft sign-in in Helium
 
-Horizon signs players in with their Microsoft account in the launcher and joins online-mode
-(authenticated) servers like vanilla 26.3 does. The launcher plays only with an account that owns
-Minecraft: Java Edition ([the owner gate](#the-owner-gate)), as that account, on LAN and
-offline-mode servers too. There are no offline names. This note is the design, the status of each
-part and what Ludovic has to register.
+Use **Sign in with Microsoft** to play as your Minecraft account and access authenticated servers. **Offline play** creates a local profile. To use an existing installation, choose the folder with Minecraft Java Edition 26.4 from the [launcher setup screen](../launcher/README.md#first-launch).
 
-## What Ludovic registers (needs his accounts)
+## Application registration
 
-Nothing below can be done by an agent: the app registrations belong to Ludovic. A build without
-the client ID can't sign in, so its launcher can't start the game ("This build of the launcher has
-no Microsoft sign-in"); release builds have it.
+A fork needs its own public client ID for Microsoft sign-in. See [fork configuration](forking.md#microsoft-sign-in-in-a-fork). Never include a client secret in a desktop build.
 
-1. **Azure app registration** (https://portal.azure.com → Microsoft Entra ID → App registrations →
-   New registration):
-   - Name: `Horizon` (shown to players on the Microsoft consent page).
-   - Supported account types: **Personal Microsoft accounts only** (Minecraft accounts are
-     consumer accounts; the launcher uses the `consumers` tenant).
-   - Redirect URI: none needed for the device-code flow. If the form insists, add a
-     "Mobile and desktop applications" redirect `https://login.microsoftonline.com/common/oauth2/nativeclient`.
-   - After creating it: Authentication → Advanced settings → **Allow public client flows: Yes**
-     (this enables the device-code flow; there is no client secret, Horizon is a public client).
-   - API permissions: none to add. The launcher requests the scopes `XboxLive.signin offline_access`
-     at sign-in time; `offline_access` gives the refresh token.
-   - Copy the **Application (client) ID** (a GUID).
-2. **Minecraft API access** (Mojang): new Azure apps are refused by
-   `api.minecraftservices.com/authentication/login_with_xbox` (HTTP 403, "Invalid app registration")
-   until Mojang approves them. Apply with the form linked from https://aka.ms/mce-reviewappid
-   (Minecraft Java "App ID review"), giving the client ID above, the app name, the project URL
-   (https://github.com/horizon-rust/horizon) and a short description ("open-source Minecraft Java
-   Edition client written in Rust; signs players in to join online-mode servers"). Approval takes
-   days to weeks; sign-in fails at the Minecraft step with "This app is not approved by Mojang yet"
-   until then.
-3. **Where the ID goes**:
-   - Release builds: the GitHub repository variable (not a secret: client IDs are public)
-     `HORIZON_MSA_CLIENT_ID`; the launcher's build reads it with `option_env!` at compile time.
-   - Any build, at run time: the environment variable `HORIZON_MSA_CLIENT_ID` overrides the built-in
-     value (empty or unset = not configured).
+## The owner gate
 
-Never use another application's client ID (the official launcher's or another launcher's). The same
-holds the other way: forks and derived launchers may not use Horizon's (docs/forking.md#microsoft-sign-in-in-a-fork).
+Full game downloads through Microsoft sign-in require an account with Java Edition. Selecting an existing installation checks the files on disk. Local profiles have no authenticated Minecraft session. See [offline accounts](../helium/desktop/README.md#offline-accounts) and [trial setup](../helium/desktop/README.md#play-without-a-purchase).
+
+## Technical reference
+
+For the active implementation see [account handling](../launcher/src/account.rs), [local profiles](../launcher/src/account/local.rs) and [Wardrove](../launcher/src/account/wardrove.rs). The following notes document the inherited Microsoft account protocol. Upstream registration details, storage paths and owner-only policies in the original design predate Helium’s local profiles.
+
+<details><summary>Upstream account protocol and test history</summary>
 
 ## Flow (launcher)
 
@@ -73,40 +48,6 @@ All requests use HTTPS and JSON except the two OAuth calls (form-encoded):
    Minecraft Java Edition".
 7. **Profile**: `GET https://api.minecraftservices.com/minecraft/profile`: UUID, name, skins, capes.
    404 = owns the game but has no profile yet ("Create your Minecraft profile on minecraft.net first").
-
-## The owner gate
-
-Decided 2026-10-27 (Ludovic, after a modder's suggestion): like other launchers, Horizon's
-launcher starts the game only while an account in it owns Java Edition. Offline play stays
-possible; the launcher just doesn't offer it on its own.
-
-- **Play needs an owner.** Every Play (Home, instances and packs, `horizon-launcher play`,
-  `modpack play`, the MCP's `play`) asks `account::launch` first. It asks the Minecraft services
-  again for each account, the selected one first, until one owns the game: the token renewal
-  (below) if due, then entitlements and profile. Without an owner the game doesn't start and Play
-  says "Sign in with a Microsoft account that owns Minecraft: Java Edition to play", with Sign in.
-- **The window says it once.** A player without an owner (one who played offline until now) sees
-  the gate's screen once when the launcher opens: why Horizon needs the account ("like other
-  launchers"), and Sign in, which shows
-  the device code on the same screen. It comes back whenever Play is refused; Not now closes it,
-  and Home keeps a Sign in row (`launcher/src/owner_page.rs`).
-- **The answer lives with the tokens.** Each account's keychain item keeps the last answer
-  (`owns`), so accounts.json can't say yes. Where there is no keychain the answer sits in the
-  secrets file with the tokens; a player can edit that file, as they can write keychain items with
-  `secret-tool` or Keychain Access. With no network (or a sign-in that can't be renewed) the
-  last answer stands: being offline never blocks a player who passed before, and the game starts
-  without a session, offline. An answer of "doesn't own" (or no profile) blocks at once.
-- **The account that plays owns the game.** The game plays as the selected account (else the
-  first), which must own the game itself: another account's ownership doesn't let it play
-  (`account::launch_for_game`). The project decided on 2026-11-09 that Horizon plays only with a
-  Microsoft account that owns Minecraft: Java Edition: the offline names, their skins and capes,
-  and 0.2.58's hidden developer option are gone. Files from older launchers still load; the next
-  save drops them (`offline`, `offline_selected`, `looks` and `skins/` in accounts.json's folder,
-  `dev_offline` in settings.json).
-- **Who isn't affected:** the game binary itself (`horizon-client`, `horizon-ctl launch`, the
-  harnesses, CI), the dedicated server and `horizon-server`, the website. There is no bypass flag:
-  the launcher's tests use accounts in a memory store (`MemoryStore`, and `HORIZON_NO_KEYCHAIN`
-  for the CLI and MCP tests, which then have no owner).
 
 ## Downloading the game for an owner
 
@@ -376,3 +317,5 @@ Microsoft, Xbox and Minecraft endpoints, and the keychain abstraction with an in
 - (d) Game: chat signing (profile keys, chat session, signed messages and commands).
 
 Each part ships on its own: online mode needs a session, which only (c) creates.
+
+</details>

@@ -1,4 +1,6 @@
-# Spec P: one performance platform: the `.hzperf` capture, the `horizon-perf` dev tool, and the web UI
+# Helium engineering archive · Upstream performance tools
+
+> This is a historical upstream reference. Measurements and service details describe the recorded build. For current Helium packages, see the [desktop guide](https://github.com/GxpixamoDev/HeliumClient#download-the-desktop-preview).
 
 The design behind #15304. The contract, meaning the `.proto` schema and the fixtures, changes through review like
 any other code (no CODEOWNERS).

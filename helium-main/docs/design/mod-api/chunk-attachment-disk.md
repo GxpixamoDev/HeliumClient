@@ -6,7 +6,7 @@ Provisional proposal for [arismoko/horizon#857](https://github.com/arismoko/hori
 
 Vanilla 26.3 was inspected from `/workspace/horizon` with `python3 tools/rea_vanilla.py method net.minecraft.world.level.chunk.storage.SerializableChunkData copyOf` and the same command for `parse`. `copyOf` rejects unserializable chunks, copies sections, light arrays and heightmaps, and collects block-entity tags and proto entities. `parse` constructs serialized chunk data and returns null when Status is absent. These establish separate capture and decoding boundaries, not a vanilla mod attachment hook or proof of worker scheduling. Vanilla callers, unload ordering and disk failure recovery remain unverified; audit them with the same oracle before code.
 
-The issue names NeoForge 26.3 ChunkDataEvent.Load/Save. The public [attachment documentation](https://docs.neoforged.net/docs/datastorage/attachments/) describes optional persistence serializers but is labelled 26.1. The [26.3 event Javadoc](https://aldak.netlify.app/javadoc/26.3.x/net/neoforged/neoforge/event/level/ChunkDataEvent.html) was inaccessible. Therefore NeoForge 26.3 thread, event ordering, cancellation, exception, size and data-loss limits are **unverified**. Require public 26.3 event and attachment lifecycle documentation before adopting a parity contract. No NeoForge source, patches or other project's source were consulted. The rules below are Horizon recommendations pending that evidence.
+The issue names NeoForge 26.3 ChunkDataEvent.Load/Save. The public [attachment documentation](https://docs.neoforged.net/docs/datastorage/attachments/) describes optional persistence serializers but is labelled 26.1. The [26.3 event Javadoc](https://aldak.netlify.app/javadoc/26.3.x/net/neoforged/neoforge/event/level/ChunkDataEvent.html) was inaccessible. Therefore NeoForge 26.3 thread, event ordering, cancellation, exception, size and data-loss limits are **unverified**. Require public 26.3 event and attachment lifecycle documentation before adopting a parity contract. No NeoForge source, patches or other project's source were consulted. The rules below are Helium recommendations pending that evidence.
 
 ## Verified current owners and route audit
 
@@ -69,7 +69,7 @@ Proposed tests; none are claimed executed for this design.
 File: none. These are future work packages, not Rust changes in this note.
 
 1. Obtain public NeoForge 26.3 evidence and approve worker capability, budgets and failure policy.
-2. Complete vanilla caller and Horizon route audits, including forced/periodic/close and disk acknowledgements; integrate the existing save gate and lifecycle owner.
+2. Complete vanilla caller and Helium route audits, including forced/periodic/close and disk acknowledgements; integrate the existing save gate and lifecycle owner.
 3. Specify and generate Wire declarations, registration refusals and native/wasm worker dispatch; centralize the callback boundary below all preparation routes.
 4. Implement isolated load/save stores, bounded queues, rollback and ordered persistence acknowledgement without early dirty clearing.
 5. Exercise the matrix through real disk routes on both targets and measure the unsubscribed path.

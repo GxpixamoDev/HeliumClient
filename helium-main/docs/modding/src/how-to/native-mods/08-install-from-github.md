@@ -10,7 +10,7 @@ horizon-launcher mods add-github URL --trust-native-code
 has saved your consent. Native mods run with full access to your computer; read the source before
 installing. Before downloading the package or source, the launcher presents the
 exact resolved source commit link with its warning so you can review that revision.
-GitHub installs are not reviewed by the Horizon registry.
+GitHub installs are not reviewed by the upstream registry.
 
 ## Choose a source
 
@@ -29,7 +29,7 @@ GitHub's digest **when GitHub supplies one**. Without a package asset, it downlo
 archive at the resolved commit from `codeload.github.com`.
 
 Source discovery follows `native-build FOLDER`: each mod is a flat project with
-`horizon-mod.toml`, `[native]`, `Cargo.toml` and `src/`. Each project pins its Horizon commit
+`horizon-mod.toml`, `[native]`, `Cargo.toml` and `src/`. Each project pins its Helium commit
 with `[native] horizon`. If the archive contains several mods, select one with `--mod ID` or
 install all with `--all`. Use `--instance NAME` to choose the destination instance.
 
