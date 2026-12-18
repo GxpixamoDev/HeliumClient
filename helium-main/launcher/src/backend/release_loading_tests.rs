@@ -201,6 +201,12 @@ fn each_platform_download_is_bound_to_the_fork_not_the_provider_url() {
             "helium-macos-arm64.zip",
             "helium-launcher-macos-arm64.zip",
         ),
+        (
+            "macos",
+            "x86_64",
+            "helium-macos-x64.zip",
+            "helium-launcher-macos-x64.zip",
+        ),
     ];
     let assets: Vec<_> = platforms.iter().flat_map(|(_, _, game, launcher)| [game, launcher])
         .map(|name| serde_json::json!({"name": name, "size": 9,

@@ -14,7 +14,7 @@ import {
 import { dirname, join, relative, sep } from "node:path";
 import { gunzipSync } from "node:zlib";
 
-export const bundled = "26.4.13";
+export const bundled = "26.4.14";
 const channel =
   "https://raw.githubusercontent.com/GxpixamoDev/heliumversions/main/launcher.json";
 const key = createPublicKey({
@@ -41,11 +41,14 @@ export function release(envelope) {
     throw Error("Invalid launcher release.");
   return result;
 }
-const platform = {
-  linux: "linux-x64",
-  win32: "windows-x64",
-  darwin: "macos-arm64",
-}[process.platform];
+export function updatePlatform(os, arch) {
+  if (os === "darwin" && (arch === "arm64" || arch === "x64"))
+    return "macos-" + arch;
+  if (os === "win32" && arch === "x64") return "windows-x64";
+  if (os === "linux" && arch === "x64") return "linux-x64";
+  throw Error("Unsupported launcher platform: " + os + " " + arch);
+}
+const platform = updatePlatform(process.platform, process.arch);
 const native =
   "bin/helium-launcher-native" + (process.platform === "win32" ? ".exe" : "");
 const runtimeFiles = ["runtime", "updates", "uninstall", "sessions"].map(
@@ -59,8 +62,14 @@ function compare(a, b) {
     y = b.split(".").map(Number);
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 }
-export async function active(home) {
+// Keep the old path for existing Apple Silicon installations. A migrated
+// profile must never start an ARM launcher from the Intel bootstrap.
+export function updateDirectory(home) {
   const dir = join(home, "launcher-updates");
+  return platform === "macos-x64" ? join(dir, platform) : dir;
+}
+export async function active(home) {
+  const dir = updateDirectory(home);
   try {
     const versions = (await readdir(dir, { withFileTypes: true }))
       .filter(
@@ -166,7 +175,7 @@ export async function stageWardrove(home, stage) {
 // Never roll back a later selection or resurrect an intentional reset. Restore
 // only if the library itself disappeared across the launcher handoff.
 export async function finishWardroveUpdate(home) {
-  const backup = join(home, "launcher-updates", bundled, pending);
+  const backup = join(updateDirectory(home), bundled, pending);
   if (!(await directory(backup))) return;
   const library = join(home, "helium-skins");
   if (await directory(library)) {
@@ -196,6 +205,7 @@ export async function update(home) {
     v = latest.version,
     tag = latest.tag;
   const asset = latest.assets[name];
+  if (!asset) throw Error("No launcher update for " + platform + ".");
   if (
     !/^sha256:[0-9a-f]{64}$/.test(asset.digest) ||
     !Number.isSafeInteger(asset.size) ||
@@ -225,7 +235,7 @@ export async function update(home) {
   )
     throw Error("Launcher checksum mismatch.");
   const files = unpack(data, v),
-    dir = join(home, "launcher-updates");
+    dir = updateDirectory(home);
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const stage = await mkdtemp(join(dir, "stage-"));
   try {

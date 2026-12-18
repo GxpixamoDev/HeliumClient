@@ -11,8 +11,8 @@ defaults:
     shell: bash
     working-directory: helium-main
 env:
-  HORIZON_VERSION: "26.4.9"
-  HORIZON_LAUNCHER_VERSION: "26.4.13"
+  HORIZON_VERSION: "26.4.10"
+  HORIZON_LAUNCHER_VERSION: "26.4.14"
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_FAST_INCREMENTAL: "false"
   CARGO_PROFILE_FAST_STRIP: debuginfo
@@ -51,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15]
+        os: [ubuntu-24.04, windows-2025, macos-15, macos-15-intel]
         part: ${{ fromJSON(contains(github.event.head_commit.message, 'Helium-Game-Run:') && '["launcher"]' || '["game","launcher"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
@@ -76,7 +76,7 @@ jobs:
       - name: Test trial downloads, Minecraft setup, offline profiles, Fabric zoom and Wardrove
         if: runner.os == 'Linux' && matrix.part == 'launcher'
         run: |
-          cargo test --locked --release --manifest-path launcher/Cargo.toml --lib browser::java_instance::tests::fabric_default
+          cargo test --locked --release --manifest-path launcher/Cargo.toml --lib -- browser::java_instance::tests::fabric_default backend::release_loading_tests::each_platform_download_is_bound_to_the_fork_not_the_provider_url
           cargo test --locked --release --manifest-path launcher/Cargo.toml --lib account::tests::helium_
           cargo test --locked --release --manifest-path launcher/Cargo.toml --lib account::local::tests
           cargo test --locked --release --manifest-path launcher/Cargo.toml --lib -- account::wardrove::tests account::tests::retiring_old_offline_names sources::tests::
@@ -108,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15]
+        os: [ubuntu-24.04, windows-2025, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -149,19 +149,18 @@ jobs:
           git diff --exit-code "$revision" HEAD -- helium-main ':!helium-main/launcher' ':!helium-main/helium/desktop' ':!helium-main/helium/build-launcher-linux' ':!helium-main/helium/README.md'
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: steps.game.outputs.run
+        # Match both artifacts by exact name. macos-15-* also selects macos-15-intel-*.
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ steps.game.outputs.run }}
+          run-id: ${{ steps.game.outputs.run || steps.inputs.outputs.run || github.run_id }}
           name: ${{ matrix.os }}-game
           path: helium-main/native
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
           run-id: ${{ steps.inputs.outputs.run || github.run_id }}
-          pattern: ${{ matrix.os }}-*
+          name: ${{ matrix.os }}-launcher
           path: helium-main/native
-          merge-multiple: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
@@ -185,7 +184,9 @@ jobs:
           if ($result.ExitCode -ne 0) { throw "Inno Setup installation failed ($($result.ExitCode))" }
           "ISCC=$(Join-Path $compiler 'ISCC.exe')" >> $env:GITHUB_ENV
       - name: Test launcher maintenance and Wardrove sharing
-        run: node --test helium/desktop/desktop.test.mjs
+        run: |
+          node --test helium/desktop/desktop.test.mjs
+          python3 -m unittest discover -s helium/desktop -p 'test_package.py'
       - name: Assemble and check the native desktop download
         run: python3 helium/desktop/package.py native downloads
       - name: Install and launch on Windows
@@ -193,7 +194,10 @@ jobs:
         run: python3 helium/desktop/verify_installer.py downloads/HeliumClient-windows-x64-setup.exe
       - name: Install and launch on macOS
         if: runner.os == 'macOS'
-        run: python3 helium/desktop/verify_installer.py downloads/HeliumClient-macos-arm64.pkg
+        run: |
+          arch=arm64
+          if [[ "${{ matrix.os }}" == macos-15-intel ]]; then arch=x64; fi
+          python3 helium/desktop/verify_installer.py "downloads/HeliumClient-macos-$arch.pkg"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: HeliumClient-${{ matrix.os }}

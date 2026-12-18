@@ -8,7 +8,7 @@ Desktop work lands on `helium-desktop`. Review the diff against `main` and keep 
 
 ## Builds
 
-The [desktop workflow](../../.github/workflows/desktop.yml) runs on pushes to `helium-desktop` and by manual dispatch. It builds packages for Windows x64, Linux x86-64 and Apple Silicon. Use the [local build guide](../helium/desktop/README.md#building) when testing without publishing.
+The [desktop workflow](../../.github/workflows/desktop.yml) runs on pushes to `helium-desktop` and by manual dispatch. It builds packages for Windows x64, Linux x86-64, Intel Macs and Apple Silicon Macs. Use the [local build guide](../helium/desktop/README.md#building) when testing without publishing.
 
 ## Desktop previews
 

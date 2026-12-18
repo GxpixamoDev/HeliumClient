@@ -23,7 +23,7 @@ env.HELIUM_SOURCE_RUN =
   ) && existsSync(join(root, "launcher/Cargo.toml"))
     ? "1"
     : "0";
-env.HELIUM_BASE_GAME_VERSION = "26.4.9";
+env.HELIUM_BASE_GAME_VERSION = "26.4.10";
 env.HELIUM_LAUNCHER_ROOT =
   (await active(env.HORIZON_LAUNCHER_HOME)).root || root;
 await import(

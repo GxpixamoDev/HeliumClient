@@ -40,12 +40,12 @@ jobs:
           BUILD_RUN: ${{ steps.build.outputs.id }}
         run: |
           set -euo pipefail
-          files=(HeliumLauncher-{windows-x64,linux-x64,macos-arm64}.gz HeliumClient-windows-x64-setup.exe HeliumClient-macos-arm64.pkg HeliumClient-linux-x64.tar.gz helium-windows-x64.zip helium-macos-arm64.zip helium-linux-x86_64.tar.gz)
+          files=(HeliumLauncher-{windows-x64,linux-x64,macos-arm64,macos-x64}.gz HeliumClient-windows-x64-setup.exe HeliumClient-macos-{arm64,x64}.pkg HeliumClient-linux-x64.tar.gz helium-windows-x64.zip helium-macos-{arm64,x64}.zip helium-linux-x86_64.tar.gz)
           sha256sum "${files[@]}" > SHA256SUMS
           cat > "$RUNNER_TEMP/preview-notes.md" <<'NOTES'
-          On Windows x64, run the setup executable and open Helium Client from the Start menu. On an Apple Silicon Mac, open the installer package and launch Helium Client from Applications. On Linux x64, extract the archive and run ./HeliumClient.
+          On Windows x64, run the setup executable and open Helium Client from the Start menu. On a Mac, check **Apple menu → About This Mac**. Choose `HeliumClient-macos-x64.pkg` for an Intel processor or `HeliumClient-macos-arm64.pkg` for an Apple chip. Open the installer, then launch Helium Client from Applications. On Linux x64, extract the archive and run ./HeliumClient.
 
-          Launcher 26.4.13 keeps the Helium 26.4.9 game. Choose **Use an existing Minecraft folder** or **Paste folder path** to use an installed copy of Minecraft 26.4. Helium checks your selection and explains missing files before saving it. Wardrove preserves older skins and capes, repairs missing texture copies, and protects the library during future launcher updates.
+          Launcher 26.4.14 and Helium 26.4.10 add native Intel Mac support, including the game, bundled runtime and launcher updates. Choose **Use an existing Minecraft folder** or **Paste folder path** to use an installed copy of Minecraft 26.4. Helium checks your selection and explains missing files before saving it. Wardrove preserves older skins and capes, repairs missing texture copies, and protects the library during future launcher updates.
 
           For full-game setup, choose **Sign in → Offline account (Cracked)** or use the player menu. Enter a name with 3–16 letters, numbers or underscores and select **Create account**. Switch players in the top bar and remove local profiles in **Settings → Account**. Press **Prepare & play**. Helium reuses existing game files. On a new computer, sign in when prompted with a Microsoft account that owns Minecraft Java Edition. Helium downloads and verifies the files, sets up Java if needed and starts the game with your offline name. No other launcher is needed. You can also choose an existing Minecraft folder. Offline profiles work in singleplayer and on servers that accept offline players.
 
@@ -79,7 +79,7 @@ jobs:
 
           Use Update launcher in the sidebar for launcher-only updates. Settings includes an uninstall action that confirms before removing Helium data and worlds. The launcher uses original observatory artwork and the game menu panorama rotates behind navigation pages.
 
-          Helium 26.4.9 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
+          Helium 26.4.10 uses Minecraft 26.4 resources and protocol 778. It reads and writes the 26.4 world format (data version 5136) and uses a separate game folder. To upgrade a 26.3 world, copy it into that folder.
 
           Game packages and their signed checksums are distributed through [heliumversions](https://github.com/GxpixamoDev/heliumversions).
 

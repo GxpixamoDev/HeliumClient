@@ -17,14 +17,28 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "26.4.9"  # Bundled game version, independent of the launcher.
-LAUNCHER_VERSION = "26.4.13"
+VERSION = "26.4.10"  # Bundled game version, independent of the launcher.
+LAUNCHER_VERSION = "26.4.14"
 NODE = "24.24.0"
 RUNTIMES = {
     ("Linux", "x86_64"): ("linux-x64.tar.xz", "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"),
     ("Windows", "amd64"): ("win-x64.zip", "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc"),
+    ("Darwin", "x86_64"): ("darwin-x64.tar.gz", "584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272"),
     ("Darwin", "arm64"): ("darwin-arm64.tar.gz", "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"),
 }
+
+def desktop_label(system, machine):
+    labels = {
+        ("Linux", "x86_64"): "linux-x64",
+        ("Windows", "amd64"): "windows-x64",
+        ("Darwin", "arm64"): "macos-arm64",
+        ("Darwin", "x86_64"): "macos-x64",
+    }
+    try:
+        return labels[system, machine.lower()]
+    except KeyError:
+        raise ValueError(f"Unsupported Helium target: {system} {machine}") from None
+
 
 def copy(source, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -104,6 +118,12 @@ def verify_bundle(app):
                    HORIZON_LAUNCHER_DESKTOP=home, HORIZON_LAUNCHER_TRASH=home, HORIZON_LAUNCHER_CLIPBOARD=home)
         brand = ROOT / "helium/brand"
         if mac:
+            # Catch mixed-architecture downloads even on Macs that have Rosetta.
+            for binary in [entry, *(bindir / name for name in (
+                "node", "helium-launcher-native", "horizon-official", "horizon-prepare",
+                "horizon-server", "horizon-relay", "helium-party-link",
+            ))]:
+                subprocess.run(["lipo", str(binary), "-verify_arch", platform.machine()], check=True)
             with (app / "Contents/Info.plist").open("rb") as info:
                 name = plistlib.load(info)["CFBundleIconFile"]
             if (bindir.parent / name).read_bytes() != (brand / "helium.icns").read_bytes():
@@ -181,7 +201,7 @@ def game_archive(root, temp, system, ext):
     if system == "Windows":
         for path in [root / "bin/dxcompiler.dll", *(root / "bin").glob("DXC-*.txt")]:
             copy(path, game / path.name)
-    label = {"Linux": "linux-x86_64", "Darwin": "macos-arm64", "Windows": "windows-x64"}[system]
+    label = "linux-x86_64" if system == "Linux" else desktop_label(system, platform.machine())
     kind = "gztar" if system == "Linux" else "zip"
     return Path(shutil.make_archive(str(temp / ("helium-" + label)), kind, root_dir=temp, base_dir=game.name))
 
@@ -220,7 +240,7 @@ def mac_installer(app, temp):
         plistlib.dump([{"RootRelativeBundlePath": app.name, "BundleIsRelocatable": False,
                         "BundleHasStrictIdentifier": True, "BundleIsVersionChecked": True,
                         "BundleOverwriteAction": "upgrade"}], out)
-    dest = temp / "HeliumClient-macos-arm64.pkg"
+    dest = temp / ("HeliumClient-" + desktop_label("Darwin", platform.machine()) + ".pkg")
     subprocess.run(["pkgbuild", "--root", str(payload), "--component-plist", str(components),
                     "--identifier", "click.playhelium.client", "--version", LAUNCHER_VERSION,
                     "--install-location", "/Applications", "--ownership", "recommended", str(dest)], check=True)
@@ -246,7 +266,7 @@ def package(native, output):
     windows = system == "Windows"
     mac = system == "Darwin"
     ext = ".exe" if windows else ""
-    label = {"Darwin": "macos-arm64", "Windows": "windows-x64", "Linux": "linux-x64"}[system]
+    label = desktop_label(system, platform.machine())
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as scratch:
         temp = Path(scratch).resolve()
@@ -269,6 +289,7 @@ def package(native, output):
         for path in ["helium/desktop/start.mjs", "helium/desktop/runtime.mjs", "helium/desktop/updates.mjs", "helium/desktop/uninstall.mjs", "helium/desktop/sessions.mjs", "helium/platform.mjs", "helium/site/public/village.jpg", "helium/LICENSE", "research-lock.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]:
             copy(ROOT / path, root / path)
         copy(ROOT / "helium/README.md", root / "README.md")
+        copy(ROOT / "helium/FEATHER-MODULES.md", root / "FEATHER-MODULES.md")
         copy(ROOT / "helium/desktop/README.md", root / "START-HERE.md")
         copy(ROOT / "helium/desktop/README.md", root / "helium/desktop/README.md")
         npm = shutil.which("npm.cmd" if windows else "npm")

@@ -8,15 +8,18 @@ A native Rust client and desktop launcher for **Minecraft Java Edition 26.4**. S
 
 ## Download the desktop preview
 
-The **26.4.13** launcher includes the **26.4.9** game build. You can update the launcher separately from the game you select in **Versions**.
+The **26.4.14** launcher includes the **26.4.10** game build. You can update the launcher separately from the game you select in **Versions**.
 
 | Platform | Download | First launch |
 | --- | --- | --- |
-| Windows x64 | [Setup executable](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.13-preview.1/HeliumClient-windows-x64-setup.exe) | Run Setup and open **Helium Client** from Start. |
-| macOS on Apple Silicon | [Installer package](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.13-preview.1/HeliumClient-macos-arm64.pkg) | Open the package, then launch **Helium Client** from Applications. |
-| Linux x86-64 | [Desktop archive](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.13-preview.1/HeliumClient-linux-x64.tar.gz) | Extract the whole archive and run `./HeliumClient` inside it. |
+| Windows x64 | [Setup executable](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.14-preview.1/HeliumClient-windows-x64-setup.exe) | Run Setup and open **Helium Client** from Start. |
+| macOS on Apple Silicon | [Installer package](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.14-preview.1/HeliumClient-macos-arm64.pkg) | Open the package, then launch **Helium Client** from Applications. |
+| macOS on Intel | [Installer package](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.14-preview.1/HeliumClient-macos-x64.pkg) | Open the package, then launch **Helium Client** from Applications. |
+| Linux x86-64 | [Desktop archive](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.14-preview.1/HeliumClient-linux-x64.tar.gz) | Extract the whole archive and run `./HeliumClient` inside it. |
 
-The Windows installer is unsigned. The Mac app has an ad hoc signature and the installer is not notarized. Compare your download with [SHA256SUMS](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.13-preview.1/SHA256SUMS) or [browse all releases](https://github.com/GxpixamoDev/HeliumClient/releases).
+For Mac, open **Apple menu → About This Mac**. If you see an Intel processor, choose the x64 package. For an Apple chip, choose arm64.
+
+The Windows installer is unsigned. The Mac app has an ad hoc signature and the installer is not notarized. Compare your download with [SHA256SUMS](https://github.com/GxpixamoDev/HeliumClient/releases/download/v26.4.14-preview.1/SHA256SUMS) or [browse all releases](https://github.com/GxpixamoDev/HeliumClient/releases).
 
 ## Start playing
 

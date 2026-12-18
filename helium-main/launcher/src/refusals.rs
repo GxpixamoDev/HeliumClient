@@ -178,9 +178,9 @@ pub(crate) fn unwritable(error: &str, game: Option<&Path>, data: &Path) -> Strin
 /// Where a release without a build for this computer leaves the player.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Host {
-    /// Nightlies since nightly-2026-11-18 ship only the Apple Silicon game.
+    /// Older Helium releases may only include the Apple Silicon game.
     IntelMac,
-    /// The x86_64 launcher under Rosetta, which looks for the Intel game that no longer ships.
+    /// The x86_64 launcher under Rosetta can only install the Intel game.
     TranslatedMac,
     Other,
 }

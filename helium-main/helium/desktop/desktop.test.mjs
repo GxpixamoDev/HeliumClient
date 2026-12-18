@@ -14,20 +14,23 @@ import { tmpdir } from "node:os";
 import { gzipSync } from "node:zlib";
 import { createServer } from "node:http";
 import { eraseData, erasePackage } from "./uninstall.mjs";
-import { active, bundled, unpack, release, stageWardrove, finishWardroveUpdate } from "./updates.mjs";
+import { active, bundled, unpack, release, stageWardrove, finishWardroveUpdate, updatePlatform, updateDirectory } from "./updates.mjs";
 import { appearanceService, validLook } from "../party/wardrove-service.mjs";
 
 const native =
   "bin/helium-launcher-native" + (process.platform === "win32" ? ".exe" : "");
-const platform = {
-  linux: "linux-x64",
-  darwin: "macos-arm64",
-  win32: "windows-x64",
-}[process.platform];
-function pkg(files, version = "26.4.20") {
+const platform = updatePlatform(process.platform, process.arch);
+test("Intel and Apple Silicon Macs get separate launcher downloads", () => {
+  assert.equal(updatePlatform("darwin", "x64"), "macos-x64");
+  assert.equal(updatePlatform("darwin", "arm64"), "macos-arm64");
+  assert.throws(() => updatePlatform("darwin", "ia32"));
+  assert.equal(updatePlatform("linux", "x64"), "linux-x64");
+  assert.equal(updatePlatform("win32", "x64"), "windows-x64");
+});
+function pkg(files, version = "26.4.20", target = platform) {
   const header = {
     version,
-    platform,
+    platform: target,
     files: files.map(([name, buf]) => [name, buf.length]),
   };
   return gzipSync(
@@ -65,6 +68,8 @@ test("launcher payload excludes the game, checks its version and cannot escape s
       unpack(pkg([...files, [name, Buffer.alloc(0)]]), "26.4.20"),
     );
   }
+  const other = platform === "macos-x64" ? "macos-arm64" : "macos-x64";
+  assert.throws(() => unpack(pkg(files, "26.4.20", other), "26.4.20"), /Wrong launcher package/);
   assert.throws(() => unpack(pkg(files), bundled));
   assert.throws(() => release({ manifest: "e30=", signature: "AA==" }));
   const home = await temp(t);
@@ -73,21 +78,21 @@ test("launcher payload excludes the game, checks its version and cannot escape s
   await writeFile(join(data, ".installed"), "original");
   assert.equal((await active(home)).v, bundled);
   for (const version of ["26.4.20", "26.4.21"]) {
-    let dir = join(home, "launcher-updates", version, "bin");
+    let dir = join(updateDirectory(home), version, "bin");
     await mkdir(dir, { recursive: true });
-    await writeFile(join(home, "launcher-updates", version, native), "native");
-    const scripts = join(home, "launcher-updates", version, "helium/desktop");
+    await writeFile(join(updateDirectory(home), version, native), "native");
+    const scripts = join(updateDirectory(home), version, "helium/desktop");
     await mkdir(scripts, { recursive: true });
     await writeFile(join(scripts, "runtime.mjs"), "runtime");
   }
-  await mkdir(join(home, "launcher-updates", "26.4.22"));
+  await mkdir(join(updateDirectory(home), "26.4.22"));
   assert.equal((await active(home)).v, "26.4.21");
   assert.equal(await readFile(join(data, ".installed"), "utf8"), "original");
 });
 test("updating restores a lost Wardrove library and keeps newer choices and resets", async (t) => {
   const home = await temp(t);
   const library = join(home, "helium-skins");
-  const stage = join(home, "launcher-updates", bundled);
+  const stage = join(updateDirectory(home), bundled);
   const player = join(library, "wearing", "a".repeat(32));
   const texture = join(library, "c".repeat(64) + ".json");
   await mkdir(player, { recursive: true });
